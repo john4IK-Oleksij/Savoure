@@ -1,28 +1,33 @@
 """
 Django settings for Savoure Restaurant project.
-Production-ready template aligned with senior engineering roadmap.
+Hardened configuration aligned with SPECS.md (Zero Hardcoded Credentials,
+PostgreSQL in production, Railway Volume media, Brevo SMTP, Audit Logging).
 """
 
 import os
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
 
-# Load environment variables from .env file
+# Load environment variables from .env file (local development only)
 load_dotenv(BASE_DIR / ".env")
 
-# Security settings
-SECRET_KEY: str = os.getenv(
-    "SECRET_KEY",
-    "django-insecure-savoure-restaurant-secret-key-development-2026",
-)
+# Security settings — Zero Hardcoded Credentials
+_secret_key: str | None = os.getenv("SECRET_KEY")
+if not _secret_key or not _secret_key.strip():
+    raise ImproperlyConfigured(
+        "SECRET_KEY environment variable is required and has no insecure fallback."
+    )
+SECRET_KEY: str = _secret_key.strip()
 
-DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "yes")
+# Production-safe DEBUG default (False unless explicitly enabled)
+DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
 
 _allowed_hosts: str = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 ALLOWED_HOSTS: list[str] = [h.strip() for h in _allowed_hosts.split(",") if h.strip()]
@@ -84,25 +89,22 @@ WSGI_APPLICATION: str = "config.wsgi.application"
 
 
 # Database
-# If DATABASE_URL, MYSQL_URL, or MYSQLHOST is set (e.g. on Railway), use MySQL.
-# Otherwise, fall back to local SQLite for development.
-db_url: str = os.getenv("DATABASE_URL") or os.getenv("MYSQL_URL") or ""
+# Production (DEBUG=False) requires a valid PostgreSQL DATABASE_URL (no silent SQLite fallback).
+# Local development (DEBUG=True) may use SQLite if DATABASE_URL is not set.
+db_url: str = os.getenv("DATABASE_URL", "").strip()
 
-if not db_url and os.getenv("MYSQLHOST"):
-    mysql_user: str = os.getenv("MYSQLUSER", "root")
-    mysql_password: str = os.getenv("MYSQLPASSWORD", "")
-    mysql_host: str = os.getenv("MYSQLHOST", "localhost")
-    mysql_port: str = os.getenv("MYSQLPORT", "3306")
-    mysql_db: str = os.getenv("MYSQLDATABASE", "railway")
-    db_url = f"mysql://{mysql_user}:{mysql_password}@{mysql_host}:{mysql_port}/{mysql_db}"
-
-_default_db: dict[str, Any] = {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": BASE_DIR / "db.sqlite3",
-}
+if not DEBUG:
+    if not db_url:
+        raise ImproperlyConfigured(
+            "DATABASE_URL must be set to a PostgreSQL URL when DEBUG=False."
+        )
+    if not db_url.startswith(("postgres://", "postgresql://")):
+        raise ImproperlyConfigured(
+            "Production DATABASE_URL must use PostgreSQL (postgres:// or postgresql://)."
+        )
 
 if db_url:
-    _default_db = cast(
+    _default_db: dict[str, Any] = cast(
         dict[str, Any],
         dj_database_url.parse(
             db_url,
@@ -110,6 +112,11 @@ if db_url:
             conn_health_checks=True,
         ),
     )
+else:
+    _default_db = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }
 
 DATABASES: dict[str, dict[str, Any]] = {
     "default": _default_db,
@@ -155,14 +162,65 @@ STORAGES: dict[str, dict[str, Any]] = {
 }
 WHITENOISE_MANIFEST_STRICT: bool = False
 
-# Media files (User & Admin uploads)
-MEDIA_URL: str = "media/"
-MEDIA_ROOT: Path = BASE_DIR / "media"
+# Media files (User & Admin uploads — configurable for Railway Volume)
+MEDIA_URL: str = "/media/"
+MEDIA_ROOT: Path = Path(os.getenv("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+# Email configuration (Brevo SMTP in production, console backend locally if EMAIL_HOST unset)
+EMAIL_HOST: str = os.getenv("EMAIL_HOST", "").strip()
+EMAIL_PORT: int = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_USE_TLS: bool = os.getenv("EMAIL_USE_TLS", "True").lower() in ("true", "1", "yes")
+EMAIL_HOST_USER: str = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD: str = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_TIMEOUT: int = int(os.getenv("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "Savoure <noreply@savoure.example>")
+
+if EMAIL_HOST:
+    EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD: str = "django.db.models.BigAutoField"
 
+# Structured Logging (Security & Error Audit Trail — no secrets)
+LOGGING: dict[str, Any] = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{asctime}] {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "savoure.security": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "savoure.errors": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
+
 # Production security headers
+_SAMESITE_LAX: Literal["Lax"] = "Lax"
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER: tuple[str, str] = ("HTTP_X_FORWARDED_PROTO", "https")
     _ssl_redirect = os.getenv("SECURE_SSL_REDIRECT", "True").lower()
@@ -173,16 +231,13 @@ if not DEBUG:
     SESSION_COOKIE_SECURE: bool = True
     SESSION_COOKIE_HTTPONLY: bool = True
     CSRF_COOKIE_SECURE: bool = True
-    SESSION_COOKIE_SAMESITE: str = "Lax"
-    CSRF_COOKIE_SAMESITE: str = "Lax"
+    SESSION_COOKIE_SAMESITE: Literal["Lax", "Strict", "None"] = _SAMESITE_LAX
+    CSRF_COOKIE_SAMESITE: Literal["Lax", "Strict", "None"] = _SAMESITE_LAX
     SECURE_HSTS_SECONDS: int = 31536000  # 1 year HSTS
     SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = True
     SECURE_HSTS_PRELOAD: bool = True
 
     if SECRET_KEY.startswith("django-insecure-"):
-        import warnings
-        warnings.warn(
-            "CRITICAL SECURITY WARNING: Production is running with default/insecure SECRET_KEY! "
-            "Please set a strong SECRET_KEY in your Railway Variables.",
-            stacklevel=2,
+        raise ImproperlyConfigured(
+            "Production cannot run with a 'django-insecure-' SECRET_KEY."
         )

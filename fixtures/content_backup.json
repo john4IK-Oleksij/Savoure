@@ -1,0 +1,646 @@
+[
+{
+  "model": "menu.category",
+  "pk": 1,
+  "fields": {
+    "name": "Закуски (Appetizers)",
+    "slug": "appetizer",
+    "order": 10
+  }
+},
+{
+  "model": "menu.category",
+  "pk": 2,
+  "fields": {
+    "name": "Основні страви (Main Course)",
+    "slug": "main",
+    "order": 20
+  }
+},
+{
+  "model": "menu.category",
+  "pk": 3,
+  "fields": {
+    "name": "Десерти (Desserts)",
+    "slug": "dessert",
+    "order": 30
+  }
+},
+{
+  "model": "menu.category",
+  "pk": 4,
+  "fields": {
+    "name": "Напої (Beverages)",
+    "slug": "beverage",
+    "order": 40
+  }
+},
+{
+  "model": "menu.tag",
+  "pk": 1,
+  "fields": {
+    "name": "vega",
+    "badge_color": "#2ecc71"
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 1,
+  "fields": {
+    "title": "Garlic Butter Shrimp",
+    "slug": "garlic-butter-shrimp",
+    "description": "Juicy shrimp sautéed in garlic butter with a hint of lemon and herbs. Served sizzling hot with a light drizzle of olive oil. A perfect starter to awaken your appetite.",
+    "price": "12.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-01.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:16.517Z",
+    "updated_at": "2026-11-14T16:14:16.517Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 2,
+  "fields": {
+    "title": "Bruschetta Trio",
+    "slug": "bruschetta-trio",
+    "description": "A selection of toasted bread topped with tomato, basil, and olive oil. Finished with a touch of balsamic glaze for extra depth. Light, fresh, and full of Mediterranean flavor.",
+    "price": "9.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-02.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:16.575Z",
+    "updated_at": "2026-11-14T16:14:16.575Z",
+    "tags": [
+      1
+    ]
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 3,
+  "fields": {
+    "title": "Grilled Ribeye Steak",
+    "slug": "grilled-ribeye-steak",
+    "description": "Premium ribeye steak grilled to perfection with a smoky crust. Served with roasted vegetables and creamy mashed potatoes. Rich, tender, and packed with bold flavor.",
+    "price": "28.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-03.jpg",
+    "category": 2,
+    "created_at": "2026-11-14T16:14:16.632Z",
+    "updated_at": "2026-11-14T16:14:16.632Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 4,
+  "fields": {
+    "title": "Lemon Herb Salmon",
+    "slug": "lemon-herb-salmon",
+    "description": "Fresh salmon fillet seasoned with lemon and aromatic herbs. Pan-seared for a crispy exterior and juicy center. Served with seasonal greens and light sauce.",
+    "price": "22.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-04.jpg",
+    "category": 2,
+    "created_at": "2026-11-14T16:14:16.687Z",
+    "updated_at": "2026-11-14T16:14:16.687Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 5,
+  "fields": {
+    "title": "Chocolate Lava Cake",
+    "slug": "chocolate-lava-cake",
+    "description": "Warm chocolate cake with a molten center that flows with every bite. Served with vanilla ice cream for a perfect balance. A must-have treat for chocolate lovers.",
+    "price": "8.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-05.jpg",
+    "category": 3,
+    "created_at": "2026-11-14T16:14:16.745Z",
+    "updated_at": "2026-11-14T16:14:16.745Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 6,
+  "fields": {
+    "title": "Strawberry Cheesecake",
+    "slug": "strawberry-cheesecake",
+    "description": "Creamy cheesecake layered over a buttery biscuit base. Topped with fresh strawberries and sweet glaze. Smooth, rich, and delightfully refreshing.",
+    "price": "7.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-06.jpg",
+    "category": 3,
+    "created_at": "2026-11-14T16:14:16.769Z",
+    "updated_at": "2026-11-14T16:14:16.769Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 7,
+  "fields": {
+    "title": "Fresh Orange Juice",
+    "slug": "fresh-orange-juice",
+    "description": "Freshly squeezed oranges blended into a vibrant juice. Naturally sweet with a refreshing citrus kick. Perfect to complement any meal.",
+    "price": "5.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-07.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:16.826Z",
+    "updated_at": "2026-11-14T16:14:16.826Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 8,
+  "fields": {
+    "title": "Classic Mojito",
+    "slug": "classic-mojito",
+    "description": "A refreshing mix of mint leaves, lime, and sparkling soda. Lightly sweetened and served over ice for a cooling effect. A timeless drink with a crisp finish.",
+    "price": "10.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-08.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:16.883Z",
+    "updated_at": "2026-11-14T16:14:16.883Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 9,
+  "fields": {
+    "title": "Crispy Calamari",
+    "slug": "crispy-calamari",
+    "description": "Lightly breaded calamari fried until golden and crispy. Served with a zesty garlic aioli dipping sauce. A crunchy and flavorful seafood starter.",
+    "price": "11.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-09.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:16.947Z",
+    "updated_at": "2026-11-14T16:14:16.948Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 10,
+  "fields": {
+    "title": "Caprese Salad",
+    "slug": "caprese-salad",
+    "description": "Fresh mozzarella paired with ripe tomatoes and basil leaves. Drizzled with olive oil and balsamic reduction. A simple yet elegant Italian classic.",
+    "price": "10.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-10.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:16.980Z",
+    "updated_at": "2026-11-14T16:14:16.980Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 11,
+  "fields": {
+    "title": "Chicken Alfredo Pasta",
+    "slug": "chicken-alfredo-pasta",
+    "description": "Creamy Alfredo pasta tossed with tender grilled chicken. Finished with parmesan cheese and fresh herbs. Rich, comforting, and full of flavor.",
+    "price": "18.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-11.jpg",
+    "category": 2,
+    "created_at": "2026-11-14T16:14:17.042Z",
+    "updated_at": "2026-11-14T16:14:17.042Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 12,
+  "fields": {
+    "title": "Beef Burger Deluxe",
+    "slug": "beef-burger-deluxe",
+    "description": "Juicy beef patty served in a toasted bun with fresh vegetables. Topped with cheese, house sauce, and crispy onions. A hearty and satisfying classic.",
+    "price": "16.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-12.jpg",
+    "category": 2,
+    "created_at": "2026-11-14T16:14:17.073Z",
+    "updated_at": "2026-11-14T16:14:17.073Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 13,
+  "fields": {
+    "title": "Tiramisu",
+    "slug": "tiramisu",
+    "description": "Layers of coffee-soaked ladyfingers and creamy mascarpone. Lightly dusted with cocoa powder for a rich finish. A timeless Italian dessert with bold flavor.",
+    "price": "9.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-13.jpg",
+    "category": 3,
+    "created_at": "2026-11-14T16:14:17.111Z",
+    "updated_at": "2026-11-14T16:14:17.111Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 14,
+  "fields": {
+    "title": "Vanilla Panna Cotta",
+    "slug": "vanilla-panna-cotta",
+    "description": "Smooth and creamy panna cotta infused with vanilla. Served with a berry coulis for a fruity contrast. Light, silky, and perfectly balanced.",
+    "price": "8.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-14.jpg",
+    "category": 3,
+    "created_at": "2026-11-14T16:14:17.187Z",
+    "updated_at": "2026-11-14T16:14:17.187Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 15,
+  "fields": {
+    "title": "Iced Latte",
+    "slug": "iced-latte",
+    "description": "Chilled espresso combined with cold milk and ice. Smooth and refreshing with a rich coffee taste. Perfect for a quick energy boost.",
+    "price": "6.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-15.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:17.303Z",
+    "updated_at": "2026-11-14T16:14:17.303Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 16,
+  "fields": {
+    "title": "Berry Smoothie",
+    "slug": "berry-smoothie",
+    "description": "A blend of fresh berries, yogurt, and natural sweeteners. Creamy texture with a vibrant fruity flavor. A healthy and refreshing drink option.",
+    "price": "7.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-16.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:17.378Z",
+    "updated_at": "2026-11-14T16:14:17.378Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 17,
+  "fields": {
+    "title": "Spicy Tuna Tartare",
+    "slug": "spicy-tuna-tartare",
+    "description": "Fresh tuna finely chopped and mixed with spicy sauce. Served with avocado and crispy chips for texture. A bold and refreshing starter with a modern twist.",
+    "price": "14.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-17.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:17.476Z",
+    "updated_at": "2026-11-14T16:14:17.476Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 18,
+  "fields": {
+    "title": "French Onion Soup",
+    "slug": "french-onion-soup",
+    "description": "Slow-cooked caramelized onions in a rich beef broth. Topped with toasted bread and melted cheese. Warm, comforting, and deeply flavorful.",
+    "price": "9.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-18.jpg",
+    "category": 1,
+    "created_at": "2026-11-14T16:14:17.600Z",
+    "updated_at": "2026-11-14T16:14:17.600Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 19,
+  "fields": {
+    "title": "BBQ Pork Ribs",
+    "slug": "bbq-pork-ribs",
+    "description": "Tender pork ribs glazed with smoky barbecue sauce. Slow-cooked until juicy and fall-off-the-bone soft. Served with fries and house coleslaw.",
+    "price": "24.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": true,
+    "image": "dishes/dishimage-19.jpg",
+    "category": 2,
+    "created_at": "2026-11-14T16:14:17.647Z",
+    "updated_at": "2026-11-14T16:14:17.647Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 20,
+  "fields": {
+    "title": "Mango Sorbet",
+    "slug": "mango-sorbet",
+    "description": "Refreshing sorbet made from ripe mangoes and natural ingredients. Light and fruity with a smooth texture. A perfect finish after a rich meal.",
+    "price": "6.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-20.jpg",
+    "category": 3,
+    "created_at": "2026-11-14T16:14:17.709Z",
+    "updated_at": "2026-11-14T16:14:17.709Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 21,
+  "fields": {
+    "title": "Espresso",
+    "slug": "espresso",
+    "description": "Strong and aromatic espresso brewed from premium beans. Served hot with a rich crema on top. A classic choice for coffee lovers.",
+    "price": "4.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-21.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:17.794Z",
+    "updated_at": "2026-11-14T16:14:17.794Z",
+    "tags": []
+  }
+},
+{
+  "model": "menu.dish",
+  "pk": 22,
+  "fields": {
+    "title": "Green Detox Juice",
+    "slug": "green-detox-juice",
+    "description": "A healthy blend of green vegetables and fresh fruits. Packed with vitamins and natural energy. Clean, refreshing, and revitalizing.",
+    "price": "7.00",
+    "weight_grams": 250,
+    "spiciness": 0,
+    "is_available": true,
+    "is_chef_special": false,
+    "image": "dishes/dishimage-22.jpg",
+    "category": 4,
+    "created_at": "2026-11-14T16:14:17.895Z",
+    "updated_at": "2026-11-14T16:14:17.895Z",
+    "tags": []
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 1,
+  "fields": {
+    "title": "Tips for Choosing the Right Dinner Menu at the Restaurant",
+    "slug": "tips-dinner-menu",
+    "image": "blog/blogimage-01.jpg",
+    "description": "Confused about what to order when visiting the Restaurant? This article will help you choose the best dishes based on your taste, mood, or even the weather.",
+    "content": "Confused about what to order when visiting the Restaurant? This article will help you choose the best dishes based on your taste, mood, or even the weather.",
+    "is_published": true,
+    "published_at": "2025-04-14",
+    "created_at": "2026-11-14T16:14:17.919Z",
+    "updated_at": "2026-11-14T16:14:17.919Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 2,
+  "fields": {
+    "title": "How We Support Local Farmers and Ingredients",
+    "slug": "local-farmers-ingredients",
+    "image": "blog/blogimage-02.jpg",
+    "description": "We take pride in using local ingredients as part of our commitment to sustainability and quality, supporting nearby farms and communities.",
+    "content": "We take pride in using local ingredients as part of our commitment to sustainability and quality, supporting nearby farms and communities.",
+    "is_published": true,
+    "published_at": "2025-04-21",
+    "created_at": "2026-11-14T16:14:17.942Z",
+    "updated_at": "2026-11-14T16:14:17.942Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 3,
+  "fields": {
+    "title": "Behind the Dish: The Story of Our Signature Beef Wellington",
+    "slug": "beef-wellington-story",
+    "image": "blog/blogimage-07.jpg",
+    "description": "Beef Wellington is not just a dish — it’s a symbol of our dedication to quality and flavor. In this article, we explore its story and craftsmanship.",
+    "content": "Beef Wellington is not just a dish — it’s a symbol of our dedication to quality and flavor. In this article, we explore its story and craftsmanship.",
+    "is_published": true,
+    "published_at": "2025-05-02",
+    "created_at": "2026-11-14T16:14:17.963Z",
+    "updated_at": "2026-11-14T16:14:17.963Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 4,
+  "fields": {
+    "title": "5 Fresh Ingredients We Use Daily — and Why They Matter",
+    "slug": "fresh-ingredients-daily",
+    "image": "blog/blogimage-08.jpg",
+    "description": "We believe that food quality starts with the ingredients. Discover five fresh ingredients that define our daily cooking philosophy.",
+    "content": "We believe that food quality starts with the ingredients. Discover five fresh ingredients that define our daily cooking philosophy.",
+    "is_published": true,
+    "published_at": "2025-05-11",
+    "created_at": "2026-11-14T16:14:17.986Z",
+    "updated_at": "2026-11-14T16:14:17.986Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 5,
+  "fields": {
+    "title": "The Secret Behind Our Best-Selling Lava Cake",
+    "slug": "lava-cake-secret",
+    "image": "blog/blogimage-09.jpg",
+    "description": "Soft on the outside, molten on the inside — our lava cake has become a guest favorite. Learn what makes it so special.",
+    "content": "Soft on the outside, molten on the inside — our lava cake has become a guest favorite. Learn what makes it so special.",
+    "is_published": true,
+    "published_at": "2025-05-19",
+    "created_at": "2026-11-14T16:14:18.012Z",
+    "updated_at": "2026-11-14T16:14:18.012Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 6,
+  "fields": {
+    "title": "Refreshing Drink Pairings for Every Meal",
+    "slug": "drink-pairings-meal",
+    "image": "blog/blogimage-10.jpg",
+    "description": "The right drink can transform your dining experience. We share recommendations for refreshing pairings with your favorite dishes.",
+    "content": "The right drink can transform your dining experience. We share recommendations for refreshing pairings with your favorite dishes.",
+    "is_published": true,
+    "published_at": "2025-03-10",
+    "created_at": "2026-11-14T16:14:18.035Z",
+    "updated_at": "2026-11-14T16:14:18.035Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 7,
+  "fields": {
+    "title": "A Day in Our Kitchen: Meet the Chefs Behind the Magic",
+    "slug": "day-in-kitchen-chefs",
+    "image": "blog/blogimage-11.jpg",
+    "description": "Meet our dedicated chefs and step into the rhythm of our kitchen as dinner service preparations begin.",
+    "content": "Meet our dedicated chefs and step into the rhythm of our kitchen as dinner service preparations begin.",
+    "is_published": true,
+    "published_at": "2025-02-25",
+    "created_at": "2026-11-14T16:14:18.059Z",
+    "updated_at": "2026-11-14T16:14:18.059Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 8,
+  "fields": {
+    "title": "Homemade Bread: Why We Bake It Fresh Every Morning",
+    "slug": "homemade-bread-morning",
+    "image": "blog/blogimage-12.jpg",
+    "description": "The aroma of warm bread in the morning is part of our restaurant’s identity. Discover why we bake it fresh every day.",
+    "content": "The aroma of warm bread in the morning is part of our restaurant’s identity. Discover why we bake it fresh every day.",
+    "is_published": true,
+    "published_at": "2025-03-05",
+    "created_at": "2026-11-14T16:14:18.081Z",
+    "updated_at": "2026-11-14T16:14:18.081Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 9,
+  "fields": {
+    "title": "Hosting Events at the Restaurant: What You Need to Know",
+    "slug": "hosting-events-restaurant",
+    "image": "blog/blogimage-03.jpg",
+    "description": "From intimate dinners to corporate gatherings, discover tips and key information before making a reservation at our restaurant.",
+    "content": "From intimate dinners to corporate gatherings, discover tips and key information before making a reservation at our restaurant.",
+    "is_published": true,
+    "published_at": "2024-12-09",
+    "created_at": "2026-11-14T16:14:18.111Z",
+    "updated_at": "2026-11-14T16:14:18.111Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 10,
+  "fields": {
+    "title": "Seasonal Menu: What’s Fresh This Spring",
+    "slug": "seasonal-menu-spring",
+    "image": "blog/blogimage-04.jpg",
+    "description": "Explore our seasonal menu featuring fresh spring ingredients, vibrant flavors, and carefully crafted dishes inspired by the season.",
+    "content": "Explore our seasonal menu featuring fresh spring ingredients, vibrant flavors, and carefully crafted dishes inspired by the season.",
+    "is_published": true,
+    "published_at": "2025-08-29",
+    "created_at": "2026-11-14T16:14:18.159Z",
+    "updated_at": "2026-11-14T16:14:18.159Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 11,
+  "fields": {
+    "title": "Behind the Scenes: A Day in Our Kitchen",
+    "slug": "behind-the-scenes-kitchen",
+    "image": "blog/blogimage-05.jpg",
+    "description": "Take a look behind the scenes and see how our chefs prepare each dish with precision, passion, and attention to detail.",
+    "content": "Take a look behind the scenes and see how our chefs prepare each dish with precision, passion, and attention to detail.",
+    "is_published": true,
+    "published_at": "2026-04-14",
+    "created_at": "2026-11-14T16:14:18.203Z",
+    "updated_at": "2026-11-14T16:14:18.203Z"
+  }
+},
+{
+  "model": "blog.blogpost",
+  "pk": 12,
+  "fields": {
+    "title": "Wine Pairing Basics for Every Meal",
+    "slug": "wine-pairing-basics",
+    "image": "blog/blogimage-06.jpg",
+    "description": "Learn the basics of wine pairing to enhance your dining experience and complement the flavors of your favorite dishes.",
+    "content": "Learn the basics of wine pairing to enhance your dining experience and complement the flavors of your favorite dishes.",
+    "is_published": true,
+    "published_at": "2024-11-12",
+    "created_at": "2026-11-14T16:14:18.285Z",
+    "updated_at": "2026-11-14T16:14:18.285Z"
+  }
+}
+]

@@ -7,7 +7,7 @@ dependencies = [
     "dj-database-url>=3.1.2",
     "django-stubs-ext>=6.1.2",
     "gunicorn>=27.0.1",
-    "pymysql>=1.2.4",
+    "psycopg[binary]>=3.2.0",
     "whitenoise>=6.12.0",
 ]
 
