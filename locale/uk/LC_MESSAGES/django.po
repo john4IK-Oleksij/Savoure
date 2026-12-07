@@ -1,0 +1,73 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uk\n"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Location"
+msgstr "Локація"
+
+msgid "Our Story"
+msgstr "Про нас"
+
+msgid "News"
+msgstr "Новини"
+
+msgid "Blog"
+msgstr "Блог"
+
+msgid "Reserve a Seat"
+msgstr "Забронювати"
+
+msgid "Log in"
+msgstr "Увійти"
+
+msgid "Log out"
+msgstr "Вийти"
+
+msgid "Sign up"
+msgstr "Реєстрація"
+
+msgid "Website"
+msgstr "Сайт"
+
+msgid "Sign in to Savoure"
+msgstr "Вхід до Savoure"
+
+msgid "Username"
+msgstr "Логін"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "New guest?"
+msgstr "Новий гість?"
+
+msgid "Guest Registration (Optional)"
+msgstr "Реєстрація гостя (за бажанням)"
+
+msgid "Create an account to view your Savoure table reservations history."
+msgstr "Створіть акаунт, щоб переглядати історію власних бронювань у Savoure."
+
+msgid "Already have an account?"
+msgstr "Вже маєте акаунт?"
+
+msgid "My Table Reservations"
+msgstr "Мої бронювання столиків"
+
+msgid "Date & Time"
+msgstr "Дата та час"
+
+msgid "Table / Guests"
+msgstr "Стіл / Гості"
+
+msgid "Occasion"
+msgstr "Привід"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "You have no reservations yet."
+msgstr "У вас поки немає бронювань."
