@@ -190,7 +190,7 @@ flowchart TD
 - [x] **Ітерація 1. Харденінг `settings.py`, PostgreSQL та Резервний дамп**
   * Прибрати fallback `SECRET_KEY`, встановити `DEBUG=False`, заборонити тихий fallback на SQLite при `DEBUG=False`, додати `psycopg[binary]`, `MEDIA_ROOT` через env, налаштувати `LOGGING`.
   * Зробити резервний дамп наявного контенту (`Category`, `Tag`, `Dish`, `BlogPost`, медіа) і перевірити збереження наявного `Superadmin`.
-- [ ] **Ітерація 2. Нова модель ролей (RBAC), `SystemErrorLog`, `SecurityAuditLog` та Очищення `/backstage/`**
+- [x] **Ітерація 2. Нова модель ролей (RBAC), `SystemErrorLog`, `SecurityAuditLog` та Очищення `/backstage/`**
   * Винести `Chef` та інші операційні ролі з `/backstage/`. Залишити в адмінці **лише `Superadmin` і `Tech-Admin`** (із захистом від самовидалення та журналами помилок/аудиту).
   * Додати модель профілю/ролей (`manager`, `chef`, `sous_chef`, `content_manager`, `guest`) із Soft Lock.
 

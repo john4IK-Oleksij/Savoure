@@ -1,7 +1,11 @@
+from typing import Any
+
+from django import forms
 from django.contrib import admin
+from django.db import models
 from django.db.models import QuerySet
 from django.http import HttpRequest
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import SafeString, mark_safe
 
 from menu.models import Category, Dish, Tag
@@ -52,6 +56,11 @@ class DishAdmin(admin.ModelAdmin[Dish]):
     search_fields = ("title", "description", "category__name")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
+    formfield_overrides: dict[type[models.Field[Any, Any]], dict[str, Any]] = {
+        models.DecimalField: {
+            "widget": forms.NumberInput(attrs={"style": "width: 75px;", "step": "0.01"})
+        },
+    }
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Dish]:
         return super().get_queryset(request).prefetch_related("tags", "category")
@@ -79,11 +88,11 @@ class DishAdmin(admin.ModelAdmin[Dish]):
         tags: list[Tag] = list(obj.tags.all())
         if not tags:
             return mark_safe('<span style="color:#718096;">—</span>')
-        badges: list[str] = [
-            f'<span style="color:{t.badge_color};font-weight:600;">{t.name}</span>'
-            for t in tags
-        ]
-        return mark_safe(", ".join(badges))
+        return format_html_join(
+            ", ",
+            '<span style="color:{};font-weight:600;">{}</span>',
+            ((t.badge_color, t.name) for t in tags),
+        )
 
     @admin.display(description="Мініатюра")
     def display_image(self, obj: Dish) -> SafeString | str:

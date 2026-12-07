@@ -4,50 +4,26 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.contrib.auth.models import Group, Permission
-from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
 
 from blog.models import BlogPost
 from menu.models import Category, Dish
-from reservations.models import ContactMessage, NewsletterSubscriber, Reservation
 
 
 class Command(BaseCommand):
     help = (
-        "Initializes Savoure database: sets up RBAC permission groups (Chef & Manager) "
-        "and seeds initial menu/blog data. Does NOT create users or store credentials."
+        "Initializes Savoure database: seeds initial menu and blog data. "
+        "Does NOT create users or store credentials."
     )
 
     def handle(self, *args: Any, **options: Any) -> None:
         self.stdout.write(self.style.NOTICE("🚀 Starting Savoure initial setup..."))
 
-        self._setup_roles()
         self._seed_menu_data()
         self._seed_blog_data()
 
         self.stdout.write(self.style.SUCCESS("✨ Setup completed successfully!"))
-
-    def _setup_roles(self) -> None:
-        self.stdout.write("👤 Setting up RBAC permission groups (Chef & Manager)...")
-
-        # 1. Chef Group
-        chef_group, _ = Group.objects.get_or_create(name="Chef")
-        menu_ct = ContentType.objects.get_for_model(Dish)
-        cat_ct = ContentType.objects.get_for_model(Category)
-        chef_perms = Permission.objects.filter(content_type__in=[menu_ct, cat_ct])
-        chef_group.permissions.set(chef_perms)
-        self.stdout.write(self.style.SUCCESS("  [+] Chef group permissions configured."))
-
-        # 2. Manager Group
-        manager_group, _ = Group.objects.get_or_create(name="Manager")
-        res_ct = ContentType.objects.get_for_model(Reservation)
-        msg_ct = ContentType.objects.get_for_model(ContactMessage)
-        sub_ct = ContentType.objects.get_for_model(NewsletterSubscriber)
-        manager_perms = Permission.objects.filter(content_type__in=[res_ct, msg_ct, sub_ct])
-        manager_group.permissions.set(manager_perms)
-        self.stdout.write(self.style.SUCCESS("  [+] Manager group permissions configured."))
 
     def _seed_menu_data(self) -> None:
         self.stdout.write("🍽️  Seeding Categories and Dishes...")
