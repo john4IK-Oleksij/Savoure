@@ -200,7 +200,7 @@ flowchart TD
 - [x] **Ітерація 4. Двомовність (`EN` + toggle `UK`) та Popup-сповіщення**
   * Підключити `LocaleMiddleware`, `i18n_patterns`, `django-modeltranslation`, toggle `EN / UK` у хедері, `gettext` у `Dockerfile`.
   * Перевірити, що всі помилки/попередження виводяться через кастомні popup/toast без жодних браузерних `alert()`.
-- [ ] **Ітерація 5. Атомарне бронювання (5 хв hold + 12 год email-підтвердження) та `EmailOutbox`**
+- [x] **Ітерація 5. Атомарне бронювання (5 хв hold + 12 год email-підтвердження) та `EmailOutbox`**
   * Реалізувати `select_for_update()`, 5-хвилинне утримання столика з таймером, реальну відправку листа підтвердження через `EmailOutbox` (`process_emails`), сторінку підтвердження за `public_id` і команду `expire_reservations`.
 
 ### Блок 3: Staff Portal (`/staff/`), Чат персоналу та Кабінет Гостя

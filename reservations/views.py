@@ -98,3 +98,18 @@ def newsletter_subscribe(request: HttpRequest) -> HttpResponse:
     if referer:
         return HttpResponseRedirect(referer)
     return redirect(reverse("core:home"))
+
+
+def confirm_reservation(request: HttpRequest, public_id: object, token: str) -> HttpResponse:
+    """Confirm a guest's self-booked table reservation via signed 12-hour email token."""
+    import uuid
+
+    from reservations.services import confirm_reservation_by_token
+
+    uid = public_id if isinstance(public_id, uuid.UUID) else uuid.UUID(str(public_id))
+    ok, msg = confirm_reservation_by_token(uid, token)
+    if ok:
+        messages.success(request, msg)
+    else:
+        messages.error(request, msg)
+    return redirect("reservations:reserve")

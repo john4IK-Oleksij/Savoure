@@ -1,0 +1,252 @@
+import logging
+import uuid
+from datetime import date, datetime, time, timedelta
+from datetime import timezone as dt_timezone
+from typing import Any
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.mail import EmailMultiAlternatives
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
+from django.urls import reverse
+
+from reservations.models import EmailOutbox, Reservation
+
+logger = logging.getLogger("savoure.security")
+error_logger = logging.getLogger("savoure.errors")
+
+HOLD_DURATION = timedelta(minutes=5)
+CONFIRMATION_DURATION = timedelta(hours=12)
+CONFIRMATION_MAX_AGE_SECONDS = int(CONFIRMATION_DURATION.total_seconds())
+MAX_EMAIL_ATTEMPTS = 3
+
+
+def clean_email_subject(subject: str) -> str:
+    """Prevent Email Header Injection by stripping CR/LF characters."""
+    return " ".join(subject.replace("\r", " ").replace("\n", " ").split())[:255]
+
+
+def generate_confirmation_token(public_id: uuid.UUID) -> str:
+    signer = TimestampSigner(salt="savoure-reservation-confirm")
+    return signer.sign(str(public_id))
+
+
+def expire_stale_reservations() -> int:
+    """
+    Atomically expire stale 5-min holds and 12-hour unconfirmed email bookings
+    so tables are never permanently exhausted.
+    """
+    now = datetime.now(dt_timezone.utc)
+    updated = Reservation.objects.filter(
+        status__in=(Reservation.Status.HOLD, Reservation.Status.AWAITING_CONFIRMATION),
+        expires_at__isnull=False,
+        expires_at__lte=now,
+    ).update(status=Reservation.Status.EXPIRED, updated_at=now)
+    if updated:
+        logger.info("Expired %s stale reservations.", updated)
+    return updated
+
+
+def create_guest_reservation(
+    *,
+    name: str,
+    email: str,
+    phone: str,
+    visit_date: date,
+    visit_time: time,
+    guests: int,
+    table_number: int | None,
+    occasion: str = Reservation.Occasion.NONE,
+    special_request: str = "",
+    idempotency_key: str | None = None,
+    user: Any | None = None,
+    base_url: str = "",
+) -> Reservation:
+    """
+    Atomically reserve a table for a website guest and enqueue a confirmation email
+    in EmailOutbox within the same DB transaction.
+    """
+    cleaned_email = email.strip()
+    validate_email(cleaned_email)
+
+    now = datetime.now(dt_timezone.utc)
+    expires_at = now + CONFIRMATION_DURATION
+
+    with transaction.atomic():
+        if idempotency_key:
+            existing = Reservation.objects.filter(idempotency_key=idempotency_key).first()
+            if existing is not None:
+                return existing
+
+        # Release any stale holds/unconfirmed bookings before checking slot availability
+        expire_stale_reservations()
+
+        if table_number is not None:
+            conflict = (
+                Reservation.objects.select_for_update()
+                .filter(
+                    date=visit_date,
+                    time=visit_time,
+                    table_number=table_number,
+                    status__in=Reservation.ACTIVE_STATUSES,
+                )
+                .exists()
+            )
+            if conflict:
+                raise ValidationError(
+                    "Обраний столик на цей час уже зайнятий. Будь ласка, оберіть інший."
+                )
+
+        try:
+            reservation = Reservation.objects.create(
+                idempotency_key=idempotency_key or None,
+                user=user if (user and getattr(user, "is_authenticated", False)) else None,
+                source=Reservation.Source.WEBSITE_GUEST,
+                name=name.strip(),
+                email=cleaned_email,
+                phone=phone.strip(),
+                date=visit_date,
+                time=visit_time,
+                guests=guests,
+                table_number=table_number,
+                occasion=occasion,
+                special_request=special_request.strip(),
+                status=Reservation.Status.AWAITING_CONFIRMATION,
+                expires_at=expires_at,
+            )
+        except IntegrityError as exc:
+            raise ValidationError(
+                "Столик щойно забронювали. Будь ласка, оберіть інший столик або час."
+            ) from exc
+
+        token = generate_confirmation_token(reservation.public_id)
+        confirm_path = reverse(
+            "reservations:confirm_reservation",
+            kwargs={"public_id": reservation.public_id, "token": token},
+        )
+        confirm_url = f"{base_url.rstrip('/')}{confirm_path}" if base_url else confirm_path
+
+        subject = clean_email_subject(
+            f"Savoure — Confirm your table reservation ({visit_date:%d.%m.%Y} {visit_time:%H:%M})"
+        )
+        body_text = (
+            f"Hello {reservation.name},\n\n"
+            f"Please confirm your Savoure table reservation within 12 hours:\n"
+            f"Date: {visit_date:%d.%m.%Y} at {visit_time:%H:%M}\n"
+            f"Guests: {guests}\n"
+            f"Confirmation link: {confirm_url}\n\n"
+            f"If not confirmed within 12 hours, the reservation will be automatically cancelled."
+        )
+
+        EmailOutbox.objects.create(
+            recipient_email=cleaned_email,
+            subject=subject,
+            body_text=body_text,
+            status=EmailOutbox.Status.PENDING,
+        )
+
+        return reservation
+
+
+def confirm_reservation_by_token(public_id: uuid.UUID, token: str) -> tuple[bool, str]:
+    """
+    Verify signed confirmation token (valid 12h) and confirm reservation atomically.
+    """
+    signer = TimestampSigner(salt="savoure-reservation-confirm")
+    try:
+        unsigned_value = signer.unsign(token, max_age=CONFIRMATION_MAX_AGE_SECONDS)
+    except SignatureExpired:
+        expire_stale_reservations()
+        return False, "Термін дії посилання підтвердження (12 годин) минув. Бронювання скасовано."
+    except BadSignature:
+        return False, "Недійсне посилання підтвердження бронювання."
+
+    if unsigned_value != str(public_id):
+        return False, "Посилання не відповідає цьому бронюванню."
+
+    now = datetime.now(dt_timezone.utc)
+    with transaction.atomic():
+        reservation = Reservation.objects.select_for_update().filter(public_id=public_id).first()
+        if reservation is None:
+            return False, "Бронювання не знайдено."
+
+        if reservation.status == Reservation.Status.CONFIRMED:
+            return True, "Ваше бронювання вже підтверджено. Чекаємо на вас у Savoure!"
+
+        if reservation.status in (
+            Reservation.Status.CANCELLED,
+            Reservation.Status.EXPIRED,
+            Reservation.Status.COMPLETED,
+        ):
+            return False, "Це бронювання вже скасоване або прострочене."
+
+        if reservation.expires_at and reservation.expires_at <= now:
+            reservation.status = Reservation.Status.EXPIRED
+            reservation.save(update_fields=["status", "updated_at"])
+            return False, "Час підтвердження (12 годин) вичерпано. Бронювання анульовано."
+
+        reservation.status = Reservation.Status.CONFIRMED
+        reservation.confirmed_at = now
+        reservation.expires_at = None
+        reservation.save(update_fields=["status", "confirmed_at", "expires_at", "updated_at"])
+        return True, "Дякуємо! Ваше бронювання столика у Savoure успішно підтверджено."
+
+
+def process_email_outbox(batch_size: int = 20) -> dict[str, int]:
+    """
+    Send pending EmailOutbox messages outside DB transactions (Brevo SMTP or configured backend).
+    """
+    stats = {"accepted": 0, "failed": 0}
+    pending_ids = list(
+        EmailOutbox.objects.filter(
+            status=EmailOutbox.Status.PENDING,
+            attempts__lt=MAX_EMAIL_ATTEMPTS,
+        )
+        .order_by("created_at")
+        .values_list("pk", flat=True)[:batch_size]
+    )
+
+    for outbox_id in pending_ids:
+        with transaction.atomic():
+            item = (
+                EmailOutbox.objects.select_for_update()
+                .filter(pk=outbox_id, status=EmailOutbox.Status.PENDING)
+                .first()
+            )
+            if item is None:
+                continue
+            item.status = EmailOutbox.Status.SENDING
+            item.attempts += 1
+            item.save(update_fields=["status", "attempts"])
+
+        try:
+            validate_email(item.recipient_email)
+            msg = EmailMultiAlternatives(
+                subject=clean_email_subject(item.subject),
+                body=item.body_text,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[item.recipient_email],
+            )
+            if item.body_html:
+                msg.attach_alternative(item.body_html, "text/html")
+            msg.send(fail_silently=False)
+
+            item.status = EmailOutbox.Status.ACCEPTED
+            item.sent_at = datetime.now(dt_timezone.utc)
+            item.last_error = ""
+            item.save(update_fields=["status", "sent_at", "last_error"])
+            stats["accepted"] += 1
+        except Exception as exc:
+            error_logger.error("EmailOutbox #%s failed: %s", item.pk, exc)
+            item.last_error = str(exc)[:1000]
+            item.status = (
+                EmailOutbox.Status.FAILED
+                if item.attempts >= MAX_EMAIL_ATTEMPTS
+                else EmailOutbox.Status.PENDING
+            )
+            item.save(update_fields=["status", "last_error"])
+            stats["failed"] += 1
+
+    return stats
