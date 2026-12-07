@@ -1,12 +1,39 @@
+import uuid
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 
 class Reservation(models.Model):
     class Status(models.TextChoices):
+        HOLD = "hold", "Утримання (5 хв)"
+        AWAITING_CONFIRMATION = "awaiting_confirmation", "Очікує email-підтвердження (12 год)"
         PENDING = "pending", "Очікує підтвердження"
         CONFIRMED = "confirmed", "Підтверджено"
         CANCELLED = "cancelled", "Скасовано"
+        EXPIRED = "expired", "Прострочено"
         COMPLETED = "completed", "Виконано"
+
+    class Source(models.TextChoices):
+        WEBSITE_GUEST = "website_guest", "Самостійне (сайт)"
+        MANAGER_PHONE = "manager_phone", "Менеджер (телефон / зал)"
+
+    class Occasion(models.TextChoices):
+        NONE = "none", "Без приводу"
+        WEDDING = "wedding", "Весілля"
+        CELEBRATION = "celebration", "Урочистість"
+        BIRTHDAY = "birthday", "День народження"
+        ROMANCE = "romance", "Романтична вечеря"
+        BUSINESS = "business", "Ділова зустріч"
+
+    ACTIVE_STATUSES: tuple[str, ...] = (
+        Status.HOLD,
+        Status.AWAITING_CONFIRMATION,
+        Status.PENDING,
+        Status.CONFIRMED,
+    )
 
     TABLE_CHOICES = (
         (1, "№1 (Вікно)"),
@@ -23,25 +50,74 @@ class Reservation(models.Model):
         (12, "№12 (Камін)"),
     )
 
+    public_id = models.UUIDField(
+        "Публічний ID",
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+    )
+    idempotency_key = models.CharField(
+        "Ключ ідемпотентності",
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reservations",
+        verbose_name="Зареєстрований гість",
+    )
+    source = models.CharField(
+        "Джерело бронювання",
+        max_length=20,
+        choices=Source.choices,
+        default=Source.WEBSITE_GUEST,
+    )
     name = models.CharField("Ім'я гостя", max_length=150)
-    email = models.EmailField("Email")
-    phone = models.CharField("Номер телефону", max_length=30)
-    date = models.DateField("Дата візиту")
+    email = models.EmailField("Email", blank=True)
+    phone = models.CharField("Номер телефону", max_length=30, blank=True)
+    date = models.DateField("Дата візиту", db_index=True)
     time = models.TimeField("Час візиту")
-    guests = models.PositiveSmallIntegerField("Кількість гостей", default=2)
+    guests = models.PositiveSmallIntegerField(
+        "Кількість гостей",
+        default=2,
+        validators=[MinValueValidator(1), MaxValueValidator(8)],
+    )
     table_number = models.PositiveSmallIntegerField(
         "Номер столика",
         choices=TABLE_CHOICES,
         null=True,
         blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
         help_text="Оберіть столик на схемі або зі списку",
+    )
+    occasion = models.CharField(
+        "Привід / Подія",
+        max_length=20,
+        choices=Occasion.choices,
+        default=Occasion.NONE,
     )
     special_request = models.TextField("Особливі побажання", blank=True)
     status = models.CharField(
         "Статус бронювання",
-        max_length=20,
+        max_length=30,
         choices=Status.choices,
         default=Status.PENDING,
+        db_index=True,
+    )
+    expires_at = models.DateTimeField("Дійсне до", null=True, blank=True, db_index=True)
+    confirmed_at = models.DateTimeField("Підтверджено о", null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_reservations",
+        verbose_name="Створено працівником",
     )
 
     created_at = models.DateTimeField("Створено", auto_now_add=True)
@@ -51,11 +127,62 @@ class Reservation(models.Model):
         verbose_name = "бронювання"
         verbose_name_plural = "бронювання"
         ordering = ("-date", "-time")
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(guests__gte=1) & Q(guests__lte=8),
+                name="reservation_guests_between_1_and_8",
+            ),
+            models.CheckConstraint(
+                condition=Q(table_number__isnull=True)
+                | (Q(table_number__gte=1) & Q(table_number__lte=12)),
+                name="reservation_table_between_1_and_12",
+            ),
+            models.UniqueConstraint(
+                fields=("date", "time", "table_number"),
+                condition=Q(
+                    table_number__isnull=False,
+                    status__in=("hold", "awaiting_confirmation", "pending", "confirmed"),
+                ),
+                name="unique_active_table_slot",
+            ),
+        )
 
     def __str__(self) -> str:
         table_str = f" [Стіл №{self.table_number}]" if self.table_number else ""
         status_str = self.get_status_display()
         return f"Бронь: {self.name}{table_str} — {self.date} {self.time} ({status_str})"
+
+
+class EmailOutbox(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Очікує відправки"
+        SENDING = "sending", "Відправляється"
+        ACCEPTED = "accepted", "Прийнято провайдером"
+        FAILED = "failed", "Помилка відправки"
+
+    recipient_email = models.EmailField("Отримувач")
+    subject = models.CharField("Тема", max_length=255)
+    body_text = models.TextField("Текстове тіло")
+    body_html = models.TextField("HTML-тіло", blank=True)
+    status = models.CharField(
+        "Статус",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+    attempts = models.PositiveSmallIntegerField("Спроб", default=0)
+    last_error = models.TextField("Остання помилка", blank=True)
+    created_at = models.DateTimeField("Створено", auto_now_add=True)
+    sent_at = models.DateTimeField("Відправлено о", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "лист у черзі"
+        verbose_name_plural = "черга листів (EmailOutbox)"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"[{self.get_status_display()}] {self.recipient_email} — {self.subject}"
 
 
 class ContactMessage(models.Model):
@@ -64,6 +191,14 @@ class ContactMessage(models.Model):
     phone = models.CharField("Номер телефону", max_length=30, blank=True)
     message = models.TextField("Повідомлення")
     is_processed = models.BooleanField("Опрацьовано", default=False)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="handled_contacts",
+        verbose_name="Опрацював",
+    )
     created_at = models.DateTimeField("Надіслано", auto_now_add=True)
 
     class Meta:
@@ -77,6 +212,13 @@ class ContactMessage(models.Model):
 
 class NewsletterSubscriber(models.Model):
     email = models.EmailField("Email підписника", unique=True)
+    unsubscribe_token = models.UUIDField(
+        "Токен відписки",
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+    )
+    is_active = models.BooleanField("Активна підписка", default=True)
     subscribed_at = models.DateTimeField("Дата підписки", auto_now_add=True)
 
     class Meta:

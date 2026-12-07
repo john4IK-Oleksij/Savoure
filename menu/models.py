@@ -3,7 +3,10 @@ from typing import TYPE_CHECKING
 
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse
+
+from core.validators import validate_hex_color, validate_image_file
 
 
 class Category(models.Model):
@@ -23,9 +26,10 @@ class Category(models.Model):
 class Tag(models.Model):
     name = models.CharField("Назва тегу", max_length=50, unique=True)
     badge_color = models.CharField(
-        "Колір бейджа (CSS/HEX)",
+        "Колір бейджа (HEX)",
         max_length=20,
         default="#f4c73f",
+        validators=[validate_hex_color],
     )
 
     class Meta:
@@ -52,19 +56,25 @@ class Dish(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.01"))],
     )
-    weight_grams = models.PositiveIntegerField("Вага, г", default=250)
+    weight_grams = models.PositiveIntegerField(
+        "Вага, г",
+        default=250,
+        validators=[MinValueValidator(1)],
+    )
     spiciness = models.PositiveSmallIntegerField(
         "Гострота",
         choices=Spiciness.choices,
         default=Spiciness.NONE,
     )
     is_available = models.BooleanField("У наявності", default=True)
-    is_chef_special = models.BooleanField("Шеф-рекомендація", default=False)
+    is_archived = models.BooleanField("Знято з продажу (Архів)", default=False)
+    is_chef_special = models.BooleanField("Страва дня / Шеф-рекомендація", default=False)
     image = models.ImageField(
         "Фотографія страви",
         upload_to="dishes/%Y/%m/",
         blank=True,
         null=True,
+        validators=[validate_image_file],
     )
 
     category = models.ForeignKey(
@@ -92,6 +102,16 @@ class Dish(models.Model):
         verbose_name = "страва"
         verbose_name_plural = "страви"
         ordering = ("-is_chef_special", "category", "title")
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(price__gt=Decimal("0.00")),
+                name="dish_price_gt_zero",
+            ),
+            models.CheckConstraint(
+                condition=Q(weight_grams__gt=0),
+                name="dish_weight_grams_gt_zero",
+            ),
+        )
 
     def __str__(self) -> str:
         return f"{self.title} (${self.price})"
