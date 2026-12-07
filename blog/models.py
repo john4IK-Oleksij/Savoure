@@ -80,3 +80,25 @@ class AboutPageContent(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class BlogSection(models.Model):
+    """Structured repeatable section (<h3> subtitle + <p> body) for Blog articles."""
+
+    post = models.ForeignKey(
+        BlogPost,
+        on_delete=models.CASCADE,
+        related_name="sections",
+        verbose_name="Стаття",
+    )
+    subtitle = models.CharField("Підзаголовок (H3)", max_length=250)
+    body = models.TextField("Текст розділу (P)")
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+
+    class Meta:
+        verbose_name = "розділ статті"
+        verbose_name_plural = "розділи статті"
+        ordering = ("order", "pk")
+
+    def __str__(self) -> str:
+        return f"{self.post.title} — {self.subtitle}"

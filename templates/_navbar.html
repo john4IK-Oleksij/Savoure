@@ -43,22 +43,31 @@
          </nav>
       </div>
       <style>
-         .lang-pill { display:inline-flex; align-items:center; gap:4px; margin-right:10px; }
-         .lang-pill__btn { background:transparent; border:1px solid rgba(244,199,63,0.45); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; letter-spacing:0.06em; cursor:pointer; color:#e2e8f0; transition:border-color 0.2s, color 0.2s; }
+         .header__actions { display:inline-flex; align-items:center; gap:14px; }
+         .header__utility { display:inline-flex; align-items:center; gap:8px; opacity:0.85; transition:opacity 0.2s; }
+         .header__utility:hover { opacity:1; }
+         .lang-pill { display:inline-flex; align-items:center; gap:4px; margin:0; }
+         .lang-pill__btn { background:transparent; border:1px solid rgba(244,199,63,0.35); border-radius:999px; padding:3px 8px; font-size:11px; font-weight:600; letter-spacing:0.06em; cursor:pointer; color:#cbd5e1; transition:border-color 0.2s, color 0.2s; }
          .lang-pill__btn:hover { border-color:#f4c73f; color:#f4c73f; }
          .lang-pill__btn--active { border-color:#4ade80; color:#4ade80; }
+         .header__login-link { font-size:12px; color:#cbd5e1; text-decoration:none; white-space:nowrap; transition:color 0.2s; }
+         .header__login-link:hover { color:#f4c73f; }
       </style>
-      <form action="{% url 'set_language' %}" method="post" class="lang-pill">
-         {% csrf_token %}
-         <input type="hidden" name="next" value="/">
-         <button type="submit" name="language" value="en" class="lang-pill__btn {% if CURRENT_LANG != 'uk' %}lang-pill__btn--active{% endif %}" aria-label="English">EN</button>
-         <button type="submit" name="language" value="uk" class="lang-pill__btn {% if CURRENT_LANG == 'uk' %}lang-pill__btn--active{% endif %}" aria-label="Українська">UK</button>
-      </form>
-      <a href="{% url 'core:staff_login' %}" class="menu__link" style="margin-right:12px;font-size:13px;color:#f4c73f;white-space:nowrap;" aria-label="Log in">
-         {% if request.user.is_authenticated %}{% trans "Cabinet" %}{% else %}{% trans "Log in" %}{% endif %}
-      </a>
-      <a href="{% url 'reservations:reserve' %}" data-fls-button="" data-fls-dynamic=".menu__item--reserve, 491, 0" data-fls-ripple="" class="btn header__reserve-btn" aria-label="Reserve a Seat">
-         <span>{% trans "Reserve a Seat" %}</span>
-      </a>
+      <div class="header__actions">
+         <div class="header__utility">
+            <form action="{% url 'set_language' %}" method="post" class="lang-pill">
+               {% csrf_token %}
+               <input type="hidden" name="next" value="/">
+               <button type="submit" name="language" value="en" class="lang-pill__btn {% if CURRENT_LANG != 'uk' %}lang-pill__btn--active{% endif %}" aria-label="English">EN</button>
+               <button type="submit" name="language" value="uk" class="lang-pill__btn {% if CURRENT_LANG == 'uk' %}lang-pill__btn--active{% endif %}" aria-label="Українська">UK</button>
+            </form>
+            <a href="{% url 'core:staff_login' %}" class="header__login-link" aria-label="Log in">
+               {% if request.user.is_authenticated %}{% trans "Cabinet" %}{% else %}{% trans "Log in" %}{% endif %}
+            </a>
+         </div>
+         <a href="{% url 'reservations:reserve' %}" data-fls-button="" data-fls-dynamic=".menu__item--reserve, 491, 0" data-fls-ripple="" class="btn header__reserve-btn" aria-label="Reserve a Seat">
+            <span>{% trans "Reserve a Seat" %}</span>
+         </a>
+      </div>
    </div>
 </header>

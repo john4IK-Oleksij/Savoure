@@ -1,11 +1,16 @@
 from modeltranslation.translator import TranslationOptions, register
 
-from blog.models import AboutPageContent, BlogPost
+from blog.models import AboutPageContent, BlogPost, BlogSection
 
 
 @register(BlogPost)
 class BlogPostTranslationOptions(TranslationOptions):
     fields = ("title", "description", "content")
+
+
+@register(BlogSection)
+class BlogSectionTranslationOptions(TranslationOptions):
+    fields = ("subtitle", "body")
 
 
 @register(AboutPageContent)

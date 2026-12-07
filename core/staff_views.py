@@ -33,6 +33,10 @@ def _redirect_for_role(role: str) -> HttpResponse:
         return redirect("core:manager_dashboard")
     if role in (UserProfile.Role.CHEF, UserProfile.Role.SOUS_CHEF):
         return redirect("core:kitchen_dashboard")
+    if role == UserProfile.Role.CONTENT_MANAGER:
+        return redirect("core:content_dashboard")
+    if role == UserProfile.Role.GUEST:
+        return redirect("core:guest_cabinet")
     return redirect("core:home")
 
 
@@ -607,3 +611,222 @@ def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
     )
     messages.success(request, f"Су-шефа «{username}» успішно призначено.")
     return redirect("core:kitchen_dashboard")
+
+
+# ==============================================================================
+# Content Manager Portal & Optional Guest Cabinet
+# ==============================================================================
+
+
+@role_required(
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def content_dashboard(request: HttpRequest) -> HttpResponse:
+    from blog.models import AboutPageContent, BlogPost
+    from reservations.models import NewsletterSubscriber
+
+    posts = BlogPost.objects.prefetch_related("sections").order_by(
+        "-published_at", "-created_at"
+    )[:50]
+    about_obj = AboutPageContent.objects.first()
+    subscribers = NewsletterSubscriber.objects.filter(is_active=True)[:100]
+
+    return render(
+        request,
+        "staff/content_dashboard.html",
+        {
+            "posts": posts,
+            "about_obj": about_obj,
+            "subscribers": subscribers,
+            "category_choices": BlogPost.Category.choices,
+        },
+    )
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def content_post_create(request: HttpRequest) -> HttpResponse:
+    from django.utils.text import slugify
+
+    from blog.models import BlogPost, BlogSection
+    from core.validators import validate_image_file
+
+    title_en = request.POST.get("title_en", "").strip()
+    title_uk = request.POST.get("title_uk", "").strip()
+    category = request.POST.get("category", BlogPost.Category.DID_YOU_KNOW).strip()
+    desc_en = request.POST.get("description_en", "").strip()
+    desc_uk = request.POST.get("description_uk", "").strip()
+    sub1_en = request.POST.get("section1_subtitle_en", "").strip()
+    sub1_uk = request.POST.get("section1_subtitle_uk", "").strip()
+    body1_en = request.POST.get("section1_body_en", "").strip()
+    body1_uk = request.POST.get("section1_body_uk", "").strip()
+    sub2_en = request.POST.get("section2_subtitle_en", "").strip()
+    sub2_uk = request.POST.get("section2_subtitle_uk", "").strip()
+    body2_en = request.POST.get("section2_body_en", "").strip()
+    body2_uk = request.POST.get("section2_body_uk", "").strip()
+    image_file = request.FILES.get("image")
+
+    if not title_en or not sub1_en or not body1_en:
+        messages.error(
+            request,
+            "Вкажіть заголовок статті та щонайменше один підзаголовок із текстом.",
+        )
+        return redirect("core:content_dashboard")
+
+    if image_file is not None:
+        try:
+            validate_image_file(image_file)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("core:content_dashboard")
+
+    base_slug = slugify(title_en) or "post"
+    slug = base_slug
+    counter = 1
+    while BlogPost.objects.filter(slug=slug).exists():
+        counter += 1
+        slug = f"{base_slug}-{counter}"
+
+    valid_cat = (
+        category if category in BlogPost.Category.values else BlogPost.Category.DID_YOU_KNOW
+    )
+    with transaction.atomic():
+        post = BlogPost.objects.create(
+            title=title_en,
+            title_en=title_en,
+            title_uk=title_uk or title_en,
+            slug=slug,
+            category=valid_cat,
+            description=desc_en,
+            description_en=desc_en,
+            description_uk=desc_uk or desc_en,
+            content=body1_en,
+            content_en=body1_en,
+            content_uk=body1_uk or body1_en,
+            image=image_file,
+            author=request.user,
+            is_published=True,
+            published_at=date.today(),
+        )
+        BlogSection.objects.create(
+            post=post,
+            subtitle=sub1_en,
+            subtitle_en=sub1_en,
+            subtitle_uk=sub1_uk or sub1_en,
+            body=body1_en,
+            body_en=body1_en,
+            body_uk=body1_uk or body1_en,
+            order=1,
+        )
+        if sub2_en and body2_en:
+            BlogSection.objects.create(
+                post=post,
+                subtitle=sub2_en,
+                subtitle_en=sub2_en,
+                subtitle_uk=sub2_uk or sub2_en,
+                body=body2_en,
+                body_en=body2_en,
+                body_uk=body2_uk or body2_en,
+                order=2,
+            )
+
+    messages.success(request, f"Статтю «{post.title}» опубліковано.")
+    return redirect("core:content_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def content_about_update(request: HttpRequest) -> HttpResponse:
+    from blog.models import AboutPageContent
+
+    title_en = request.POST.get("title_en", "").strip() or "About Savoure"
+    title_uk = request.POST.get("title_uk", "").strip() or title_en
+    body_en = request.POST.get("body_en", "").strip()
+    body_uk = request.POST.get("body_uk", "").strip() or body_en
+
+    if not body_en:
+        messages.error(request, "Текст сторінки «Про нас» (EN) не може бути порожнім.")
+        return redirect("core:content_dashboard")
+
+    about_obj = AboutPageContent.objects.first() or AboutPageContent()
+    about_obj.title = title_en
+    about_obj.title_en = title_en
+    about_obj.title_uk = title_uk
+    about_obj.body = body_en
+    about_obj.body_en = body_en
+    about_obj.body_uk = body_uk
+    about_obj.updated_by = request.user
+    about_obj.save()
+
+    messages.success(request, "Сторінку «Про нас» оновлено.")
+    return redirect("core:content_dashboard")
+
+
+def guest_register_view(request: HttpRequest) -> HttpResponse:
+    """Optional registration for restaurant guests (role strictly fixed to GUEST)."""
+    if request.user.is_authenticated:
+        return redirect("core:guest_cabinet")
+
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+
+        ctx = {"username": username, "email": email}
+        if not username or not email or not password:
+            messages.error(request, "Заповніть логін, email та пароль.")
+            return render(request, "staff/guest_register.html", ctx)
+
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return render(request, "staff/guest_register.html", ctx)
+
+        if User.objects.filter(username=username).exists():
+            messages.error(request, f"Логін «{username}» вже зайнятий.")
+            return render(request, "staff/guest_register.html", ctx)
+
+        with transaction.atomic():
+            new_user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                is_staff=False,
+                is_superuser=False,
+            )
+            UserProfile.objects.create(user=new_user, role=UserProfile.Role.GUEST)
+
+        login(request, new_user)
+        messages.success(request, "Реєстрація успішна! Вітаємо у Savoure.")
+        return redirect("core:guest_cabinet")
+
+    return render(request, "staff/guest_register.html")
+
+
+@role_required(
+    UserProfile.Role.GUEST,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def guest_cabinet(request: HttpRequest) -> HttpResponse:
+    # Strict IDOR protection: only the logged-in user's own reservations
+    my_reservations = Reservation.objects.filter(user=request.user).order_by("-date", "-time")[:50]
+    return render(request, "staff/guest_cabinet.html", {"reservations": my_reservations})

@@ -1,0 +1,23 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}Sign up — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card" style="max-width:420px;margin:60px auto;">
+    <h2>{% trans "Guest Registration (Optional)" %}</h2>
+    <p style="font-size:13px;color:#94a3b8;margin-top:0;">
+        {% trans "Create an account to view your Savoure table reservations history." %}
+    </p>
+    <form method="post" style="display:flex;flex-direction:column;gap:14px;">
+        {% csrf_token %}
+        <input type="text" name="username" value="{{ username|default:'' }}" placeholder="{% trans 'Username' %}" required class="staff-input">
+        <input type="email" name="email" value="{{ email|default:'' }}" placeholder="Email" required class="staff-input">
+        <input type="password" name="password" placeholder="{% trans 'Password' %}" required class="staff-input">
+        <button type="submit" class="staff-btn">{% trans "Sign up" %}</button>
+    </form>
+    <p style="font-size:13px;color:#94a3b8;margin-top:16px;">
+        {% trans "Already have an account?" %} <a href="{% url 'core:staff_login' %}" style="color:#f4c73f;">{% trans "Log in" %}</a>
+    </p>
+</div>
+{% endblock %}

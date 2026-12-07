@@ -1,0 +1,97 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}Content Manager — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card">
+    <h2>✍️ Створити статтю (Новини / «А чи ви знали?..» зі структурою H3 + P)</h2>
+    <form method="post" action="{% url 'core:content_post_create' %}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:12px;">
+        {% csrf_token %}
+        <div class="staff-grid">
+            <select name="category" class="staff-select">
+                {% for val, label in category_choices %}
+                    <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="title_en" placeholder="Заголовок статті (EN) *" required class="staff-input">
+            <input type="text" name="title_uk" placeholder="Заголовок статті (UK)" class="staff-input">
+            <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <input type="text" name="description_en" placeholder="Короткий анонс (EN)" class="staff-input">
+            <input type="text" name="description_uk" placeholder="Короткий анонс (UK)" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <input type="text" name="section1_subtitle_en" placeholder="Підзаголовок 1 — H3 (EN) *" required class="staff-input">
+            <input type="text" name="section1_subtitle_uk" placeholder="Підзаголовок 1 — H3 (UK)" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <textarea name="section1_body_en" rows="3" placeholder="Текст розділу 1 — P (EN) *" required class="staff-input"></textarea>
+            <textarea name="section1_body_uk" rows="3" placeholder="Текст розділу 1 — P (UK)" class="staff-input"></textarea>
+        </div>
+        <div class="staff-grid">
+            <input type="text" name="section2_subtitle_en" placeholder="Підзаголовок 2 — H3 (EN, опціонально)" class="staff-input">
+            <input type="text" name="section2_subtitle_uk" placeholder="Підзаголовок 2 — H3 (UK, опціонально)" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <textarea name="section2_body_en" rows="3" placeholder="Текст розділу 2 — P (EN, опціонально)" class="staff-input"></textarea>
+            <textarea name="section2_body_uk" rows="3" placeholder="Текст розділу 2 — P (UK, опціонально)" class="staff-input"></textarea>
+        </div>
+        <div>
+            <button type="submit" class="staff-btn">Опублікувати статтю</button>
+        </div>
+    </form>
+</div>
+
+<div class="staff-card">
+    <h2>📖 Опубліковані статті</h2>
+    <table class="staff-table">
+        <thead>
+            <tr>
+                <th>Заголовок</th>
+                <th>Рубрика</th>
+                <th>Розділів (H3+P)</th>
+                <th>Дата</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in posts %}
+            <tr>
+                <td><a href="{{ p.get_absolute_url }}" style="color:#f4c73f;">{{ p.title }}</a></td>
+                <td><span class="badge badge--warn">{{ p.get_category_display }}</span></td>
+                <td>{{ p.sections.count }}</td>
+                <td>{{ p.published_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="color:#94a3b8;">Статей поки немає.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="staff-card">
+    <h2>🏛️ Сторінка «Про нас» (EN / UK)</h2>
+    <form method="post" action="{% url 'core:content_about_update' %}" style="display:flex;flex-direction:column;gap:12px;">
+        {% csrf_token %}
+        <div class="staff-grid">
+            <input type="text" name="title_en" value="{{ about_obj.title_en|default:'About Savoure' }}" placeholder="Заголовок (EN)" class="staff-input">
+            <input type="text" name="title_uk" value="{{ about_obj.title_uk|default:'Про Savoure' }}" placeholder="Заголовок (UK)" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <textarea name="body_en" rows="4" placeholder="Текст сторінки (EN) *" required class="staff-input">{{ about_obj.body_en|default:'' }}</textarea>
+            <textarea name="body_uk" rows="4" placeholder="Текст сторінки (UK)" class="staff-input">{{ about_obj.body_uk|default:'' }}</textarea>
+        </div>
+        <div>
+            <button type="submit" class="staff-btn">Зберегти «Про нас»</button>
+        </div>
+    </form>
+</div>
+
+<div class="staff-card">
+    <h2>📬 Підписники розсилки (Subscribe: {{ subscribers|length }})</h2>
+    <p style="font-size:13px;color:#94a3b8;">
+        {% for s in subscribers %}{{ s.email }}{% if not forloop.last %}, {% endif %}{% empty %}Активних підписників поки немає.{% endfor %}
+    </p>
+</div>
+{% endblock %}

@@ -18,5 +18,8 @@
         </label>
         <button type="submit" class="staff-btn">{% trans "Log in" %}</button>
     </form>
+    <p style="font-size:13px;color:#94a3b8;margin-top:16px;">
+        {% trans "New guest?" %} <a href="{% url 'core:guest_register' %}" style="color:#f4c73f;">{% trans "Sign up" %}</a>
+    </p>
 </div>
 {% endblock %}

@@ -1,0 +1,32 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}My Reservations — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card">
+    <h2>🍷 {% trans "My Table Reservations" %}</h2>
+    <table class="staff-table">
+        <thead>
+            <tr>
+                <th>{% trans "Date & Time" %}</th>
+                <th>{% trans "Table / Guests" %}</th>
+                <th>{% trans "Occasion" %}</th>
+                <th>{% trans "Status" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservations %}
+            <tr>
+                <td>{{ r.date|date:"d.m.Y" }} {{ r.time|time:"H:i" }}</td>
+                <td>{% if r.table_number %}№{{ r.table_number }}{% else %}—{% endif %} ({{ r.guests }})</td>
+                <td>{{ r.get_occasion_display }}</td>
+                <td><span class="badge badge--warn">{{ r.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="color:#94a3b8;">{% trans "You have no reservations yet." %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

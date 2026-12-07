@@ -62,4 +62,15 @@ urlpatterns = [
         staff_views.chef_appoint_sous_chef,
         name="chef_appoint_sous_chef",
     ),
+    # Content Manager Portal
+    path("staff/content/", staff_views.content_dashboard, name="content_dashboard"),
+    path("staff/content/post/create/", staff_views.content_post_create, name="content_post_create"),
+    path(
+        "staff/content/about/update/",
+        staff_views.content_about_update,
+        name="content_about_update",
+    ),
+    # Optional Guest Registration & Cabinet
+    path("guest/register/", staff_views.guest_register_view, name="guest_register"),
+    path("guest/cabinet/", staff_views.guest_cabinet, name="guest_cabinet"),
 ]
