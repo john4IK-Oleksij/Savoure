@@ -1,0 +1,374 @@
+from datetime import date, datetime, time
+from datetime import timezone as dt_timezone
+from typing import Any
+
+from django.contrib import messages
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from core.decorators import role_required
+from core.models import SecurityAuditLog, UserProfile
+from reservations.models import ContactMessage, Reservation
+from reservations.services import expire_stale_reservations
+
+User = get_user_model()
+
+MANAGER_SUBORDINATE_ROLES: tuple[str, ...] = (
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.CONTENT_MANAGER,
+)
+
+
+def _redirect_for_role(role: str) -> HttpResponse:
+    if role in UserProfile.BACKSTAGE_ROLES:
+        return redirect("/backstage/")
+    if role == UserProfile.Role.MANAGER:
+        return redirect("core:manager_dashboard")
+    return redirect("core:home")
+
+
+def staff_login_view(request: HttpRequest) -> HttpResponse:
+    if request.user.is_authenticated:
+        profile = getattr(request.user, "profile", None)
+        if profile and not profile.is_blocked:
+            return _redirect_for_role(profile.role)
+
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        user = authenticate(request, username=username, password=password)
+
+        if user is None:
+            SecurityAuditLog.objects.create(
+                action="staff_login_failed",
+                ip_address=request.META.get("REMOTE_ADDR"),
+                details={"username": username[:150]},
+            )
+            messages.error(request, "Невірний логін або пароль.")
+            return render(request, "staff/login.html", {"username": username})
+
+        profile = getattr(user, "profile", None)
+        if profile is None:
+            profile = UserProfile.objects.create(
+                user=user,
+                role=UserProfile.Role.SUPERADMIN if user.is_superuser else UserProfile.Role.GUEST,
+            )
+
+        if profile.is_blocked or not user.is_active:
+            SecurityAuditLog.objects.create(
+                actor=user,
+                action="blocked_user_login_attempt",
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.error(request, "Ваш акаунт заблоковано. Зверніться до менеджера.")
+            return render(request, "staff/login.html", {"username": username})
+
+        login(request, user)
+        SecurityAuditLog.objects.create(
+            actor=user,
+            action="staff_login_success",
+            ip_address=request.META.get("REMOTE_ADDR"),
+            details={"role": profile.role},
+        )
+        messages.success(request, f"Вітаємо, {user.get_username()}!")
+        return _redirect_for_role(profile.role)
+
+    return render(request, "staff/login.html")
+
+
+@require_POST
+def staff_logout_view(request: HttpRequest) -> HttpResponse:
+    if request.user.is_authenticated:
+        SecurityAuditLog.objects.create(
+            actor=request.user,
+            action="staff_logout",
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        logout(request)
+        messages.success(request, "Ви успішно вийшли з кабінету.")
+    return redirect("core:home")
+
+
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_dashboard(request: HttpRequest) -> HttpResponse:
+    expire_stale_reservations()
+
+    q = request.GET.get("q", "").strip()
+    date_filter = request.GET.get("date", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    reservations_qs = Reservation.objects.all()
+    if q:
+        reservations_qs = reservations_qs.filter(
+            Q(name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q)
+        )
+    if date_filter:
+        reservations_qs = reservations_qs.filter(date=date_filter)
+    if status_filter:
+        reservations_qs = reservations_qs.filter(status=status_filter)
+
+    subordinate_profiles = UserProfile.objects.select_related("user", "appointed_by").filter(
+        role__in=MANAGER_SUBORDINATE_ROLES
+    )
+    contacts = ContactMessage.objects.all()[:30]
+
+    context: dict[str, Any] = {
+        "reservations": reservations_qs[:100],
+        "q": q,
+        "date_filter": date_filter,
+        "status_filter": status_filter,
+        "status_choices": Reservation.Status.choices,
+        "table_choices": Reservation.TABLE_CHOICES,
+        "occasion_choices": Reservation.Occasion.choices,
+        "contacts": contacts,
+        "subordinates": subordinate_profiles,
+        "subordinate_role_choices": [
+            (r, UserProfile.Role(r).label) for r in MANAGER_SUBORDINATE_ROLES
+        ],
+    }
+    return render(request, "staff/manager_dashboard.html", context)
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_reservation_action(request: HttpRequest, pk: int) -> HttpResponse:
+    reservation = get_object_or_404(Reservation, pk=pk)
+    new_status = request.POST.get("status", "").strip()
+    allowed = {
+        Reservation.Status.CONFIRMED,
+        Reservation.Status.CANCELLED,
+        Reservation.Status.COMPLETED,
+    }
+    if new_status not in allowed:
+        messages.error(request, "Недопустимий статус бронювання.")
+        return redirect("core:manager_dashboard")
+
+    reservation.status = new_status
+    if new_status == Reservation.Status.CONFIRMED:
+        reservation.confirmed_at = datetime.now(dt_timezone.utc)
+        reservation.expires_at = None
+    reservation.save(update_fields=["status", "confirmed_at", "expires_at", "updated_at"])
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_reservation_status_change",
+        target_model="Reservation",
+        target_id=str(reservation.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"new_status": new_status},
+    )
+    status_label = reservation.get_status_display()
+    messages.success(
+        request,
+        f"Статус бронювання для {reservation.name} змінено на «{status_label}».",
+    )
+    return redirect("core:manager_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_create_phone_reservation(request: HttpRequest) -> HttpResponse:
+    name = request.POST.get("name", "").strip()
+    email = request.POST.get("email", "").strip()
+    phone = request.POST.get("phone", "").strip()
+    date_str = request.POST.get("date", "").strip()
+    time_str = request.POST.get("time", "").strip()
+    guests_raw = request.POST.get("guests", "2").strip()
+    table_raw = request.POST.get("table_number", "").strip()
+    occasion = request.POST.get("occasion", Reservation.Occasion.NONE).strip()
+    special_request = request.POST.get("special_request", "").strip()
+
+    if not name or not date_str or not time_str:
+        messages.error(request, "Вкажіть ім'я гостя, дату та час візиту.")
+        return redirect("core:manager_dashboard")
+
+    try:
+        visit_date = date.fromisoformat(date_str)
+        visit_time = time.fromisoformat(time_str)
+        guests = int(guests_raw)
+        table_number = int(table_raw) if table_raw else None
+    except ValueError:
+        messages.error(request, "Некоректний формат дати, часу або кількості гостей.")
+        return redirect("core:manager_dashboard")
+
+    if not (1 <= guests <= 8):
+        messages.error(request, "Кількість гостей має бути від 1 до 8.")
+        return redirect("core:manager_dashboard")
+
+    try:
+        with transaction.atomic():
+            expire_stale_reservations()
+            if table_number is not None:
+                conflict = (
+                    Reservation.objects.select_for_update()
+                    .filter(
+                        date=visit_date,
+                        time=visit_time,
+                        table_number=table_number,
+                        status__in=Reservation.ACTIVE_STATUSES,
+                    )
+                    .exists()
+                )
+                if conflict:
+                    messages.error(request, f"Столик №{table_number} на цей час уже зайнятий.")
+                    return redirect("core:manager_dashboard")
+
+            valid_occasion = (
+                occasion
+                if occasion in Reservation.Occasion.values
+                else Reservation.Occasion.NONE
+            )
+            res = Reservation.objects.create(
+                source=Reservation.Source.MANAGER_PHONE,
+                name=name,
+                email=email,
+                phone=phone,
+                date=visit_date,
+                time=visit_time,
+                guests=guests,
+                table_number=table_number,
+                occasion=valid_occasion,
+                special_request=special_request,
+                status=Reservation.Status.CONFIRMED,
+                confirmed_at=datetime.now(dt_timezone.utc),
+                created_by=request.user,
+            )
+    except IntegrityError:
+        messages.error(request, "Столик щойно зайняли. Спробуйте інший.")
+        return redirect("core:manager_dashboard")
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_phone_reservation_created",
+        target_model="Reservation",
+        target_id=str(res.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+    )
+    messages.success(request, f"Бронювання по телефону для {res.name} створено та підтверджено.")
+    return redirect("core:manager_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_contact_process(request: HttpRequest, pk: int) -> HttpResponse:
+    msg_obj = get_object_or_404(ContactMessage, pk=pk)
+    msg_obj.is_processed = True
+    msg_obj.handled_by = request.user
+    msg_obj.save(update_fields=["is_processed", "handled_by"])
+    messages.success(request, f"Звернення від {msg_obj.name} позначено як опрацьоване.")
+    return redirect("core:manager_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_staff_create(request: HttpRequest) -> HttpResponse:
+    username = request.POST.get("username", "").strip()
+    email = request.POST.get("email", "").strip()
+    password = request.POST.get("password", "")
+    role = request.POST.get("role", "").strip()
+
+    if role not in MANAGER_SUBORDINATE_ROLES:
+        messages.error(request, "Можна призначати лише ролі Chef, Sous-Chef або Content Manager.")
+        return redirect("core:manager_dashboard")
+
+    if not username or not password:
+        messages.error(request, "Вкажіть логін і пароль нового працівника.")
+        return redirect("core:manager_dashboard")
+
+    try:
+        validate_password(password)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("core:manager_dashboard")
+
+    if User.objects.filter(username=username).exists():
+        messages.error(request, f"Користувач «{username}» уже існує.")
+        return redirect("core:manager_dashboard")
+
+    with transaction.atomic():
+        new_user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            is_staff=False,
+            is_superuser=False,
+        )
+        UserProfile.objects.create(
+            user=new_user,
+            role=role,
+            appointed_by=request.user,
+        )
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_staff_created",
+        target_model="User",
+        target_id=str(new_user.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"username": username, "role": role},
+    )
+    role_label = UserProfile.Role(role).label
+    messages.success(request, f"Працівника «{username}» створено з роллю {role_label}.")
+    return redirect("core:manager_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_staff_toggle_block(request: HttpRequest, profile_id: int) -> HttpResponse:
+    target_profile = get_object_or_404(UserProfile.objects.select_related("user"), pk=profile_id)
+    if target_profile.role not in MANAGER_SUBORDINATE_ROLES:
+        SecurityAuditLog.objects.create(
+            actor=request.user,
+            action="privilege_escalation_attempt",
+            target_model="UserProfile",
+            target_id=str(profile_id),
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        messages.error(request, "Заборонено змінювати статус керівних ролей.")
+        return redirect("core:manager_dashboard")
+
+    target_profile.is_blocked = not target_profile.is_blocked
+    target_profile.save(update_fields=["is_blocked", "updated_at"])
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_staff_block_toggled",
+        target_model="UserProfile",
+        target_id=str(target_profile.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"is_blocked": target_profile.is_blocked},
+    )
+    state_label = "заблоковано" if target_profile.is_blocked else "розблоковано"
+    messages.success(request, f"Працівника {target_profile.user.username} {state_label}.")
+    return redirect("core:manager_dashboard")

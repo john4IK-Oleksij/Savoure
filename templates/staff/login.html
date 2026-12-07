@@ -1,0 +1,22 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}Log in — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card" style="max-width:420px;margin:60px auto;">
+    <h2>{% trans "Sign in to Savoure" %}</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:14px;">
+        {% csrf_token %}
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1;">
+            {% trans "Username" %}
+            <input type="text" name="username" value="{{ username|default:'' }}" required autofocus class="staff-input">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1;">
+            {% trans "Password" %}
+            <input type="password" name="password" required class="staff-input">
+        </label>
+        <button type="submit" class="staff-btn">{% trans "Log in" %}</button>
+    </form>
+</div>
+{% endblock %}

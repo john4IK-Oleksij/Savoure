@@ -15,8 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application files
 COPY . .
 
-# Collect static files via WhiteNoise
-RUN python manage.py collectstatic --noinput
+# Collect static files via WhiteNoise (build-time only; runtime still enforces real SECRET_KEY & PostgreSQL)
+RUN SECRET_KEY=build-only-collectstatic-placeholder DEBUG=True python manage.py collectstatic --noinput
 
 # Pre-populate media dishes so uploaded images are baked in and never lost
 RUN mkdir -p media/dishes media/dishes/2026/11 && \

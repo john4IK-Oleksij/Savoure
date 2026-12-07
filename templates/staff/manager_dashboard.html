@@ -1,0 +1,178 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}Manager-Admin — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card">
+    <h2>🔍 Пошук та керування бронюваннями</h2>
+    <form method="get" class="staff-grid" style="margin-bottom:16px;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Ім'я, email або телефон..." class="staff-input">
+        <input type="date" name="date" value="{{ date_filter }}" class="staff-input">
+        <select name="status" class="staff-select">
+            <option value="">Усі статуси</option>
+            {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <div style="display:flex;gap:8px;">
+            <button type="submit" class="staff-btn">Знайти</button>
+            <a href="{% url 'core:manager_dashboard' %}" class="staff-btn staff-btn--ghost" style="text-decoration:none;display:inline-flex;align-items:center;">Скинути</a>
+        </div>
+    </form>
+
+    <div style="overflow-x:auto;">
+        <table class="staff-table">
+            <thead>
+                <tr>
+                    <th>Гість</th>
+                    <th>Контакти</th>
+                    <th>Дата / Час</th>
+                    <th>Стіл / Гості</th>
+                    <th>Привід</th>
+                    <th>Статус</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reservations %}
+                <tr>
+                    <td><strong>{{ r.name }}</strong><br><small style="color:#94a3b8;">{{ r.get_source_display }}</small></td>
+                    <td>{{ r.email|default:"—" }}<br>{{ r.phone|default:"—" }}</td>
+                    <td>{{ r.date|date:"d.m.Y" }} {{ r.time|time:"H:i" }}</td>
+                    <td>{% if r.table_number %}№{{ r.table_number }}{% else %}—{% endif %} ({{ r.guests }} ос.)</td>
+                    <td>{{ r.get_occasion_display }}</td>
+                    <td><span class="badge badge--warn">{{ r.get_status_display }}</span></td>
+                    <td>
+                        <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" style="display:flex;gap:6px;flex-wrap:wrap;">
+                            {% csrf_token %}
+                            <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
+                            <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="color:#94a3b8;">Бронювань за цим запитом не знайдено.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="staff-card">
+    <h2>📞 Ручне бронювання по телефону (email / телефон необов'язкові)</h2>
+    <form method="post" action="{% url 'core:manager_create_phone_reservation' %}" class="staff-grid">
+        {% csrf_token %}
+        <input type="text" name="name" placeholder="Ім'я гостя *" required class="staff-input">
+        <input type="date" name="date" required class="staff-input">
+        <input type="time" name="time" required class="staff-input">
+        <input type="number" name="guests" min="1" max="8" value="2" required class="staff-input">
+        <select name="table_number" class="staff-select">
+            <option value="">Без прив'язки столика</option>
+            {% for num, label in table_choices %}
+                <option value="{{ num }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="occasion" class="staff-select">
+            {% for val, label in occasion_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <input type="email" name="email" placeholder="Email (необов'язково)" class="staff-input">
+        <input type="text" name="phone" placeholder="Телефон (необов'язково)" class="staff-input">
+        <input type="text" name="special_request" placeholder="Побажання гостя" class="staff-input">
+        <button type="submit" class="staff-btn">Забронювати</button>
+    </form>
+</div>
+
+<div class="staff-card">
+    <h2>👥 Керування підлеглим персоналом (Chef, Sous-Chef, Content Manager)</h2>
+    <form method="post" action="{% url 'core:manager_staff_create' %}" class="staff-grid" style="margin-bottom:18px;">
+        {% csrf_token %}
+        <input type="text" name="username" placeholder="Логін *" required class="staff-input">
+        <input type="email" name="email" placeholder="Email" class="staff-input">
+        <input type="password" name="password" placeholder="Пароль *" required class="staff-input">
+        <select name="role" class="staff-select" required>
+            {% for val, label in subordinate_role_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="staff-btn">Додати працівника</button>
+    </form>
+
+    <table class="staff-table">
+        <thead>
+            <tr>
+                <th>Логін</th>
+                <th>Роль</th>
+                <th>Статус</th>
+                <th>Дія</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for prof in subordinates %}
+            <tr>
+                <td>{{ prof.user.username }}</td>
+                <td>{{ prof.get_role_display }}</td>
+                <td>
+                    {% if prof.is_blocked %}
+                        <span class="badge badge--err">Заблоковано</span>
+                    {% else %}
+                        <span class="badge badge--ok">Активний</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="post" action="{% url 'core:manager_staff_toggle_block' prof.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="staff-btn {% if not prof.is_blocked %}staff-btn--danger{% endif %}" style="padding:4px 10px;">
+                            {% if prof.is_blocked %}Розблокувати{% else %}Заблокувати{% endif %}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="color:#94a3b8;">Підлеглих працівників ще немає.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="staff-card">
+    <h2>✉️ Контактні звернення гостей</h2>
+    <table class="staff-table">
+        <thead>
+            <tr>
+                <th>Гість</th>
+                <th>Повідомлення</th>
+                <th>Статус</th>
+                <th>Дія</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for msg in contacts %}
+            <tr>
+                <td><strong>{{ msg.name }}</strong><br><small>{{ msg.email }}</small></td>
+                <td>{{ msg.message|truncatechars:140 }}</td>
+                <td>
+                    {% if msg.is_processed %}
+                        <span class="badge badge--ok">Опрацьовано</span>
+                    {% else %}
+                        <span class="badge badge--warn">Нове</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not msg.is_processed %}
+                    <form method="post" action="{% url 'core:manager_contact_process' msg.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="staff-btn" style="padding:4px 10px;">Позначити опрацьованим</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="color:#94a3b8;">Звернень поки немає.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

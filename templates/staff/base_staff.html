@@ -1,0 +1,55 @@
+{% load static i18n %}
+<!doctype html>
+<html lang="{{ CURRENT_LANG|default:'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Savoure — Staff Portal{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/alerts.css' %}">
+    <style>
+        html { scrollbar-gutter: stable; scrollbar-width: none; }
+        html::-webkit-scrollbar { display: none; }
+        body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f1419; color: #e2e8f0; }
+        .staff-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #161d24; border-bottom: 1px solid rgba(244, 199, 63, 0.25); }
+        .staff-brand { color: #f4c73f; font-weight: 700; font-size: 18px; text-decoration: none; letter-spacing: 0.05em; }
+        .staff-nav { display: flex; align-items: center; gap: 16px; }
+        .staff-nav a { color: #cbd5e1; text-decoration: none; font-size: 14px; }
+        .staff-nav a:hover { color: #f4c73f; }
+        .staff-main { max-width: 1240px; margin: 28px auto; padding: 0 20px 60px; }
+        .staff-card { background: #161d24; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+        .staff-card h2 { margin-top: 0; color: #f4c73f; font-size: 18px; }
+        .staff-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .staff-table th, .staff-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .staff-table th { color: #94a3b8; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+        .staff-btn { background: #f4c73f; color: #0f1419; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .staff-btn--ghost { background: transparent; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.2); }
+        .staff-btn--danger { background: #ef4444; color: #fff; }
+        .staff-input, .staff-select { background: #0f1419; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+        .staff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .badge--ok { background: rgba(34,197,94,0.18); color: #4ade80; }
+        .badge--warn { background: rgba(244,199,63,0.18); color: #f4c73f; }
+        .badge--err { background: rgba(239,68,68,0.18); color: #f87171; }
+    </style>
+</head>
+<body>
+    {% include "_alerts.html" %}
+    <header class="staff-header">
+        <a href="{% url 'core:home' %}" class="staff-brand">SAVOURE · Staff Portal</a>
+        <nav class="staff-nav">
+            {% if request.user.is_authenticated %}
+                <span style="font-size:13px;color:#94a3b8;">{{ request.user.username }}</span>
+                <a href="{% url 'core:home' %}">{% trans "Website" %}</a>
+                <form method="post" action="{% url 'core:staff_logout' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="staff-btn staff-btn--ghost">{% trans "Log out" %}</button>
+                </form>
+            {% endif %}
+        </nav>
+    </header>
+    <main class="staff-main">
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'js/notifications.js' %}"></script>
+</body>
+</html>

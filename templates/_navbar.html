@@ -42,13 +42,16 @@
             </ul>
          </nav>
       </div>
-      <form action="{% url 'set_language' %}" method="post" class="header__lang-toggle" style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;">
+      <form action="{% url 'set_language' %}" method="post" class="header__lang-toggle" style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;">
          {% csrf_token %}
          <input type="hidden" name="next" value="{{ request.get_full_path }}">
          <button type="submit" name="language" value="{% if CURRENT_LANG == 'uk' %}en{% else %}uk{% endif %}" class="menu__link" style="background:transparent;border:1px solid rgba(244,199,63,0.5);border-radius:999px;padding:4px 10px;font-size:12px;letter-spacing:0.06em;cursor:pointer;color:#f4c73f;" aria-label="Switch language">
             {% if CURRENT_LANG == 'uk' %}EN{% else %}UK{% endif %}
          </button>
       </form>
+      <a href="{% url 'core:staff_login' %}" class="menu__link" style="margin-right:12px;font-size:13px;color:#f4c73f;white-space:nowrap;" aria-label="Log in">
+         {% if request.user.is_authenticated %}{% trans "Cabinet" %}{% else %}{% trans "Log in" %}{% endif %}
+      </a>
       <a href="{% url 'reservations:reserve' %}" data-fls-button="" data-fls-dynamic=".menu__item--reserve, 491, 0" data-fls-ripple="" class="btn header__reserve-btn" aria-label="Reserve a Seat">
          <span>{% trans "Reserve a Seat" %}</span>
       </a>
