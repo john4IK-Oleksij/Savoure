@@ -1,4 +1,5 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as CURRENT_LANG %}
 <header data-fls-header="" data-fls-header-scroll="" data-fls-header-scroll-show="" class="header">
    <div class="header__container">
       <article data-fls-logo="" class="logo">
@@ -24,25 +25,32 @@
             <ul class="menu__list">
                <li class="menu__item menu__item--reserve"></li>
                <li class="menu__item">
-                  <a href="{% url 'core:home' %}" class="menu__link {% if active_nav == 'home' %}menu__link--active{% endif %}" aria-label="Home">Home</a>
+                  <a href="{% url 'core:home' %}" class="menu__link {% if active_nav == 'home' %}menu__link--active{% endif %}" aria-label="Home">{% trans "Home" %}</a>
                </li>
                <li class="menu__item">
-                  <a href="{% url 'menu:dish_list' %}" class="menu__link {% if active_nav == 'menu' %}menu__link--active{% endif %}" aria-label="Menu">Menu</a>
+                  <a href="{% url 'menu:dish_list' %}" class="menu__link {% if active_nav == 'menu' %}menu__link--active{% endif %}" aria-label="Menu">{% trans "Menu" %}</a>
                </li>
                <li class="menu__item">
-                  <a href="{% url 'core:findus' %}" class="menu__link {% if active_nav == 'location' %}menu__link--active{% endif %}" aria-label="Location">Location</a>
+                  <a href="{% url 'core:findus' %}" class="menu__link {% if active_nav == 'location' %}menu__link--active{% endif %}" aria-label="Location">{% trans "Location" %}</a>
                </li>
                <li class="menu__item">
-                  <a href="{% url 'core:about' %}" class="menu__link {% if active_nav == 'about' %}menu__link--active{% endif %}" aria-label="Our Story">Our Story</a>
+                  <a href="{% url 'core:about' %}" class="menu__link {% if active_nav == 'about' %}menu__link--active{% endif %}" aria-label="Our Story">{% trans "Our Story" %}</a>
                </li>
                <li class="menu__item">
-                  <a href="{% url 'blog:blog_list' %}" class="menu__link {% if active_nav == 'news' %}menu__link--active{% endif %}" aria-label="News">News</a>
+                  <a href="{% url 'blog:blog_list' %}" class="menu__link {% if active_nav == 'news' %}menu__link--active{% endif %}" aria-label="News">{% trans "News" %}</a>
                </li>
             </ul>
          </nav>
       </div>
+      <form action="{% url 'set_language' %}" method="post" class="header__lang-toggle" style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;">
+         {% csrf_token %}
+         <input type="hidden" name="next" value="{{ request.get_full_path }}">
+         <button type="submit" name="language" value="{% if CURRENT_LANG == 'uk' %}en{% else %}uk{% endif %}" class="menu__link" style="background:transparent;border:1px solid rgba(244,199,63,0.5);border-radius:999px;padding:4px 10px;font-size:12px;letter-spacing:0.06em;cursor:pointer;color:#f4c73f;" aria-label="Switch language">
+            {% if CURRENT_LANG == 'uk' %}EN{% else %}UK{% endif %}
+         </button>
+      </form>
       <a href="{% url 'reservations:reserve' %}" data-fls-button="" data-fls-dynamic=".menu__item--reserve, 491, 0" data-fls-ripple="" class="btn header__reserve-btn" aria-label="Reserve a Seat">
-         <span>Reserve a Seat</span>
+         <span>{% trans "Reserve a Seat" %}</span>
       </a>
    </div>
 </header>

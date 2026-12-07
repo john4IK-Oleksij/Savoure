@@ -197,7 +197,7 @@ flowchart TD
 ### Блок 2: Моделі, Двомовність та Надійне Бронювання
 - [x] **Ітерація 3. Посилення моделей (`CheckConstraint`, `public_id`, `occasion`, `is_archived`, `EmailOutbox`, валідатори фото)**
   * Оновити `Dish`, `Reservation` (стани `hold`/`awaiting_confirmation`/`confirmed`/`expired`, `expires_at`, `idempotency_key`, `occasion`, необов'язкові `email`/`phone` для менеджера), `BlogPost`, `AboutPageContent`.
-- [ ] **Ітерація 4. Двомовність (`EN` + toggle `UK`) та Popup-сповіщення**
+- [x] **Ітерація 4. Двомовність (`EN` + toggle `UK`) та Popup-сповіщення**
   * Підключити `LocaleMiddleware`, `i18n_patterns`, `django-modeltranslation`, toggle `EN / UK` у хедері, `gettext` у `Dockerfile`.
   * Перевірити, що всі помилки/попередження виводяться через кастомні popup/toast без жодних браузерних `alert()`.
 - [ ] **Ітерація 5. Атомарне бронювання (5 хв hold + 12 год email-підтвердження) та `EmailOutbox`**

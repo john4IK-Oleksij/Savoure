@@ -42,6 +42,8 @@ CSRF_TRUSTED_ORIGINS: list[str] = [
 
 # Application definition
 INSTALLED_APPS: list[str] = [
+    # Third-party apps required before admin
+    "modeltranslation",
     # Django core apps
     "django.contrib.admin",
     "django.contrib.auth",
@@ -61,6 +63,7 @@ MIDDLEWARE: list[str] = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -140,8 +143,15 @@ AUTH_PASSWORD_VALIDATORS: list[dict[str, str]] = [
 ]
 
 
-# Internationalization & Localization
-LANGUAGE_CODE: str = "uk"
+# Internationalization & Localization (Default EN + toggle UK)
+LANGUAGE_CODE: str = "en"
+LANGUAGES: list[tuple[str, str]] = [
+    ("en", "English"),
+    ("uk", "Українська"),
+]
+MODELTRANSLATION_DEFAULT_LANGUAGE: str = "en"
+MODELTRANSLATION_FALLBACK_LANGUAGES: tuple[str, ...] = ("en", "uk")
+LOCALE_PATHS: list[Path] = [BASE_DIR / "locale"]
 TIME_ZONE: str = "Europe/Kyiv"
 USE_I18N: bool = True
 USE_TZ: bool = True
