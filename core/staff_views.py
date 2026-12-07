@@ -31,6 +31,8 @@ def _redirect_for_role(role: str) -> HttpResponse:
         return redirect("/backstage/")
     if role == UserProfile.Role.MANAGER:
         return redirect("core:manager_dashboard")
+    if role in (UserProfile.Role.CHEF, UserProfile.Role.SOUS_CHEF):
+        return redirect("core:kitchen_dashboard")
     return redirect("core:home")
 
 
@@ -372,3 +374,236 @@ def manager_staff_toggle_block(request: HttpRequest, profile_id: int) -> HttpRes
     state_label = "заблоковано" if target_profile.is_blocked else "розблоковано"
     messages.success(request, f"Працівника {target_profile.user.username} {state_label}.")
     return redirect("core:manager_dashboard")
+
+
+# ==============================================================================
+# Kitchen Portal (Chef & Sous-Chef)
+# ==============================================================================
+
+
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
+    from menu.models import Category, Dish
+
+    profile: UserProfile = request.user.profile
+    is_chef_or_higher = profile.role != UserProfile.Role.SOUS_CHEF
+
+    dishes = Dish.objects.select_related("category").order_by(
+        "is_archived", "-is_chef_special", "title"
+    )
+    categories = Category.objects.all()
+
+    # Read-Only upcoming reservations for kitchen planning (no private email/phone exposed)
+    upcoming_reservations = (
+        Reservation.objects.filter(
+            status__in=(
+                Reservation.Status.CONFIRMED,
+                Reservation.Status.PENDING,
+                Reservation.Status.AWAITING_CONFIRMATION,
+            )
+        )
+        .order_by("date", "time")[:50]
+    )
+    total_upcoming_guests = sum(r.guests for r in upcoming_reservations)
+
+    sous_chefs = (
+        UserProfile.objects.select_related("user").filter(role=UserProfile.Role.SOUS_CHEF)
+        if is_chef_or_higher
+        else UserProfile.objects.none()
+    )
+
+    return render(
+        request,
+        "staff/kitchen_dashboard.html",
+        {
+            "dishes": dishes,
+            "categories": categories,
+            "upcoming_reservations": upcoming_reservations,
+            "total_upcoming_guests": total_upcoming_guests,
+            "is_chef_or_higher": is_chef_or_higher,
+            "sous_chefs": sous_chefs,
+        },
+    )
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def kitchen_dish_create(request: HttpRequest) -> HttpResponse:
+    from decimal import Decimal, InvalidOperation
+
+    from django.utils.text import slugify
+
+    from core.validators import validate_image_file
+    from menu.models import Category, Dish
+
+    title_en = request.POST.get("title_en", "").strip()
+    title_uk = request.POST.get("title_uk", "").strip()
+    desc_en = request.POST.get("description_en", "").strip()
+    desc_uk = request.POST.get("description_uk", "").strip()
+    price_raw = request.POST.get("price", "").strip()
+    weight_raw = request.POST.get("weight_grams", "250").strip()
+    category_id = request.POST.get("category", "").strip()
+    image_file = request.FILES.get("image")
+
+    if not title_en or not price_raw:
+        messages.error(request, "Вкажіть назву страви (EN) та ціну.")
+        return redirect("core:kitchen_dashboard")
+
+    try:
+        price = Decimal(price_raw)
+        weight = int(weight_raw)
+        if price <= 0 or weight <= 0:
+            raise ValueError
+    except (InvalidOperation, ValueError):
+        messages.error(request, "Ціна та вага мають бути додатними числами.")
+        return redirect("core:kitchen_dashboard")
+
+    if image_file is not None:
+        try:
+            validate_image_file(image_file)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("core:kitchen_dashboard")
+
+    base_slug = slugify(title_en) or "dish"
+    slug = base_slug
+    counter = 1
+    while Dish.objects.filter(slug=slug).exists():
+        counter += 1
+        slug = f"{base_slug}-{counter}"
+
+    category = Category.objects.filter(pk=category_id).first() if category_id else None
+    dish = Dish.objects.create(
+        title=title_en,
+        title_en=title_en,
+        title_uk=title_uk or title_en,
+        description=desc_en,
+        description_en=desc_en,
+        description_uk=desc_uk or desc_en,
+        slug=slug,
+        price=price,
+        weight_grams=weight,
+        category=category,
+        image=image_file,
+    )
+    messages.success(request, f"Страву «{dish.title}» додано до меню.")
+    return redirect("core:kitchen_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def kitchen_toggle_special(request: HttpRequest, pk: int) -> HttpResponse:
+    from menu.models import Dish
+
+    dish = get_object_or_404(Dish, pk=pk)
+    dish.is_chef_special = not dish.is_chef_special
+    dish.save(update_fields=["is_chef_special", "updated_at"])
+    state = "увімкнено" if dish.is_chef_special else "вимкнено"
+    messages.success(request, f"«Страва дня» для «{dish.title}» {state}.")
+    return redirect("core:kitchen_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def kitchen_toggle_available(request: HttpRequest, pk: int) -> HttpResponse:
+    from menu.models import Dish
+
+    dish = get_object_or_404(Dish, pk=pk)
+    dish.is_available = not dish.is_available
+    dish.save(update_fields=["is_available", "updated_at"])
+    state = "повернуто в наявність" if dish.is_available else "поставлено на стоп-лист"
+    messages.success(request, f"Страву «{dish.title}» {state}.")
+    return redirect("core:kitchen_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def kitchen_toggle_archive(request: HttpRequest, pk: int) -> HttpResponse:
+    from menu.models import Dish
+
+    dish = get_object_or_404(Dish, pk=pk)
+    dish.is_archived = not dish.is_archived
+    dish.save(update_fields=["is_archived", "updated_at"])
+    state = "знято з продажу (архів)" if dish.is_archived else "повернуто в меню"
+    messages.success(request, f"Страву «{dish.title}» {state}.")
+    return redirect("core:kitchen_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CHEF,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
+    username = request.POST.get("username", "").strip()
+    email = request.POST.get("email", "").strip()
+    password = request.POST.get("password", "")
+
+    if not username or not password:
+        messages.error(request, "Вкажіть логін і пароль для нового Су-шефа.")
+        return redirect("core:kitchen_dashboard")
+
+    try:
+        validate_password(password)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("core:kitchen_dashboard")
+
+    if User.objects.filter(username=username).exists():
+        messages.error(request, f"Користувач «{username}» уже існує.")
+        return redirect("core:kitchen_dashboard")
+
+    with transaction.atomic():
+        new_user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+            is_staff=False,
+            is_superuser=False,
+        )
+        UserProfile.objects.create(
+            user=new_user,
+            role=UserProfile.Role.SOUS_CHEF,
+            appointed_by=request.user,
+        )
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="chef_appointed_sous_chef",
+        target_model="User",
+        target_id=str(new_user.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"username": username},
+    )
+    messages.success(request, f"Су-шефа «{username}» успішно призначено.")
+    return redirect("core:kitchen_dashboard")

@@ -39,4 +39,27 @@ urlpatterns = [
         staff_views.manager_staff_toggle_block,
         name="manager_staff_toggle_block",
     ),
+    # Kitchen Portal (Chef & Sous-Chef)
+    path("staff/kitchen/", staff_views.kitchen_dashboard, name="kitchen_dashboard"),
+    path("staff/kitchen/dish/create/", staff_views.kitchen_dish_create, name="kitchen_dish_create"),
+    path(
+        "staff/kitchen/dish/<int:pk>/special/",
+        staff_views.kitchen_toggle_special,
+        name="kitchen_toggle_special",
+    ),
+    path(
+        "staff/kitchen/dish/<int:pk>/available/",
+        staff_views.kitchen_toggle_available,
+        name="kitchen_toggle_available",
+    ),
+    path(
+        "staff/kitchen/dish/<int:pk>/archive/",
+        staff_views.kitchen_toggle_archive,
+        name="kitchen_toggle_archive",
+    ),
+    path(
+        "staff/kitchen/sous-chef/appoint/",
+        staff_views.chef_appoint_sous_chef,
+        name="chef_appoint_sous_chef",
+    ),
 ]

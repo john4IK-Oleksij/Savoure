@@ -51,3 +51,58 @@ class CoreRBACBackstageTests(TestCase):
         response = self.client.get("/backstage/")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/backstage/login/", response["Location"])
+
+
+class KitchenRBACTests(TestCase):
+    def setUp(self) -> None:
+        from decimal import Decimal
+
+        from menu.models import Dish
+
+        self.chef = User.objects.create_user(
+            username="chef_t",
+            password="StrongPassword123!",
+            is_staff=False,
+        )
+        UserProfile.objects.create(user=self.chef, role=UserProfile.Role.CHEF)
+
+        self.sous_chef = User.objects.create_user(
+            username="sous_t",
+            password="StrongPassword123!",
+            is_staff=False,
+        )
+        UserProfile.objects.create(user=self.sous_chef, role=UserProfile.Role.SOUS_CHEF)
+
+        self.dish = Dish.objects.create(
+            title="Duck Confit",
+            slug="duck-confit-test",
+            price=Decimal("32.00"),
+            weight_grams=300,
+        )
+
+    def test_sous_chef_can_toggle_special_but_cannot_block_or_archive(self) -> None:
+        self.client.force_login(self.sous_chef)
+
+        # Can toggle Dish of the Day
+        resp_special = self.client.post(f"/staff/kitchen/dish/{self.dish.pk}/special/")
+        self.assertEqual(resp_special.status_code, 302)
+        self.dish.refresh_from_db()
+        self.assertTrue(self.dish.is_chef_special)
+
+        # Cannot put dish on stop-list
+        self.client.post(f"/staff/kitchen/dish/{self.dish.pk}/available/")
+        self.dish.refresh_from_db()
+        self.assertTrue(self.dish.is_available)
+
+        # Cannot archive dish
+        self.client.post(f"/staff/kitchen/dish/{self.dish.pk}/archive/")
+        self.dish.refresh_from_db()
+        self.assertFalse(self.dish.is_archived)
+
+    def test_chef_can_stop_list_and_archive_dish(self) -> None:
+        self.client.force_login(self.chef)
+        self.client.post(f"/staff/kitchen/dish/{self.dish.pk}/available/")
+        self.client.post(f"/staff/kitchen/dish/{self.dish.pk}/archive/")
+        self.dish.refresh_from_db()
+        self.assertFalse(self.dish.is_available)
+        self.assertTrue(self.dish.is_archived)
