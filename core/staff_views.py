@@ -752,17 +752,22 @@ def content_post_create(request: HttpRequest) -> HttpResponse:
     category = request.POST.get("category", BlogPost.Category.DID_YOU_KNOW).strip()
     desc_en = request.POST.get("description_en", "").strip()
     desc_uk = request.POST.get("description_uk", "").strip()
-    sub1_en = request.POST.get("section1_subtitle_en", "").strip()
-    sub1_uk = request.POST.get("section1_subtitle_uk", "").strip()
-    body1_en = request.POST.get("section1_body_en", "").strip()
-    body1_uk = request.POST.get("section1_body_uk", "").strip()
-    sub2_en = request.POST.get("section2_subtitle_en", "").strip()
-    sub2_uk = request.POST.get("section2_subtitle_uk", "").strip()
-    body2_en = request.POST.get("section2_body_en", "").strip()
-    body2_uk = request.POST.get("section2_body_uk", "").strip()
+    subs_en = request.POST.getlist("section_subtitle_en[]")
+    subs_uk = request.POST.getlist("section_subtitle_uk[]")
+    bodies_en = request.POST.getlist("section_body_en[]")
+    bodies_uk = request.POST.getlist("section_body_uk[]")
     image_file = request.FILES.get("image")
 
-    if not title_en or not sub1_en or not body1_en:
+    parsed_sections: list[tuple[str, str, str, str]] = []
+    for idx in range(max(len(subs_en), len(bodies_en))):
+        s_en = subs_en[idx].strip() if idx < len(subs_en) else ""
+        s_uk = subs_uk[idx].strip() if idx < len(subs_uk) else ""
+        b_en = bodies_en[idx].strip() if idx < len(bodies_en) else ""
+        b_uk = bodies_uk[idx].strip() if idx < len(bodies_uk) else ""
+        if s_en and b_en:
+            parsed_sections.append((s_en, s_uk or s_en, b_en, b_uk or b_en))
+
+    if not title_en or not parsed_sections:
         messages.error(
             request,
             "Вкажіть заголовок статті та щонайменше один підзаголовок із текстом.",
@@ -786,6 +791,8 @@ def content_post_create(request: HttpRequest) -> HttpResponse:
     valid_cat = (
         category if category in BlogPost.Category.values else BlogPost.Category.DID_YOU_KNOW
     )
+    first_body_en = parsed_sections[0][2]
+    first_body_uk = parsed_sections[0][3]
     with transaction.atomic():
         post = BlogPost.objects.create(
             title=title_en,
@@ -796,34 +803,24 @@ def content_post_create(request: HttpRequest) -> HttpResponse:
             description=desc_en,
             description_en=desc_en,
             description_uk=desc_uk or desc_en,
-            content=body1_en,
-            content_en=body1_en,
-            content_uk=body1_uk or body1_en,
+            content=first_body_en,
+            content_en=first_body_en,
+            content_uk=first_body_uk,
             image=image_file,
             author=request.user,
             is_published=True,
             published_at=date.today(),
         )
-        BlogSection.objects.create(
-            post=post,
-            subtitle=sub1_en,
-            subtitle_en=sub1_en,
-            subtitle_uk=sub1_uk or sub1_en,
-            body=body1_en,
-            body_en=body1_en,
-            body_uk=body1_uk or body1_en,
-            order=1,
-        )
-        if sub2_en and body2_en:
+        for order_idx, (s_en, s_uk, b_en, b_uk) in enumerate(parsed_sections, start=1):
             BlogSection.objects.create(
                 post=post,
-                subtitle=sub2_en,
-                subtitle_en=sub2_en,
-                subtitle_uk=sub2_uk or sub2_en,
-                body=body2_en,
-                body_en=body2_en,
-                body_uk=body2_uk or body2_en,
-                order=2,
+                subtitle=s_en,
+                subtitle_en=s_en,
+                subtitle_uk=s_uk,
+                body=b_en,
+                body_en=b_en,
+                body_uk=b_uk,
+                order=order_idx,
             )
 
     messages.success(request, f"Статтю «{post.title}» опубліковано.")

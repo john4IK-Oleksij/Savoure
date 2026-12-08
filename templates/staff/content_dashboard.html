@@ -22,27 +22,44 @@
             <input type="text" name="description_en" placeholder="Короткий анонс (EN)" class="staff-input">
             <input type="text" name="description_uk" placeholder="Короткий анонс (UK)" class="staff-input">
         </div>
-        <div class="staff-grid">
-            <input type="text" name="section1_subtitle_en" placeholder="Підзаголовок 1 — H3 (EN) *" required class="staff-input">
-            <input type="text" name="section1_subtitle_uk" placeholder="Підзаголовок 1 — H3 (UK)" class="staff-input">
+        <div id="sections-container" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="section-row" style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;">
+                <div class="staff-grid">
+                    <input type="text" name="section_subtitle_en[]" placeholder="Підзаголовок 1 — H3 (EN) *" required class="staff-input">
+                    <input type="text" name="section_subtitle_uk[]" placeholder="Підзаголовок 1 — H3 (UK)" class="staff-input">
+                </div>
+                <div class="staff-grid">
+                    <textarea name="section_body_en[]" rows="3" placeholder="Текст розділу 1 — P (EN) *" required class="staff-input"></textarea>
+                    <textarea name="section_body_uk[]" rows="3" placeholder="Текст розділу 1 — P (UK)" class="staff-input"></textarea>
+                </div>
+            </div>
         </div>
-        <div class="staff-grid">
-            <textarea name="section1_body_en" rows="3" placeholder="Текст розділу 1 — P (EN) *" required class="staff-input"></textarea>
-            <textarea name="section1_body_uk" rows="3" placeholder="Текст розділу 1 — P (UK)" class="staff-input"></textarea>
-        </div>
-        <div class="staff-grid">
-            <input type="text" name="section2_subtitle_en" placeholder="Підзаголовок 2 — H3 (EN, опціонально)" class="staff-input">
-            <input type="text" name="section2_subtitle_uk" placeholder="Підзаголовок 2 — H3 (UK, опціонально)" class="staff-input">
-        </div>
-        <div class="staff-grid">
-            <textarea name="section2_body_en" rows="3" placeholder="Текст розділу 2 — P (EN, опціонально)" class="staff-input"></textarea>
-            <textarea name="section2_body_uk" rows="3" placeholder="Текст розділу 2 — P (UK, опціонально)" class="staff-input"></textarea>
-        </div>
-        <div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="add-section-btn" class="staff-btn staff-btn--ghost">+ Додати розділ (H3 + P)</button>
             <button type="submit" class="staff-btn">Опублікувати статтю</button>
         </div>
     </form>
 </div>
+<script>
+document.getElementById("add-section-btn")?.addEventListener("click", function () {
+    const container = document.getElementById("sections-container");
+    if (!container) return;
+    const idx = container.querySelectorAll(".section-row").length + 1;
+    const row = document.createElement("div");
+    row.className = "section-row";
+    row.style.cssText = "display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;";
+    row.innerHTML = `
+        <div class="staff-grid">
+            <input type="text" name="section_subtitle_en[]" placeholder="Підзаголовок ${idx} — H3 (EN)" class="staff-input">
+            <input type="text" name="section_subtitle_uk[]" placeholder="Підзаголовок ${idx} — H3 (UK)" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <textarea name="section_body_en[]" rows="3" placeholder="Текст розділу ${idx} — P (EN)" class="staff-input"></textarea>
+            <textarea name="section_body_uk[]" rows="3" placeholder="Текст розділу ${idx} — P (UK)" class="staff-input"></textarea>
+        </div>`;
+    container.appendChild(row);
+});
+</script>
 
 <div class="staff-card">
     <h2>📖 Опубліковані статті</h2>
