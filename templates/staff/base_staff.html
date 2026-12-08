@@ -42,7 +42,7 @@
                     Чат
                     <span id="staff-unread-badge" style="display:{% if staff_unread_count %}inline-flex{% else %}none{% endif %};align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#f4c73f;color:#0f1419;font-size:12px;font-weight:700;">{{ staff_unread_count|default:0 }}</span>
                 </a>
-                <span style="font-size:13px;color:#94a3b8;">{{ request.user.username }}</span>
+                <a href="{% url 'core:staff_login' %}" style="font-size:13px;font-weight:600;color:#f4c73f;" title="Мій кабінет">{{ request.user.username }}</a>
                 <a href="{% url 'core:home' %}">{% trans "Website" %}</a>
                 <form method="post" action="{% url 'core:staff_logout' %}" style="margin:0;">
                     {% csrf_token %}
