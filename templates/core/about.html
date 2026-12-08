@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
+{% get_current_language as CURRENT_LANG %}
 
 {% block title %}Our Story — SAVOURE{% endblock %}
 
@@ -20,11 +21,21 @@
 
 <section data-fls-about class="page__about about">
    <div class="about__container">
-      <h2 class="about__title">{{ about_content.title|default:"Our Heritage" }}</h2>
+      <h2 class="about__title">
+         {% if CURRENT_LANG == 'uk' %}
+            {{ about_content.title_uk|default:about_content.title_en|default:"Про Savoure" }}
+         {% else %}
+            {{ about_content.title_en|default:"About Savoure" }}
+         {% endif %}
+      </h2>
       <div class="about__main">
          <div class="about__descr">
-            {% if about_content and about_content.body %}
-               {{ about_content.body|linebreaks }}
+            {% if about_content %}
+               {% if CURRENT_LANG == 'uk' %}
+                  {{ about_content.body_uk|default:about_content.body_en|linebreaks }}
+               {% else %}
+                  {{ about_content.body_en|linebreaks }}
+               {% endif %}
             {% endif %}
          </div>
          <div data-fls-watcher class="about__stat stat">
