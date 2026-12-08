@@ -233,7 +233,7 @@
 </div>
 
 <script>
-(function () {
+document.addEventListener("DOMContentLoaded", function () {
     const replyModal = document.getElementById("reply-contact-modal");
     const replyForm = document.getElementById("reply-contact-form");
     const closeReply = () => { if (replyModal) replyModal.style.display = "none"; };
@@ -318,7 +318,7 @@
             }
         });
     }
-})();
+});
 </script>
 
 <div class="staff-card" id="contacts-section">
