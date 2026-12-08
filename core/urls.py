@@ -76,6 +76,16 @@ urlpatterns = [
     path("staff/content/", staff_views.content_dashboard, name="content_dashboard"),
     path("staff/content/post/create/", staff_views.content_post_create, name="content_post_create"),
     path(
+        "staff/content/post/<int:pk>/edit/",
+        staff_views.content_post_edit,
+        name="content_post_edit",
+    ),
+    path(
+        "staff/content/post/<int:pk>/delete/",
+        staff_views.content_post_delete,
+        name="content_post_delete",
+    ),
+    path(
         "staff/content/about/update/",
         staff_views.content_about_update,
         name="content_about_update",

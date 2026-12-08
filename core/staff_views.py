@@ -1139,3 +1139,58 @@ def manager_contact_reply(request: HttpRequest, pk: int) -> HttpResponse:
         "звернення позначено як опрацьоване.",
     )
     return redirect("core:manager_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def content_post_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    from blog.models import BlogPost
+
+    post = get_object_or_404(BlogPost, pk=pk)
+    title_en = request.POST.get("title_en", "").strip()
+    title_uk = request.POST.get("title_uk", "").strip()
+    category = request.POST.get("category", post.category).strip()
+    desc_en = request.POST.get("description_en", "").strip()
+    desc_uk = request.POST.get("description_uk", "").strip()
+    content_en = request.POST.get("content_en", "").strip()
+    content_uk = request.POST.get("content_uk", "").strip()
+
+    if not title_en:
+        messages.error(request, "Заголовок статті (EN) не може бути порожнім.")
+        return redirect("core:content_dashboard")
+
+    post.title_en = title_en
+    post.title_uk = title_uk or title_en
+    if category in BlogPost.Category.values:
+        post.category = category
+    post.description_en = desc_en
+    post.description_uk = desc_uk or desc_en
+    if content_en:
+        post.content_en = content_en
+        post.content_uk = content_uk or content_en
+    post.save()
+
+    messages.success(request, f"Статтю «{post.title_en}» оновлено.")
+    return redirect("core:content_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.CONTENT_MANAGER,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def content_post_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    from blog.models import BlogPost
+
+    post = get_object_or_404(BlogPost, pk=pk)
+    title = post.title
+    post.delete()
+    messages.success(request, f"Статтю «{title}» видалено.")
+    return redirect("core:content_dashboard")
