@@ -66,7 +66,7 @@
         <input type="text" name="name" placeholder="Ім'я гостя *" required class="staff-input">
         <input type="date" name="date" required class="staff-input">
         <input type="time" name="time" required class="staff-input">
-        <input type="number" name="guests" min="1" max="8" value="2" required class="staff-input">
+        <input type="number" name="guests" min="1" max="8" placeholder="Кількість гостей (1–8) *" title="Кількість гостей" required class="staff-input">
         <select name="table_number" class="staff-select">
             <option value="">Без прив'язки столика</option>
             {% for num, label in table_choices %}
@@ -90,6 +90,23 @@
     <p style="font-size:13px;color:#94a3b8;margin-top:0;">
         Новий працівник створюється без пароля (запрошення на email / активація через Tech-Admin) — менеджер не бачить чужих паролів.
     </p>
+    {% if guest_profiles %}
+    <form method="post" action="{% url 'core:manager_staff_create' %}" class="staff-grid" style="margin-bottom:14px;">
+        {% csrf_token %}
+        <select name="username" class="staff-select" required>
+            <option value="">Оберіть зареєстрованого користувача...</option>
+            {% for gp in guest_profiles %}
+                <option value="{{ gp.user.username }}">{{ gp.user.username }} ({{ gp.user.email|default:"без email" }})</option>
+            {% endfor %}
+        </select>
+        <select name="role" class="staff-select" required>
+            {% for val, label in subordinate_role_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="staff-btn">Призначити роль</button>
+    </form>
+    {% endif %}
     <form method="post" action="{% url 'core:manager_staff_create' %}" autocomplete="off" class="staff-grid" style="margin-bottom:18px;">
         {% csrf_token %}
         <input type="text" name="username" autocomplete="off" placeholder="Логін нового працівника *" required class="staff-input">

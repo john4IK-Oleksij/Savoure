@@ -79,6 +79,17 @@
     toast.addEventListener("mouseenter", pauseTimer);
     toast.addEventListener("mouseleave", resumeTimer);
 
+    // Dismiss toast when clicking anywhere outside the toast banner
+    function onOutsideClick(e) {
+      if (!toast.contains(e.target)) {
+        document.removeEventListener("click", onOutsideClick);
+        dismiss();
+      }
+    }
+    setTimeout(() => {
+      document.addEventListener("click", onOutsideClick);
+    }, 50);
+
     startTimer();
   }
 

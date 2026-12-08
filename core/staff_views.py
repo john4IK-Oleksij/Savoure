@@ -127,6 +127,10 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     subordinate_profiles = UserProfile.objects.select_related("user", "appointed_by").filter(
         role__in=MANAGER_SUBORDINATE_ROLES
     )
+    guest_profiles = UserProfile.objects.select_related("user").filter(
+        role=UserProfile.Role.GUEST,
+        is_blocked=False,
+    )
     contacts = ContactMessage.objects.all()[:30]
 
     context: dict[str, Any] = {
@@ -139,6 +143,7 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
         "occasion_choices": Reservation.Occasion.choices,
         "contacts": contacts,
         "subordinates": subordinate_profiles,
+        "guest_profiles": guest_profiles,
         "subordinate_role_choices": [
             (r, UserProfile.Role(r).label) for r in MANAGER_SUBORDINATE_ROLES
         ],
@@ -303,12 +308,45 @@ def manager_staff_create(request: HttpRequest) -> HttpResponse:
         messages.error(request, "Можна призначати лише ролі Chef, Sous-Chef або Content Manager.")
         return redirect("core:manager_dashboard")
 
-    if not username or not email:
-        messages.error(request, "Вкажіть логін та email нового працівника.")
+    if not username:
+        messages.error(request, "Оберіть користувача або вкажіть логін нового працівника.")
         return redirect("core:manager_dashboard")
 
-    if User.objects.filter(username=username).exists():
-        messages.error(request, f"Користувач «{username}» уже існує.")
+    existing_user = User.objects.filter(username=username).first()
+    if existing_user is not None:
+        existing_profile = getattr(existing_user, "profile", None)
+        if existing_profile is None or existing_profile.role == UserProfile.Role.GUEST:
+            with transaction.atomic():
+                if existing_profile is None:
+                    UserProfile.objects.create(
+                        user=existing_user,
+                        role=role,
+                        appointed_by=request.user,
+                    )
+                else:
+                    existing_profile.role = role
+                    existing_profile.appointed_by = request.user
+                    existing_profile.save(update_fields=["role", "appointed_by", "updated_at"])
+            SecurityAuditLog.objects.create(
+                actor=request.user,
+                action="manager_promoted_guest_to_staff",
+                target_model="User",
+                target_id=str(existing_user.pk),
+                ip_address=request.META.get("REMOTE_ADDR"),
+                details={"username": username, "role": role},
+            )
+            role_label = UserProfile.Role(role).label
+            messages.success(
+                request,
+                f"Користувача «{username}» призначено на роль {role_label}.",
+            )
+            return redirect("core:manager_dashboard")
+
+        messages.error(request, f"Користувач «{username}» уже має системну роль.")
+        return redirect("core:manager_dashboard")
+
+    if not email:
+        messages.error(request, "Для створення нового працівника вкажіть Email.")
         return redirect("core:manager_dashboard")
 
     with transaction.atomic():
