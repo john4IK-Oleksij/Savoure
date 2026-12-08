@@ -6,16 +6,16 @@
 {% block content %}
 <div class="staff-card">
     <h2>🔍 Пошук та керування бронюваннями</h2>
-    <form method="get" class="staff-grid" style="margin-bottom:16px;">
+    <form method="get" id="manager-filter-form" class="staff-grid" style="margin-bottom:16px;">
         <input type="text" name="q" value="{{ q }}" placeholder="Ім'я, email або телефон..." class="staff-input">
-        <input type="date" name="date" value="{{ date_filter }}" class="staff-input">
-        <select name="source" class="staff-select">
+        <input type="date" name="date" value="{{ date_filter }}" onchange="this.form.submit()" class="staff-input">
+        <select name="source" onchange="this.form.submit()" class="staff-select">
             <option value="">Усі джерела</option>
             {% for val, label in source_choices %}
                 <option value="{{ val }}" {% if source_filter == val %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
-        <select name="status" class="staff-select">
+        <select name="status" onchange="this.form.submit()" class="staff-select">
             <option value="">Усі статуси</option>
             {% for val, label in status_choices %}
                 <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
@@ -88,7 +88,7 @@
     <form method="post" action="{% url 'core:manager_create_phone_reservation' %}" class="staff-grid">
         {% csrf_token %}
         <input type="text" name="name" placeholder="Ім'я гостя *" required class="staff-input">
-        <input type="date" name="date" value="{{ plan_date|date:'Y-m-d' }}" required class="staff-input">
+        <input type="date" name="date" id="phone-date-input" value="{{ plan_date|date:'Y-m-d' }}" required class="staff-input">
         <input type="time" name="time" required class="staff-input">
         <input type="number" name="guests" min="1" max="8" placeholder="Кількість гостей (1–8) *" title="Кількість гостей" required class="staff-input">
         <select name="table_number" id="phone-table-select" class="staff-select">
@@ -182,7 +182,18 @@
     const pending = new Set({{ pending_tables|safe }});
     const plan = document.getElementById("manager-floor-plan");
     const tableSelect = document.getElementById("phone-table-select");
+    const phoneDateInput = document.getElementById("phone-date-input");
     let selectedEl = null;
+
+    if (phoneDateInput) {
+        phoneDateInput.addEventListener("change", () => {
+            if (phoneDateInput.value) {
+                const url = new URL(window.location.href);
+                url.searchParams.set("date", phoneDateInput.value);
+                window.location.href = url.toString();
+            }
+        });
+    }
 
     if (plan) {
         plan.querySelectorAll("[data-table]").forEach((el) => {
