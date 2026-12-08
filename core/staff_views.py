@@ -113,6 +113,7 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     q = request.GET.get("q", "").strip()
     date_filter = request.GET.get("date", "").strip()
     status_filter = request.GET.get("status", "").strip()
+    source_filter = request.GET.get("source", "").strip()
 
     reservations_qs = Reservation.objects.all()
     if q:
@@ -123,6 +124,8 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
         reservations_qs = reservations_qs.filter(date=date_filter)
     if status_filter:
         reservations_qs = reservations_qs.filter(status=status_filter)
+    if source_filter:
+        reservations_qs = reservations_qs.filter(source=source_filter)
 
     subordinate_profiles = UserProfile.objects.select_related("user", "appointed_by").filter(
         role__in=MANAGER_SUBORDINATE_ROLES
@@ -134,13 +137,25 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     contacts = ContactMessage.objects.all()[:30]
 
     plan_date = date.fromisoformat(date_filter) if date_filter else date.today()
-    booked_tables = list(
+    confirmed_tables = list(
         Reservation.objects.filter(
             date=plan_date,
             table_number__isnull=False,
-            status__in=Reservation.ACTIVE_STATUSES,
+            status=Reservation.Status.CONFIRMED,
         ).values_list("table_number", flat=True)
     )
+    pending_tables = list(
+        Reservation.objects.filter(
+            date=plan_date,
+            table_number__isnull=False,
+            status__in=(
+                Reservation.Status.HOLD,
+                Reservation.Status.AWAITING_CONFIRMATION,
+                Reservation.Status.PENDING,
+            ),
+        ).values_list("table_number", flat=True)
+    )
+    booked_tables = list(set(confirmed_tables) | set(pending_tables))
 
     context: dict[str, Any] = {
         "reservations": reservations_qs[:100],
@@ -148,8 +163,15 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
         "date_filter": date_filter,
         "plan_date": plan_date,
         "booked_tables": booked_tables,
+        "confirmed_tables": confirmed_tables,
+        "pending_tables": pending_tables,
         "status_filter": status_filter,
+        "source_filter": source_filter,
         "status_choices": Reservation.Status.choices,
+        "source_choices": [
+            (Reservation.Source.WEBSITE_GUEST, "Сайт"),
+            (Reservation.Source.MANAGER_PHONE, "Телефон"),
+        ],
         "table_choices": Reservation.TABLE_CHOICES,
         "occasion_choices": Reservation.Occasion.choices,
         "contacts": contacts,

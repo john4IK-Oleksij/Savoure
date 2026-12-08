@@ -9,6 +9,12 @@
     <form method="get" class="staff-grid" style="margin-bottom:16px;">
         <input type="text" name="q" value="{{ q }}" placeholder="Ім'я, email або телефон..." class="staff-input">
         <input type="date" name="date" value="{{ date_filter }}" class="staff-input">
+        <select name="source" class="staff-select">
+            <option value="">Усі джерела</option>
+            {% for val, label in source_choices %}
+                <option value="{{ val }}" {% if source_filter == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
         <select name="status" class="staff-select">
             <option value="">Усі статуси</option>
             {% for val, label in status_choices %}
@@ -26,6 +32,7 @@
             <thead>
                 <tr>
                     <th>Гість</th>
+                    <th>Джерело</th>
                     <th>Контакти</th>
                     <th>Дата / Час</th>
                     <th>Стіл / Гості</th>
@@ -37,22 +44,35 @@
             <tbody>
                 {% for r in reservations %}
                 <tr>
-                    <td><strong>{{ r.name }}</strong><br><small style="color:#94a3b8;">{{ r.get_source_display }}</small></td>
+                    <td><strong>{{ r.name }}</strong></td>
+                    <td>{% if r.source == 'manager_phone' %}Телефон{% else %}Сайт{% endif %}</td>
                     <td>{{ r.email|default:"—" }}<br>{{ r.phone|default:"—" }}</td>
                     <td>{{ r.date|date:"d.m.Y" }} {{ r.time|time:"H:i" }}</td>
                     <td>{% if r.table_number %}№{{ r.table_number }}{% else %}—{% endif %} ({{ r.guests }} ос.)</td>
                     <td>{{ r.get_occasion_display }}</td>
-                    <td><span class="badge badge--warn">{{ r.get_status_display }}</span></td>
+                    <td style="text-align:center;" title="{{ r.get_status_display }}">
+                        {% if r.status == 'confirmed' or r.status == 'completed' %}
+                            <span style="color:#4ade80;font-weight:700;font-size:16px;">✓</span>
+                        {% elif r.status == 'cancelled' or r.status == 'expired' %}
+                            <span style="color:#f87171;font-weight:700;font-size:16px;">✕</span>
+                        {% else %}
+                            <span style="color:#f4c73f;font-weight:700;font-size:16px;">?</span>
+                        {% endif %}
+                    </td>
                     <td>
                         <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" style="display:flex;gap:6px;flex-wrap:wrap;">
                             {% csrf_token %}
-                            <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
-                            <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
+                            {% if r.status != 'confirmed' and r.status != 'completed' %}
+                                <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
+                            {% endif %}
+                            {% if r.status != 'cancelled' and r.status != 'expired' %}
+                                <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
+                            {% endif %}
                         </form>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" style="color:#94a3b8;">Бронювань за цим запитом не знайдено.</td></tr>
+                <tr><td colspan="8" style="color:#94a3b8;">Бронювань за цим запитом не знайдено.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -99,7 +119,6 @@
                 <option value="{{ gp.user.username }}" data-email="{{ gp.user.email|default:'—' }}">{{ gp.user.username }}</option>
             {% endfor %}
         </select>
-        <input type="text" id="staff-login-preview" placeholder="Логін" readonly class="staff-input" style="opacity:0.75;">
         <input type="text" id="staff-email-preview" placeholder="Email" readonly class="staff-input" style="opacity:0.75;">
         <select name="role" class="staff-select" required>
             {% for val, label in subordinate_role_choices %}
@@ -151,28 +170,35 @@
 <script>
 (function () {
     const picker = document.getElementById("staff-user-picker");
-    const loginOut = document.getElementById("staff-login-preview");
     const emailOut = document.getElementById("staff-email-preview");
-    if (picker && loginOut && emailOut) {
+    if (picker && emailOut) {
         picker.addEventListener("change", () => {
             const opt = picker.options[picker.selectedIndex];
-            loginOut.value = opt.value || "";
             emailOut.value = opt.value ? (opt.dataset.email || "—") : "";
         });
     }
 
-    const booked = new Set({{ booked_tables|safe }});
+    const confirmed = new Set({{ confirmed_tables|safe }});
+    const pending = new Set({{ pending_tables|safe }});
     const plan = document.getElementById("manager-floor-plan");
     const tableSelect = document.getElementById("phone-table-select");
+    let selectedEl = null;
+
     if (plan) {
         plan.querySelectorAll("[data-table]").forEach((el) => {
             const num = parseInt(el.dataset.table, 10);
-            if (booked.has(num)) {
-                el.classList.add("table-booked");
-                el.style.opacity = "0.45";
+            if (confirmed.has(num)) {
+                el.style.filter = "drop-shadow(0 0 8px #4ade80)";
+                el.style.opacity = "0.9";
+            } else if (pending.has(num)) {
+                el.style.filter = "drop-shadow(0 0 8px #f4c73f)";
+                el.style.opacity = "0.9";
             } else if (tableSelect) {
                 el.style.cursor = "pointer";
                 el.addEventListener("click", () => {
+                    if (selectedEl) selectedEl.style.filter = "";
+                    selectedEl = el;
+                    el.style.filter = "drop-shadow(0 0 8px #f4c73f)";
                     tableSelect.value = String(num);
                 });
             }
