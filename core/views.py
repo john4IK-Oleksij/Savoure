@@ -49,7 +49,14 @@ def home(request: HttpRequest) -> HttpResponse:
 
 
 def about(request: HttpRequest) -> HttpResponse:
-    return render(request, "core/about.html", {"active_nav": "about"})
+    from blog.models import AboutPageContent
+
+    about_content = AboutPageContent.objects.first()
+    return render(
+        request,
+        "core/about.html",
+        {"active_nav": "about", "about_content": about_content},
+    )
 
 
 def findus(request: HttpRequest) -> HttpResponse:
