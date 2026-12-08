@@ -35,6 +35,11 @@ urlpatterns = [
         name="manager_contact_process",
     ),
     path(
+        "staff/manager/contacts/<int:pk>/reply/",
+        staff_views.manager_contact_reply,
+        name="manager_contact_reply",
+    ),
+    path(
         "staff/manager/staff/create/",
         staff_views.manager_staff_create,
         name="manager_staff_create",

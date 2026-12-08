@@ -216,8 +216,41 @@
     </div>
 </div>
 
+<div id="reply-contact-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div class="staff-card" style="max-width:520px;width:100%;margin:0;position:relative;">
+        <button type="button" id="reply-contact-close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">&times;</button>
+        <h2 id="reply-contact-title" style="margin-bottom:10px;">✉️ Відповісти гостю</h2>
+        <div id="reply-contact-original" style="background:#0f1419;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px;color:#cbd5e1;white-space:pre-line;"></div>
+        <form method="post" id="reply-contact-form" style="display:flex;flex-direction:column;gap:12px;">
+            {% csrf_token %}
+            <textarea name="reply_text" rows="4" placeholder="Ваша відповідь гостю на email..." required class="staff-input"></textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" id="reply-contact-cancel" class="staff-btn staff-btn--ghost">Скасувати</button>
+                <button type="submit" class="staff-btn">Надіслати відповідь</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 (function () {
+    const replyModal = document.getElementById("reply-contact-modal");
+    const replyForm = document.getElementById("reply-contact-form");
+    const closeReply = () => { if (replyModal) replyModal.style.display = "none"; };
+    document.getElementById("reply-contact-close")?.addEventListener("click", closeReply);
+    document.getElementById("reply-contact-cancel")?.addEventListener("click", closeReply);
+    replyModal?.addEventListener("click", (e) => { if (e.target === replyModal) closeReply(); });
+
+    document.querySelectorAll(".js-reply-contact").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            replyForm.action = btn.dataset.url;
+            document.getElementById("reply-contact-title").textContent =
+                "✉️ Відповісти: " + btn.dataset.name + " (" + btn.dataset.email + ")";
+            document.getElementById("reply-contact-original").textContent = btn.dataset.message;
+            replyModal.style.display = "flex";
+        });
+    });
+
     const modal = document.getElementById("edit-res-modal");
     const editForm = document.getElementById("edit-res-form");
     const closeModal = () => { if (modal) modal.style.display = "none"; };
@@ -302,7 +335,11 @@
         <tbody>
             {% for msg in contacts %}
             <tr>
-                <td><strong>{{ msg.name }}</strong><br><small>{{ msg.email }}</small></td>
+                <td>
+                    <strong>{{ msg.name }}</strong><br>
+                    <a href="mailto:{{ msg.email }}" style="color:#94a3b8;font-size:12px;">{{ msg.email }}</a>
+                    {% if msg.phone %}<br><small style="color:#94a3b8;">{{ msg.phone }}</small>{% endif %}
+                </td>
                 <td>{{ msg.message|truncatechars:140 }}</td>
                 <td>
                     {% if msg.is_processed %}
@@ -312,12 +349,23 @@
                     {% endif %}
                 </td>
                 <td>
-                    {% if not msg.is_processed %}
-                    <form method="post" action="{% url 'core:manager_contact_process' msg.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="staff-btn" style="padding:4px 10px;">Позначити опрацьованим</button>
-                    </form>
-                    {% endif %}
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button
+                            type="button"
+                            class="staff-btn js-reply-contact"
+                            style="padding:4px 10px;"
+                            data-url="{% url 'core:manager_contact_reply' msg.pk %}"
+                            data-name="{{ msg.name }}"
+                            data-email="{{ msg.email }}"
+                            data-message="{{ msg.message }}"
+                        >Відповісти</button>
+                        {% if not msg.is_processed %}
+                        <form method="post" action="{% url 'core:manager_contact_process' msg.pk %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="staff-btn staff-btn--ghost" style="padding:4px 10px;">Опрацьовано</button>
+                        </form>
+                        {% endif %}
+                    </div>
                 </td>
             </tr>
             {% empty %}

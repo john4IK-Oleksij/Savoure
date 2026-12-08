@@ -1098,3 +1098,49 @@ def staff_unread_api(request: HttpRequest) -> HttpResponse:
     from core.context_processors import get_unread_staff_count
 
     return JsonResponse({"unread": get_unread_staff_count(request.user)})
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_contact_reply(request: HttpRequest, pk: int) -> HttpResponse:
+    from reservations.models import EmailOutbox
+    from reservations.services import clean_email_subject
+
+    msg_obj = get_object_or_404(ContactMessage, pk=pk)
+    reply_text = request.POST.get("reply_text", "").strip()
+    if not reply_text:
+        messages.error(request, "Введіть текст відповіді гостю.")
+        return redirect("core:manager_dashboard")
+
+    with transaction.atomic():
+        EmailOutbox.objects.create(
+            recipient_email=msg_obj.email,
+            subject=clean_email_subject(f"Savoure — Re: Your inquiry ({msg_obj.name})"),
+            body_text=(
+                f"Hello {msg_obj.name},\n\n"
+                f"{reply_text}\n\n"
+                f"Best regards,\nSavoure Restaurant Team"
+            ),
+            status=EmailOutbox.Status.PENDING,
+        )
+        msg_obj.is_processed = True
+        msg_obj.handled_by = request.user
+        msg_obj.save(update_fields=["is_processed", "handled_by"])
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_contact_replied",
+        target_model="ContactMessage",
+        target_id=str(msg_obj.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+    )
+    messages.success(
+        request,
+        f"Відповідь для {msg_obj.name} ({msg_obj.email}) поставлено в чергу відправки, "
+        "звернення позначено як опрацьоване.",
+    )
+    return redirect("core:manager_dashboard")
