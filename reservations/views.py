@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
@@ -16,11 +18,19 @@ def reserve(request: HttpRequest) -> HttpResponse:
             d_str = reservation.date.strftime("%d.%m.%Y")
             t_str = reservation.time.strftime("%H:%M")
             t_info = f" (Стіл №{reservation.table_number})" if reservation.table_number else ""
-            messages.success(
-                request,
-                f"Дякуємо, {reservation.name}! Бронювання на {d_str} о {t_str}{t_info} прийнято. "
-                "Менеджер ресторану зателефонує вам для підтвердження.",
-            )
+            if reservation.date == date.today():
+                messages.warning(
+                    request,
+                    f"Ваша реєстрація на сьогодні ({d_str} о {t_str}{t_info}) прийнята, "
+                    "але для вашої зручності, будь ласка, зв'яжіться з рестораном напряму, "
+                    "оскільки ви бронюєте на сьогоднішню дату.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Дякуємо, {reservation.name}! Бронювання на {d_str} о {t_str}{t_info} "
+                    "прийнято. Перевірте вашу пошту для підтвердження протягом 12 годин.",
+                )
             return redirect("reservations:reserve")
         else:
             messages.error(
