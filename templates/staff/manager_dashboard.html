@@ -60,15 +60,31 @@
                         {% endif %}
                     </td>
                     <td>
-                        <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" style="display:flex;gap:6px;flex-wrap:wrap;">
-                            {% csrf_token %}
-                            {% if r.status != 'confirmed' and r.status != 'completed' %}
-                                <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
-                            {% endif %}
-                            {% if r.status != 'cancelled' and r.status != 'expired' %}
-                                <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
-                            {% endif %}
-                        </form>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <button
+                                type="button"
+                                class="staff-btn staff-btn--ghost js-edit-res"
+                                style="padding:4px 8px;"
+                                title="Редагувати бронювання"
+                                data-url="{% url 'core:manager_reservation_edit' r.pk %}"
+                                data-name="{{ r.name }}"
+                                data-date="{{ r.date|date:'Y-m-d' }}"
+                                data-time="{{ r.time|time:'H:i' }}"
+                                data-guests="{{ r.guests }}"
+                                data-table="{{ r.table_number|default:'' }}"
+                                data-occasion="{{ r.occasion }}"
+                                data-request="{{ r.special_request }}"
+                            >✏️</button>
+                            <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" style="display:flex;gap:6px;flex-wrap:wrap;margin:0;">
+                                {% csrf_token %}
+                                {% if r.status != 'confirmed' and r.status != 'completed' %}
+                                    <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
+                                {% endif %}
+                                {% if r.status != 'cancelled' and r.status != 'expired' %}
+                                    <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
+                                {% endif %}
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}
@@ -167,8 +183,62 @@
     </table>
 </div>
 
+<div id="edit-res-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div class="staff-card" style="max-width:480px;width:100%;margin:0;position:relative;">
+        <button type="button" id="edit-res-close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">&times;</button>
+        <h2 id="edit-res-title" style="margin-bottom:14px;">✏️ Редагувати бронювання</h2>
+        <form method="post" id="edit-res-form" style="display:flex;flex-direction:column;gap:12px;">
+            {% csrf_token %}
+            <div class="staff-grid">
+                <input type="date" name="date" id="edit-res-date" required class="staff-input">
+                <input type="time" name="time" id="edit-res-time" required class="staff-input">
+            </div>
+            <div class="staff-grid">
+                <input type="number" name="guests" id="edit-res-guests" min="1" max="8" placeholder="Гості (1–8)" required class="staff-input">
+                <select name="table_number" id="edit-res-table" class="staff-select">
+                    <option value="">Без столика</option>
+                    {% for num, label in table_choices %}
+                        <option value="{{ num }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <select name="occasion" id="edit-res-occasion" class="staff-select">
+                {% for val, label in occasion_choices %}
+                    <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <textarea name="special_request" id="edit-res-request" rows="2" placeholder="Побажання гостя" class="staff-input"></textarea>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" id="edit-res-cancel" class="staff-btn staff-btn--ghost">Скасувати</button>
+                <button type="submit" class="staff-btn">Зберегти</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 (function () {
+    const modal = document.getElementById("edit-res-modal");
+    const editForm = document.getElementById("edit-res-form");
+    const closeModal = () => { if (modal) modal.style.display = "none"; };
+    document.getElementById("edit-res-close")?.addEventListener("click", closeModal);
+    document.getElementById("edit-res-cancel")?.addEventListener("click", closeModal);
+    modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    document.querySelectorAll(".js-edit-res").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            editForm.action = btn.dataset.url;
+            document.getElementById("edit-res-title").textContent = "✏️ Редагувати: " + btn.dataset.name;
+            document.getElementById("edit-res-date").value = btn.dataset.date;
+            document.getElementById("edit-res-time").value = btn.dataset.time;
+            document.getElementById("edit-res-guests").value = btn.dataset.guests;
+            document.getElementById("edit-res-table").value = btn.dataset.table;
+            document.getElementById("edit-res-occasion").value = btn.dataset.occasion;
+            document.getElementById("edit-res-request").value = btn.dataset.request;
+            modal.style.display = "flex";
+        });
+    });
+
     const picker = document.getElementById("staff-user-picker");
     const emailOut = document.getElementById("staff-email-preview");
     if (picker && emailOut) {

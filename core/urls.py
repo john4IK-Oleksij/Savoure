@@ -20,6 +20,11 @@ urlpatterns = [
         name="manager_reservation_action",
     ),
     path(
+        "staff/manager/reservations/<int:pk>/edit/",
+        staff_views.manager_reservation_edit,
+        name="manager_reservation_edit",
+    ),
+    path(
         "staff/manager/reservations/phone/",
         staff_views.manager_create_phone_reservation,
         name="manager_create_phone_reservation",

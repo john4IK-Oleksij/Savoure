@@ -918,3 +918,84 @@ def guest_cabinet(request: HttpRequest) -> HttpResponse:
     # Strict IDOR protection: only the logged-in user's own reservations
     my_reservations = Reservation.objects.filter(user=request.user).order_by("-date", "-time")[:50]
     return render(request, "staff/guest_cabinet.html", {"reservations": my_reservations})
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+)
+def manager_reservation_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    reservation = get_object_or_404(Reservation, pk=pk)
+    date_str = request.POST.get("date", "").strip()
+    time_str = request.POST.get("time", "").strip()
+    guests_raw = request.POST.get("guests", str(reservation.guests)).strip()
+    table_raw = request.POST.get("table_number", "").strip()
+    occasion = request.POST.get("occasion", reservation.occasion).strip()
+    special_request = request.POST.get("special_request", "").strip()
+
+    try:
+        visit_date = date.fromisoformat(date_str)
+        visit_time = time.fromisoformat(time_str)
+        guests = int(guests_raw)
+        table_number = int(table_raw) if table_raw else None
+    except ValueError:
+        messages.error(request, "Некоректний формат дати, часу або кількості гостей.")
+        return redirect("core:manager_dashboard")
+
+    if not (1 <= guests <= 8):
+        messages.error(request, "Кількість гостей має бути від 1 до 8.")
+        return redirect("core:manager_dashboard")
+
+    try:
+        with transaction.atomic():
+            if table_number is not None:
+                conflict = (
+                    Reservation.objects.select_for_update()
+                    .filter(
+                        date=visit_date,
+                        time=visit_time,
+                        table_number=table_number,
+                        status__in=Reservation.ACTIVE_STATUSES,
+                    )
+                    .exclude(pk=reservation.pk)
+                    .exists()
+                )
+                if conflict:
+                    messages.error(request, f"Столик №{table_number} на цей час уже зайнятий.")
+                    return redirect("core:manager_dashboard")
+
+            reservation.date = visit_date
+            reservation.time = visit_time
+            reservation.guests = guests
+            reservation.table_number = table_number
+            reservation.occasion = (
+                occasion if occasion in Reservation.Occasion.values else reservation.occasion
+            )
+            reservation.special_request = special_request
+            reservation.save(
+                update_fields=[
+                    "date",
+                    "time",
+                    "guests",
+                    "table_number",
+                    "occasion",
+                    "special_request",
+                    "updated_at",
+                ]
+            )
+    except IntegrityError:
+        messages.error(request, "Столик на цей час уже зайнятий.")
+        return redirect("core:manager_dashboard")
+
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="manager_reservation_edited",
+        target_model="Reservation",
+        target_id=str(reservation.pk),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"date": date_str, "time": time_str, "table_number": table_number},
+    )
+    messages.success(request, f"Бронювання для {reservation.name} оновлено.")
+    return redirect("core:manager_dashboard")
