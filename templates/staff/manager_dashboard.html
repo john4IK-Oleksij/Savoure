@@ -87,17 +87,19 @@
 
 <div class="staff-card">
     <h2>👥 Керування підлеглим персоналом (Chef, Sous-Chef, Content Manager)</h2>
-    <form method="post" action="{% url 'core:manager_staff_create' %}" class="staff-grid" style="margin-bottom:18px;">
+    <p style="font-size:13px;color:#94a3b8;margin-top:0;">
+        Новий працівник створюється без пароля (запрошення на email / активація через Tech-Admin) — менеджер не бачить чужих паролів.
+    </p>
+    <form method="post" action="{% url 'core:manager_staff_create' %}" autocomplete="off" class="staff-grid" style="margin-bottom:18px;">
         {% csrf_token %}
-        <input type="text" name="username" placeholder="Логін *" required class="staff-input">
-        <input type="email" name="email" placeholder="Email" class="staff-input">
-        <input type="password" name="password" placeholder="Пароль *" required class="staff-input">
+        <input type="text" name="username" autocomplete="off" placeholder="Логін нового працівника *" required class="staff-input">
+        <input type="email" name="email" autocomplete="off" placeholder="Email працівника *" required class="staff-input">
         <select name="role" class="staff-select" required>
             {% for val, label in subordinate_role_choices %}
                 <option value="{{ val }}">{{ label }}</option>
             {% endfor %}
         </select>
-        <button type="submit" class="staff-btn">Додати працівника</button>
+        <button type="submit" class="staff-btn">Призначити працівника</button>
     </form>
 
     <table class="staff-table">

@@ -297,21 +297,14 @@ def manager_contact_process(request: HttpRequest, pk: int) -> HttpResponse:
 def manager_staff_create(request: HttpRequest) -> HttpResponse:
     username = request.POST.get("username", "").strip()
     email = request.POST.get("email", "").strip()
-    password = request.POST.get("password", "")
     role = request.POST.get("role", "").strip()
 
     if role not in MANAGER_SUBORDINATE_ROLES:
         messages.error(request, "Можна призначати лише ролі Chef, Sous-Chef або Content Manager.")
         return redirect("core:manager_dashboard")
 
-    if not username or not password:
-        messages.error(request, "Вкажіть логін і пароль нового працівника.")
-        return redirect("core:manager_dashboard")
-
-    try:
-        validate_password(password)
-    except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
+    if not username or not email:
+        messages.error(request, "Вкажіть логін та email нового працівника.")
         return redirect("core:manager_dashboard")
 
     if User.objects.filter(username=username).exists():
@@ -322,10 +315,11 @@ def manager_staff_create(request: HttpRequest) -> HttpResponse:
         new_user = User.objects.create_user(
             username=username,
             email=email,
-            password=password,
             is_staff=False,
             is_superuser=False,
         )
+        new_user.set_unusable_password()
+        new_user.save(update_fields=["password"])
         UserProfile.objects.create(
             user=new_user,
             role=role,
@@ -341,7 +335,11 @@ def manager_staff_create(request: HttpRequest) -> HttpResponse:
         details={"username": username, "role": role},
     )
     role_label = UserProfile.Role(role).label
-    messages.success(request, f"Працівника «{username}» створено з роллю {role_label}.")
+    messages.success(
+        request,
+        f"Працівника «{username}» призначено ({role_label}). "
+        "Пароль встановлює Tech-Admin або через запрошення.",
+    )
     return redirect("core:manager_dashboard")
 
 
@@ -571,16 +569,9 @@ def kitchen_toggle_archive(request: HttpRequest, pk: int) -> HttpResponse:
 def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
     username = request.POST.get("username", "").strip()
     email = request.POST.get("email", "").strip()
-    password = request.POST.get("password", "")
 
-    if not username or not password:
-        messages.error(request, "Вкажіть логін і пароль для нового Су-шефа.")
-        return redirect("core:kitchen_dashboard")
-
-    try:
-        validate_password(password)
-    except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
+    if not username or not email:
+        messages.error(request, "Вкажіть логін та email для нового Су-шефа.")
         return redirect("core:kitchen_dashboard")
 
     if User.objects.filter(username=username).exists():
@@ -591,10 +582,11 @@ def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
         new_user = User.objects.create_user(
             username=username,
             email=email,
-            password=password,
             is_staff=False,
             is_superuser=False,
         )
+        new_user.set_unusable_password()
+        new_user.save(update_fields=["password"])
         UserProfile.objects.create(
             user=new_user,
             role=UserProfile.Role.SOUS_CHEF,
@@ -609,7 +601,10 @@ def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
         ip_address=request.META.get("REMOTE_ADDR"),
         details={"username": username},
     )
-    messages.success(request, f"Су-шефа «{username}» успішно призначено.")
+    messages.success(
+        request,
+        f"Су-шефа «{username}» призначено. Пароль задає Tech-Admin або через запрошення.",
+    )
     return redirect("core:kitchen_dashboard")
 
 

@@ -6,22 +6,28 @@
 {% block content %}
 <div class="staff-card">
     <h2>🍽️ Додати страву до меню (EN / UK + фото)</h2>
-    <form method="post" action="{% url 'core:kitchen_dish_create' %}" enctype="multipart/form-data" class="staff-grid">
+    <form method="post" action="{% url 'core:kitchen_dish_create' %}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:12px;">
         {% csrf_token %}
-        <input type="text" name="title_en" placeholder="Назва страви (EN) *" required class="staff-input">
-        <input type="text" name="title_uk" placeholder="Назва страви (UK)" class="staff-input">
-        <select name="category" class="staff-select">
-            <option value="">Без категорії</option>
-            {% for cat in categories %}
-                <option value="{{ cat.pk }}">{{ cat.name }}</option>
-            {% endfor %}
-        </select>
-        <input type="number" name="price" step="0.01" min="0.01" placeholder="Ціна ($) *" required class="staff-input">
-        <input type="number" name="weight_grams" min="1" value="250" placeholder="Вага (г)" class="staff-input">
-        <input type="text" name="description_en" placeholder="Опис (EN)" class="staff-input">
-        <input type="text" name="description_uk" placeholder="Опис (UK)" class="staff-input">
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="staff-input">
-        <button type="submit" class="staff-btn">Додати страву</button>
+        <div class="staff-grid">
+            <input type="text" name="title_en" placeholder="Назва страви (EN) *" required class="staff-input">
+            <input type="text" name="title_uk" placeholder="Назва страви (UK)" class="staff-input">
+            <select name="category" class="staff-select">
+                <option value="">Без категорії</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.pk }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="price" step="0.01" min="0.01" placeholder="Ціна ($) *" required class="staff-input">
+            <input type="number" name="weight_grams" min="1" value="250" placeholder="Вага (г)" class="staff-input">
+            <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="staff-input">
+        </div>
+        <div class="staff-grid">
+            <textarea name="description_en" rows="3" placeholder="Опис страви (EN)" class="staff-input"></textarea>
+            <textarea name="description_uk" rows="3" placeholder="Опис страви (UK)" class="staff-input"></textarea>
+        </div>
+        <div>
+            <button type="submit" class="staff-btn">Додати страву</button>
+        </div>
     </form>
 </div>
 
@@ -59,20 +65,20 @@
                     <td style="display:flex;gap:6px;flex-wrap:wrap;">
                         <form method="post" action="{% url 'core:kitchen_toggle_special' d.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="staff-btn staff-btn--ghost" style="padding:4px 8px;">
-                                {% if d.is_chef_special %}Зняти «Страву дня»{% else %}★ Страва дня{% endif %}
+                            <button type="submit" class="staff-btn {% if not d.is_chef_special %}staff-btn--ghost{% endif %}" style="padding:4px 8px;">
+                                {% if d.is_chef_special %}★ У «Страві дня»{% else %}☆ Страва дня{% endif %}
                             </button>
                         </form>
                         {% if is_chef_or_higher %}
                         <form method="post" action="{% url 'core:kitchen_toggle_available' d.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="staff-btn {% if d.is_available %}staff-btn--danger{% endif %}" style="padding:4px 8px;">
-                                {% if d.is_available %}Стоп-лист{% else %}В наявність{% endif %}
+                            <button type="submit" class="staff-btn {% if not d.is_available %}staff-btn--danger{% else %}staff-btn--ghost{% endif %}" style="padding:4px 8px;">
+                                {% if d.is_available %}Стоп-лист{% else %}Повернути в наявність{% endif %}
                             </button>
                         </form>
                         <form method="post" action="{% url 'core:kitchen_toggle_archive' d.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="staff-btn staff-btn--ghost" style="padding:4px 8px;">
+                            <button type="submit" class="staff-btn {% if d.is_archived %}staff-btn--danger{% else %}staff-btn--ghost{% endif %}" style="padding:4px 8px;">
                                 {% if d.is_archived %}Повернути в меню{% else %}Зняти з продажу{% endif %}
                             </button>
                         </form>
@@ -128,11 +134,13 @@
 {% if is_chef_or_higher %}
 <div class="staff-card">
     <h2>👨‍🍳 Призначити помічника (Sous-Chef)</h2>
-    <form method="post" action="{% url 'core:chef_appoint_sous_chef' %}" class="staff-grid" style="margin-bottom:14px;">
+    <p style="font-size:13px;color:#94a3b8;margin-top:0;">
+        Працівник отримає запрошення на пошту (або пароль задасть Tech-Admin) — Шеф не має доступу до чужих паролів.
+    </p>
+    <form method="post" action="{% url 'core:chef_appoint_sous_chef' %}" autocomplete="off" class="staff-grid" style="margin-bottom:14px;">
         {% csrf_token %}
-        <input type="text" name="username" placeholder="Логін Су-шефа *" required class="staff-input">
-        <input type="email" name="email" placeholder="Email" class="staff-input">
-        <input type="password" name="password" placeholder="Пароль *" required class="staff-input">
+        <input type="text" name="username" autocomplete="off" placeholder="Логін нового Су-шефа *" required class="staff-input">
+        <input type="email" name="email" autocomplete="off" placeholder="Email Су-шефа *" required class="staff-input">
         <button type="submit" class="staff-btn">Призначити Су-шефа</button>
     </form>
     {% if sous_chefs %}
