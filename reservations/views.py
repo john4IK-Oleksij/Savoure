@@ -14,16 +14,29 @@ def reserve(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = ReservationForm(request.POST)
         if form.is_valid():
-            reservation = form.save()
+            from reservations.services import pick_random_free_table
+
+            reservation = form.save(commit=False)
+            if reservation.table_number is None:
+                reservation.table_number = pick_random_free_table(
+                    reservation.date, reservation.time
+                )
+                if reservation.table_number is None:
+                    messages.error(
+                        request,
+                        "На жаль, на обраний час усі 12 столиків уже зайняті. Оберіть інший час.",
+                    )
+                    return redirect("reservations:reserve")
+            reservation.save()
             d_str = reservation.date.strftime("%d.%m.%Y")
             t_str = reservation.time.strftime("%H:%M")
             t_info = f" (Стіл №{reservation.table_number})" if reservation.table_number else ""
             if reservation.date == date.today():
                 messages.warning(
                     request,
-                    f"Ваша реєстрація на сьогодні ({d_str} о {t_str}{t_info}) прийнята, "
-                    "але для вашої зручності, будь ласка, зв'яжіться з рестораном напряму, "
-                    "оскільки ви бронюєте на сьогоднішню дату.",
+                    f"Ваша реєстрація на сьогодні ({d_str} о {t_str}{t_info}) прийнята. "
+                    "Перевірте вашу пошту для підтвердження протягом 12 годин, а для вашої "
+                    "зручності також зв'яжіться з рестораном напряму.",
                 )
             else:
                 messages.success(

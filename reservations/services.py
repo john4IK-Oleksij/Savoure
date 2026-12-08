@@ -1,4 +1,5 @@
 import logging
+import random
 import uuid
 from datetime import date, datetime, time, timedelta
 from datetime import timezone as dt_timezone
@@ -31,6 +32,20 @@ def clean_email_subject(subject: str) -> str:
 def generate_confirmation_token(public_id: uuid.UUID) -> str:
     signer = TimestampSigner(salt="savoure-reservation-confirm")
     return signer.sign(str(public_id))
+
+
+def pick_random_free_table(visit_date: date, visit_time: time) -> int | None:
+    """Return a random free table number (1..12) for the given date & time, or None if full."""
+    taken = set(
+        Reservation.objects.filter(
+            date=visit_date,
+            time=visit_time,
+            table_number__isnull=False,
+            status__in=Reservation.ACTIVE_STATUSES,
+        ).values_list("table_number", flat=True)
+    )
+    free_tables = [n for n in range(1, 13) if n not in taken]
+    return random.choice(free_tables) if free_tables else None
 
 
 def expire_stale_reservations() -> int:
@@ -82,6 +97,11 @@ def create_guest_reservation(
 
         # Release any stale holds/unconfirmed bookings before checking slot availability
         expire_stale_reservations()
+
+        if table_number is None:
+            table_number = pick_random_free_table(visit_date, visit_time)
+            if table_number is None:
+                raise ValidationError("На жаль, на обраний час усі 12 столиків уже зайняті.")
 
         if table_number is not None:
             conflict = (
@@ -135,6 +155,7 @@ def create_guest_reservation(
             f"Hello {reservation.name},\n\n"
             f"Please confirm your Savoure table reservation within 12 hours:\n"
             f"Date: {visit_date:%d.%m.%Y} at {visit_time:%H:%M}\n"
+            f"Table: №{reservation.table_number}\n"
             f"Guests: {guests}\n"
             f"Confirmation link: {confirm_url}\n\n"
             f"If not confirmed within 12 hours, the reservation will be automatically cancelled."

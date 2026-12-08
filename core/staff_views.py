@@ -260,7 +260,15 @@ def manager_create_phone_reservation(request: HttpRequest) -> HttpResponse:
 
     try:
         with transaction.atomic():
+            from reservations.services import pick_random_free_table
+
             expire_stale_reservations()
+            if table_number is None:
+                table_number = pick_random_free_table(visit_date, visit_time)
+                if table_number is None:
+                    messages.error(request, "На обраний час усі 12 столиків уже зайняті.")
+                    return redirect("core:manager_dashboard")
+
             if table_number is not None:
                 conflict = (
                     Reservation.objects.select_for_update()
@@ -307,7 +315,11 @@ def manager_create_phone_reservation(request: HttpRequest) -> HttpResponse:
         target_id=str(res.pk),
         ip_address=request.META.get("REMOTE_ADDR"),
     )
-    messages.success(request, f"Бронювання по телефону для {res.name} створено та підтверджено.")
+    messages.success(
+        request,
+        f"Бронювання по телефону для {res.name} (Стіл №{res.table_number}) "
+        "створено та підтверджено.",
+    )
     return redirect("core:manager_dashboard")
 
 
