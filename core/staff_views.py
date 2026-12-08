@@ -133,10 +133,21 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     )
     contacts = ContactMessage.objects.all()[:30]
 
+    plan_date = date.fromisoformat(date_filter) if date_filter else date.today()
+    booked_tables = list(
+        Reservation.objects.filter(
+            date=plan_date,
+            table_number__isnull=False,
+            status__in=Reservation.ACTIVE_STATUSES,
+        ).values_list("table_number", flat=True)
+    )
+
     context: dict[str, Any] = {
         "reservations": reservations_qs[:100],
         "q": q,
         "date_filter": date_filter,
+        "plan_date": plan_date,
+        "booked_tables": booked_tables,
         "status_filter": status_filter,
         "status_choices": Reservation.Status.choices,
         "table_choices": Reservation.TABLE_CHOICES,
@@ -458,6 +469,14 @@ def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
         else UserProfile.objects.none()
     )
 
+    today_booked_tables = list(
+        Reservation.objects.filter(
+            date=date.today(),
+            table_number__isnull=False,
+            status__in=Reservation.ACTIVE_STATUSES,
+        ).values_list("table_number", flat=True)
+    )
+
     return render(
         request,
         "staff/kitchen_dashboard.html",
@@ -468,6 +487,8 @@ def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
             "total_upcoming_guests": total_upcoming_guests,
             "is_chef_or_higher": is_chef_or_higher,
             "sous_chefs": sous_chefs,
+            "today_booked_tables": today_booked_tables,
+            "plan_date": date.today(),
         },
     )
 

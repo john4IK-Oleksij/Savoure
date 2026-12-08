@@ -95,6 +95,26 @@
 
 <div class="staff-card">
     <h2>📅 Бронювання для кухні (Read-Only · Загалом гостей: {{ total_upcoming_guests }})</h2>
+    {% if is_chef_or_higher %}
+    <div id="kitchen-floor-plan" style="max-width:720px;margin:0 auto 18px;">
+        <p style="font-size:13px;color:#94a3b8;margin-top:0;">Схема залу на сьогодні ({{ plan_date|date:"d.m.Y" }}): зайнято {{ today_booked_tables|length }}/12</p>
+        {% include "reservations/_floor_plan_svg.html" %}
+    </div>
+    <script>
+    (function () {
+        const booked = new Set({{ today_booked_tables|safe }});
+        const plan = document.getElementById("kitchen-floor-plan");
+        if (plan) {
+            plan.querySelectorAll("[data-table]").forEach((el) => {
+                if (booked.has(parseInt(el.dataset.table, 10))) {
+                    el.classList.add("table-booked");
+                    el.style.opacity = "0.45";
+                }
+            });
+        }
+    })();
+    </script>
+    {% endif %}
     <div style="overflow-x:auto;">
         <table class="staff-table">
             <thead>

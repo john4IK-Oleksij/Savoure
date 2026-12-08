@@ -60,14 +60,18 @@
 </div>
 
 <div class="staff-card">
+    <h2>🗺️ Схема залу на {{ plan_date|date:"d.m.Y" }} (зайняті столи: {{ booked_tables|length }}/12)</h2>
+    <div id="manager-floor-plan" style="max-width:760px;margin:0 auto 18px;">
+        {% include "reservations/_floor_plan_svg.html" %}
+    </div>
     <h2>📞 Ручне бронювання по телефону (email / телефон необов'язкові)</h2>
     <form method="post" action="{% url 'core:manager_create_phone_reservation' %}" class="staff-grid">
         {% csrf_token %}
         <input type="text" name="name" placeholder="Ім'я гостя *" required class="staff-input">
-        <input type="date" name="date" required class="staff-input">
+        <input type="date" name="date" value="{{ plan_date|date:'Y-m-d' }}" required class="staff-input">
         <input type="time" name="time" required class="staff-input">
         <input type="number" name="guests" min="1" max="8" placeholder="Кількість гостей (1–8) *" title="Кількість гостей" required class="staff-input">
-        <select name="table_number" class="staff-select">
+        <select name="table_number" id="phone-table-select" class="staff-select">
             <option value="">Без прив'язки столика</option>
             {% for num, label in table_choices %}
                 <option value="{{ num }}">{{ label }}</option>
@@ -86,44 +90,31 @@
 </div>
 
 <div class="staff-card">
-    <h2>👥 Керування підлеглим персоналом (Chef, Sous-Chef, Content Manager)</h2>
-    <p style="font-size:13px;color:#94a3b8;margin-top:0;">
-        Новий працівник створюється без пароля (запрошення на email / активація через Tech-Admin) — менеджер не бачить чужих паролів.
-    </p>
-    {% if guest_profiles %}
-    <form method="post" action="{% url 'core:manager_staff_create' %}" class="staff-grid" style="margin-bottom:14px;">
-        {% csrf_token %}
-        <select name="username" class="staff-select" required>
-            <option value="">Оберіть зареєстрованого користувача...</option>
-            {% for gp in guest_profiles %}
-                <option value="{{ gp.user.username }}">{{ gp.user.username }} ({{ gp.user.email|default:"без email" }})</option>
-            {% endfor %}
-        </select>
-        <select name="role" class="staff-select" required>
-            {% for val, label in subordinate_role_choices %}
-                <option value="{{ val }}">{{ label }}</option>
-            {% endfor %}
-        </select>
-        <button type="submit" class="staff-btn">Призначити роль</button>
-    </form>
-    {% endif %}
+    <h2>👥 Керування персоналом</h2>
     <form method="post" action="{% url 'core:manager_staff_create' %}" autocomplete="off" class="staff-grid" style="margin-bottom:18px;">
         {% csrf_token %}
-        <input type="text" name="username" autocomplete="off" placeholder="Логін нового працівника *" required class="staff-input">
-        <input type="email" name="email" autocomplete="off" placeholder="Email працівника *" required class="staff-input">
+        <select id="staff-user-picker" name="username" class="staff-select" required>
+            <option value="">Оберіть користувача</option>
+            {% for gp in guest_profiles %}
+                <option value="{{ gp.user.username }}" data-email="{{ gp.user.email|default:'—' }}">{{ gp.user.username }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" id="staff-login-preview" placeholder="Логін" readonly class="staff-input" style="opacity:0.75;">
+        <input type="text" id="staff-email-preview" placeholder="Email" readonly class="staff-input" style="opacity:0.75;">
         <select name="role" class="staff-select" required>
             {% for val, label in subordinate_role_choices %}
                 <option value="{{ val }}">{{ label }}</option>
             {% endfor %}
         </select>
-        <button type="submit" class="staff-btn">Призначити працівника</button>
+        <button type="submit" class="staff-btn">Призначити</button>
     </form>
 
     <table class="staff-table">
         <thead>
             <tr>
                 <th>Логін</th>
-                <th>Роль</th>
+                <th>Email</th>
+                <th>Посада</th>
                 <th>Статус</th>
                 <th>Дія</th>
             </tr>
@@ -132,6 +123,7 @@
             {% for prof in subordinates %}
             <tr>
                 <td>{{ prof.user.username }}</td>
+                <td>{{ prof.user.email|default:"—" }}</td>
                 <td>{{ prof.get_role_display }}</td>
                 <td>
                     {% if prof.is_blocked %}
@@ -150,11 +142,44 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="4" style="color:#94a3b8;">Підлеглих працівників ще немає.</td></tr>
+            <tr><td colspan="5" style="color:#94a3b8;">Персоналу ще немає.</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+
+<script>
+(function () {
+    const picker = document.getElementById("staff-user-picker");
+    const loginOut = document.getElementById("staff-login-preview");
+    const emailOut = document.getElementById("staff-email-preview");
+    if (picker && loginOut && emailOut) {
+        picker.addEventListener("change", () => {
+            const opt = picker.options[picker.selectedIndex];
+            loginOut.value = opt.value || "";
+            emailOut.value = opt.value ? (opt.dataset.email || "—") : "";
+        });
+    }
+
+    const booked = new Set({{ booked_tables|safe }});
+    const plan = document.getElementById("manager-floor-plan");
+    const tableSelect = document.getElementById("phone-table-select");
+    if (plan) {
+        plan.querySelectorAll("[data-table]").forEach((el) => {
+            const num = parseInt(el.dataset.table, 10);
+            if (booked.has(num)) {
+                el.classList.add("table-booked");
+                el.style.opacity = "0.45";
+            } else if (tableSelect) {
+                el.style.cursor = "pointer";
+                el.addEventListener("click", () => {
+                    tableSelect.value = String(num);
+                });
+            }
+        });
+    }
+})();
+</script>
 
 <div class="staff-card">
     <h2>✉️ Контактні звернення гостей</h2>

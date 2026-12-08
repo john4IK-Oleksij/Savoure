@@ -6,13 +6,13 @@ from django.db import models
 
 class UserProfile(models.Model):
     class Role(models.TextChoices):
-        SUPERADMIN = "superadmin", "Superadmin (Власник)"
-        TECH_ADMIN = "tech_admin", "Tech-Admin (Техадмін)"
-        MANAGER = "manager", "Manager-Admin (Менеджер-адміністратор)"
-        CHEF = "chef", "Chef (Шеф-кухар)"
-        SOUS_CHEF = "sous_chef", "Sous-Chef (Су-шеф)"
-        CONTENT_MANAGER = "content_manager", "Content Manager (Контент-менеджер)"
-        GUEST = "guest", "Guest (Гість)"
+        SUPERADMIN = "superadmin", "Власник"
+        TECH_ADMIN = "tech_admin", "Техадмін"
+        MANAGER = "manager", "Менеджер-адміністратор"
+        CHEF = "chef", "Шеф-кухар"
+        SOUS_CHEF = "sous_chef", "Су-шеф"
+        CONTENT_MANAGER = "content_manager", "Контент-менеджер"
+        GUEST = "guest", "Гість"
 
     BACKSTAGE_ROLES: frozenset[str] = frozenset({Role.SUPERADMIN, Role.TECH_ADMIN})
     STAFF_PORTAL_ROLES: frozenset[str] = frozenset(
