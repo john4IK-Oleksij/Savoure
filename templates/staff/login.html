@@ -14,7 +14,10 @@
         </label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1;">
             {% trans "Password" %}
-            <input type="password" name="password" required class="staff-input">
+            <div style="position:relative;display:flex;align-items:center;">
+                <input type="password" name="password" id="login-password" required class="staff-input" style="width:100%;padding-right:38px;box-sizing:border-box;">
+                <button type="button" id="toggle-login-password" aria-label="Show password" style="position:absolute;right:10px;background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0;">👁</button>
+            </div>
         </label>
         <button type="submit" class="staff-btn">{% trans "Log in" %}</button>
     </form>
@@ -22,4 +25,11 @@
         {% trans "New guest?" %} <a href="{% url 'core:guest_register' %}" style="color:#f4c73f;">{% trans "Sign up" %}</a>
     </p>
 </div>
+<script>
+document.getElementById("toggle-login-password")?.addEventListener("click", function () {
+    const inp = document.getElementById("login-password");
+    if (!inp) return;
+    inp.type = inp.type === "password" ? "text" : "password";
+});
+</script>
 {% endblock %}

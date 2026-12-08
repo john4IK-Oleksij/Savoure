@@ -13,11 +13,21 @@
         {% csrf_token %}
         <input type="text" name="username" value="{{ username|default:'' }}" placeholder="{% trans 'Username' %}" required class="staff-input">
         <input type="email" name="email" value="{{ email|default:'' }}" placeholder="Email" required class="staff-input">
-        <input type="password" name="password" placeholder="{% trans 'Password' %}" required class="staff-input">
+        <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" name="password" id="reg-password" placeholder="{% trans 'Password' %}" required class="staff-input" style="width:100%;padding-right:38px;box-sizing:border-box;">
+            <button type="button" id="toggle-reg-password" aria-label="Show password" style="position:absolute;right:10px;background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0;">👁</button>
+        </div>
         <button type="submit" class="staff-btn">{% trans "Sign up" %}</button>
     </form>
     <p style="font-size:13px;color:#94a3b8;margin-top:16px;">
         {% trans "Already have an account?" %} <a href="{% url 'core:staff_login' %}" style="color:#f4c73f;">{% trans "Log in" %}</a>
     </p>
 </div>
+<script>
+document.getElementById("toggle-reg-password")?.addEventListener("click", function () {
+    const inp = document.getElementById("reg-password");
+    if (!inp) return;
+    inp.type = inp.type === "password" ? "text" : "password";
+});
+</script>
 {% endblock %}

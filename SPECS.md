@@ -216,7 +216,7 @@ flowchart TD
   * Моделі `StaffMessage` та `StaffMessageRead`, особисті повідомлення та загальні оголошення для персоналу, іконка дзвіночка `🔔` з лічильником непрочитаних у шапці Staff Portal.
 
 ### Блок 4: Тестування, Аудит та Деплой на Railway
-- [ ] **Ітерація 10. Комплексні автотести безпеки та бізнес-логіки**
+- [x] **Ітерація 10. Комплексні автотести безпеки та бізнес-логіки**
   * Тести на RBAC, ізоляцію `/backstage/`, обмеження `Sous-Chef`, Read-Only кухні, Race Condition, 5 хв `hold` / 12 год `expired`, `EmailOutbox`, пошук менеджера, чат персоналу, двомовність, валідацію фото.
-- [ ] **Ітерація 11. Фінальний аудит та деплой (Railway + PostgreSQL + Volume + Cron)**
+- [x] **Ітерація 11. Фінальний аудит та деплой (Railway + PostgreSQL + Volume + Cron)**
   * `uv run ruff check .`, `uv run python manage.py check --deploy`, перенесення збереженого контенту в PostgreSQL на Railway, налаштування роздачі `/media/` з Volume, Railway Cron (`expire_reservations`, `process_emails`) та smoke-test на `savoure.up.railway.app`.
