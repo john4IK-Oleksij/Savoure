@@ -100,7 +100,9 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
             <textarea name="body_uk" rows="4" placeholder="Текст сторінки (UK)" class="staff-input">{{ about_obj.body_uk|default:'' }}</textarea>
         </div>
         <div>
-            <button type="submit" class="staff-btn">Зберегти «Про нас»</button>
+            <button type="submit" class="staff-btn">
+                {% if about_obj %}Редагувати «Про нас»{% else %}Опублікувати «Про нас»{% endif %}
+            </button>
         </div>
     </form>
 </div>

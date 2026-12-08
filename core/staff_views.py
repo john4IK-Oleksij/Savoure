@@ -847,10 +847,8 @@ def content_about_update(request: HttpRequest) -> HttpResponse:
         return redirect("core:content_dashboard")
 
     about_obj = AboutPageContent.objects.first() or AboutPageContent()
-    about_obj.title = title_en
     about_obj.title_en = title_en
     about_obj.title_uk = title_uk
-    about_obj.body = body_en
     about_obj.body_en = body_en
     about_obj.body_uk = body_uk
     about_obj.updated_by = request.user
