@@ -999,3 +999,102 @@ def manager_reservation_edit(request: HttpRequest, pk: int) -> HttpResponse:
     )
     messages.success(request, f"Бронювання для {reservation.name} оновлено.")
     return redirect("core:manager_dashboard")
+
+
+# ==============================================================================
+# Internal Staff Chat + Yellow Unread Counter
+# ==============================================================================
+
+
+@role_required(
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.CONTENT_MANAGER,
+)
+def staff_chat_view(request: HttpRequest) -> HttpResponse:
+    from core.context_processors import ALL_STAFF_ROLES
+    from core.models import StaffMessage, StaffMessageRead
+
+    if request.method == "POST":
+        recipient_id = request.POST.get("recipient", "").strip()
+        subject = request.POST.get("subject", "").strip()[:200]
+        body = request.POST.get("body", "").strip()
+
+        if not body:
+            messages.error(request, "Повідомлення не може бути порожнім.")
+            return redirect("core:staff_chat")
+
+        recipient_user = None
+        if recipient_id:
+            recipient_user = (
+                User.objects.filter(
+                    pk=recipient_id,
+                    profile__role__in=ALL_STAFF_ROLES,
+                    profile__is_blocked=False,
+                ).first()
+            )
+            if recipient_user is None:
+                messages.error(request, "Обраного отримувача не знайдено серед персоналу.")
+                return redirect("core:staff_chat")
+
+        StaffMessage.objects.create(
+            sender=request.user,
+            recipient=recipient_user,
+            subject=subject,
+            body=body,
+        )
+        messages.success(request, "Повідомлення надіслано.")
+        return redirect("core:staff_chat")
+
+    visible_messages = list(
+        StaffMessage.objects.select_related("sender", "recipient")
+        .filter(
+            Q(recipient=request.user)
+            | Q(recipient__isnull=True)
+            | Q(sender=request.user)
+        )
+        .order_by("-created_at")[:80]
+    )
+
+    # Mark incoming visible messages as read
+    incoming_ids = [m.pk for m in visible_messages if m.sender_id != request.user.pk]
+    if incoming_ids:
+        existing_reads = set(
+            StaffMessageRead.objects.filter(
+                user=request.user,
+                message_id__in=incoming_ids,
+            ).values_list("message_id", flat=True)
+        )
+        new_reads = [
+            StaffMessageRead(message_id=mid, user=request.user)
+            for mid in incoming_ids
+            if mid not in existing_reads
+        ]
+        if new_reads:
+            StaffMessageRead.objects.bulk_create(new_reads, ignore_conflicts=True)
+
+    colleagues = (
+        UserProfile.objects.select_related("user")
+        .filter(role__in=ALL_STAFF_ROLES, is_blocked=False)
+        .exclude(user=request.user)
+    )
+
+    return render(
+        request,
+        "staff/chat.html",
+        {
+            "chat_messages": visible_messages,
+            "colleagues": colleagues,
+        },
+    )
+
+
+def staff_unread_api(request: HttpRequest) -> HttpResponse:
+    from django.http import JsonResponse
+
+    from core.context_processors import get_unread_staff_count
+
+    return JsonResponse({"unread": get_unread_staff_count(request.user)})

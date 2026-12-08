@@ -1,0 +1,54 @@
+{% extends "staff/base_staff.html" %}
+{% load i18n %}
+
+{% block title %}Чат персоналу — Savoure{% endblock %}
+
+{% block content %}
+<div class="staff-card">
+    <h2>💬 Надіслати повідомлення персоналу</h2>
+    <form method="post" style="display:flex;flex-direction:column;gap:12px;">
+        {% csrf_token %}
+        <div class="staff-grid">
+            <select name="recipient" class="staff-select">
+                <option value="">📢 Увесь персонал (загальне оголошення)</option>
+                {% for col in colleagues %}
+                    <option value="{{ col.user.pk }}">{{ col.user.username }} ({{ col.get_role_display }})</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="subject" placeholder="Тема (необов'язково)" class="staff-input">
+        </div>
+        <textarea name="body" rows="3" placeholder="Текст повідомлення..." required class="staff-input"></textarea>
+        <div>
+            <button type="submit" class="staff-btn">Надіслати</button>
+        </div>
+    </form>
+</div>
+
+<div class="staff-card">
+    <h2>📨 Стрічка повідомлень</h2>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for m in chat_messages %}
+        <div style="padding:14px;border-radius:10px;background:#0f1419;border:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;">
+                <div>
+                    <strong style="color:#f4c73f;">{{ m.sender.username }}</strong>
+                    <span style="color:#94a3b8;">→</span>
+                    {% if m.recipient %}
+                        <span style="color:#e2e8f0;">{{ m.recipient.username }}</span>
+                    {% else %}
+                        <span class="badge badge--warn">Увесь персонал</span>
+                    {% endif %}
+                </div>
+                <span style="color:#64748b;font-size:12px;">{{ m.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+            {% if m.subject %}
+                <div style="font-weight:600;margin-bottom:4px;color:#f8fafc;">{{ m.subject }}</div>
+            {% endif %}
+            <div style="color:#cbd5e1;white-space:pre-line;font-size:14px;">{{ m.body }}</div>
+        </div>
+        {% empty %}
+        <p style="color:#94a3b8;">Повідомлень поки немає.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

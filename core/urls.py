@@ -75,6 +75,9 @@ urlpatterns = [
         staff_views.content_about_update,
         name="content_about_update",
     ),
+    # Internal Staff Chat
+    path("staff/chat/", staff_views.staff_chat_view, name="staff_chat"),
+    path("staff/chat/unread-count/", staff_views.staff_unread_api, name="staff_unread_api"),
     # Optional Guest Registration & Cabinet
     path("guest/register/", staff_views.guest_register_view, name="guest_register"),
     path("guest/cabinet/", staff_views.guest_cabinet, name="guest_cabinet"),

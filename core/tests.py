@@ -106,3 +106,38 @@ class KitchenRBACTests(TestCase):
         self.dish.refresh_from_db()
         self.assertFalse(self.dish.is_available)
         self.assertTrue(self.dish.is_archived)
+
+
+class StaffChatTests(TestCase):
+    def setUp(self) -> None:
+        self.manager = User.objects.create_user(username="mgr_chat", password="StrongPassword123!")
+        UserProfile.objects.create(user=self.manager, role=UserProfile.Role.MANAGER)
+
+        self.chef = User.objects.create_user(username="chef_chat", password="StrongPassword123!")
+        UserProfile.objects.create(user=self.chef, role=UserProfile.Role.CHEF)
+
+        self.guest = User.objects.create_user(username="guest_chat", password="StrongPassword123!")
+        UserProfile.objects.create(user=self.guest, role=UserProfile.Role.GUEST)
+
+    def test_broadcast_and_unread_count_and_guest_blocked(self) -> None:
+        from core.context_processors import get_unread_staff_count
+
+        # Manager sends broadcast announcement
+        self.client.force_login(self.manager)
+        resp = self.client.post("/staff/chat/", {"subject": "Графік", "body": "Зміна о 10:00"})
+        self.assertEqual(resp.status_code, 302)
+
+        # Chef has 1 unread message; Manager has 0; Guest has 0
+        self.assertEqual(get_unread_staff_count(self.chef), 1)
+        self.assertEqual(get_unread_staff_count(self.manager), 0)
+        self.assertEqual(get_unread_staff_count(self.guest), 0)
+
+        # Opening chat marks it read for Chef
+        self.client.force_login(self.chef)
+        self.client.get("/staff/chat/")
+        self.assertEqual(get_unread_staff_count(self.chef), 0)
+
+        # Guest cannot access staff chat
+        self.client.force_login(self.guest)
+        guest_resp = self.client.get("/staff/chat/")
+        self.assertEqual(guest_resp.status_code, 302)

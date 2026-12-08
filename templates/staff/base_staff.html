@@ -38,6 +38,10 @@
         <a href="{% url 'core:home' %}" class="staff-brand">SAVOURE · Staff Portal</a>
         <nav class="staff-nav">
             {% if request.user.is_authenticated %}
+                <a href="{% url 'core:staff_chat' %}" style="display:inline-flex;align-items:center;gap:6px;">
+                    Чат
+                    <span id="staff-unread-badge" style="display:{% if staff_unread_count %}inline-flex{% else %}none{% endif %};align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#f4c73f;color:#0f1419;font-size:12px;font-weight:700;">{{ staff_unread_count|default:0 }}</span>
+                </a>
                 <span style="font-size:13px;color:#94a3b8;">{{ request.user.username }}</span>
                 <a href="{% url 'core:home' %}">{% trans "Website" %}</a>
                 <form method="post" action="{% url 'core:staff_logout' %}" style="margin:0;">

@@ -125,3 +125,56 @@ class SecurityAuditLog(models.Model):
     def __str__(self) -> str:
         actor_str = str(self.actor) if self.actor else "System/Anonymous"
         return f"{self.action} by {actor_str} ({self.timestamp:%d.%m.%Y %H:%M})"
+
+
+class StaffMessage(models.Model):
+    """Internal staff chat message (direct to a colleague or broadcast when recipient is NULL)."""
+
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_staff_messages",
+        verbose_name="Відправник",
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="received_staff_messages",
+        verbose_name="Отримувач (порожньо = для всього персоналу)",
+    )
+    subject = models.CharField("Тема", max_length=200, blank=True)
+    body = models.TextField("Повідомлення")
+    created_at = models.DateTimeField("Надіслано", auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "повідомлення персоналу"
+        verbose_name_plural = "чат персоналу"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        target = str(self.recipient) if self.recipient else "Увесь персонал"
+        return f"{self.sender} → {target}: {self.subject or self.body[:40]}"
+
+
+class StaffMessageRead(models.Model):
+    message = models.ForeignKey(
+        StaffMessage,
+        on_delete=models.CASCADE,
+        related_name="reads",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="read_staff_messages",
+    )
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("message", "user"),
+                name="unique_staff_message_read",
+            ),
+        )
