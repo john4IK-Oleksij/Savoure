@@ -1,22 +1,63 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}News &amp; Stories — SAVOURE{% endblock %}
+{% block title %}
+   {% if is_did_you_know %}Did You Know?.. Blog — SAVOURE{% else %}News &amp; Events — SAVOURE{% endif %}
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/blog.min.css' %}">
 <link rel="stylesheet" crossorigin href="{% static 'css/blogcard.min.css' %}">
+<style>
+   .blog__list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+   }
+   @media (max-width: 992px) {
+      .blog__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+   }
+   @media (max-width: 600px) {
+      .blog__list { grid-template-columns: 1fr; }
+   }
+   .blog__pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-top: 36px;
+   }
+   .pagination__btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 199, 63, 0.5);
+      color: #f4c73f;
+      text-decoration: none;
+      font-size: 14px;
+   }
+   .pagination__btn:hover { border-color: #f4c73f; background: rgba(244, 199, 63, 0.1); }
+</style>
 {% endblock %}
 
 {% block content %}
 <section data-fls-hero class="page__hero hero">
-   <img class="hero__bg" src="{% static 'uploads/news-bg.jpg' %}" alt="Savoure News &amp; Stories" aria-hidden="true">
-   <div class="hero__body">
-      <h1 class="hero__title">From Our Kitchen to Your Screen</h1>
-      <div class="hero__descr">
-         <p>Dive into seasonal recipes, behind-the-scenes stories, and culinary craftsmanship from Savoure.</p>
+   {% if is_did_you_know %}
+      <img class="hero__bg" src="{% static 'blog-list/blogimage-01.jpg' %}" alt="Did You Know — Savoure Blog" aria-hidden="true">
+      <div class="hero__body">
+         <h1 class="hero__title">{% trans "Did You Know?.." %}</h1>
+         <div class="hero__descr">
+            <p>{% trans "Culinary secrets, dish origins, wine traditions, and gastronomic stories from Savoure." %}</p>
+         </div>
       </div>
-   </div>
+   {% else %}
+      <img class="hero__bg" src="{% static 'uploads/news-bg.jpg' %}" alt="Savoure News &amp; Events" aria-hidden="true">
+      <div class="hero__body">
+         <h1 class="hero__title">{% trans "News &amp; Events" %}</h1>
+         <div class="hero__descr">
+            <p>{% trans "Seasonal menu launches, wine tastings, live jazz evenings, and announcements from Savoure." %}</p>
+         </div>
+      </div>
+   {% endif %}
 </section>
 
 <section class="page__blog blog">
@@ -34,26 +75,30 @@
                   </div>
                </a>
                <div class="blogcard__body">
-                  <span class="blogcard__label">{{ post.published_at|date:"F d, Y" }}</span>
+                  <span class="blogcard__label">
+                     {% if is_did_you_know %}Did You Know?.. · {% endif %}{{ post.published_at|date:"F d, Y" }}
+                  </span>
                   <a class="blogcard__title-link" href="{% url 'blog:detail' post.slug %}">
                      <h3 class="blogcard__title">{{ post.title }}</h3>
                   </a>
-                  <p class="blogcard__descr">{{ post.excerpt|default:post.description }}</p>
+                  <p class="blogcard__descr">{{ post.description }}</p>
                </div>
             </article>
          {% empty %}
-            <p>No blog posts published yet.</p>
+            <p style="grid-column:1/-1;text-align:center;color:#94a3b8;">
+               {% if is_did_you_know %}No blog articles published yet.{% else %}No news published yet.{% endif %}
+            </p>
          {% endfor %}
       </div>
 
       {% if page_obj.has_other_pages %}
          <div class="blog__pagination pagination">
             {% if page_obj.has_previous %}
-               <a href="?page={{ page_obj.previous_page_number }}" class="pagination__btn">&larr; Previous</a>
+               <a href="?{% if is_did_you_know %}category=did_you_know&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="pagination__btn">&larr; Previous</a>
             {% endif %}
             <span class="pagination__current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
             {% if page_obj.has_next %}
-               <a href="?page={{ page_obj.next_page_number }}" class="pagination__btn">Next &rarr;</a>
+               <a href="?{% if is_did_you_know %}category=did_you_know&amp;{% endif %}page={{ page_obj.next_page_number }}" class="pagination__btn">Next &rarr;</a>
             {% endif %}
          </div>
       {% endif %}

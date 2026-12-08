@@ -10,10 +10,12 @@ from blog.models import BlogPost
 def blog_list(request: HttpRequest) -> HttpResponse:
     category = request.GET.get("category", "").strip()
     posts_list = BlogPost.objects.filter(is_published=True).prefetch_related("sections")
-    active_nav = "news"
     if category == BlogPost.Category.DID_YOU_KNOW:
         posts_list = posts_list.filter(category=BlogPost.Category.DID_YOU_KNOW)
         active_nav = "blog"
+    else:
+        posts_list = posts_list.filter(category=BlogPost.Category.NEWS)
+        active_nav = "news"
 
     posts_list = posts_list.order_by("-published_at", "-created_at")
     paginator = Paginator(posts_list, 6)

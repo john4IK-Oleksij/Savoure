@@ -27,7 +27,14 @@
             </div>
          {% endif %}
          <div class="detail__text">
-            {{ post.content|linebreaks }}
+            {% if sections %}
+               {% for sec in sections %}
+                  <h3 style="color:#f4c73f;margin-top:24px;margin-bottom:10px;">{{ sec.subtitle }}</h3>
+                  <p>{{ sec.body|linebreaksbr }}</p>
+               {% endfor %}
+            {% else %}
+               {{ post.content|linebreaks }}
+            {% endif %}
          </div>
       </article>
 
