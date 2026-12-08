@@ -39,6 +39,9 @@
                <li class="menu__item">
                   <a href="{% url 'blog:blog_list' %}?category=did_you_know" class="menu__link {% if active_nav == 'blog' %}menu__link--active{% endif %}" aria-label="Blog">{% trans "Blog" %}</a>
                </li>
+               <li class="menu__item">
+                  <a href="{% url 'core:home' %}#contact" class="menu__link" aria-label="Contact">{% trans "Contact" %}</a>
+               </li>
             </ul>
          </nav>
       </div>
