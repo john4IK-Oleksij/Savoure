@@ -4,8 +4,12 @@ from django.db.models import Q
 from django.http import HttpRequest
 
 from core.models import StaffMessage, StaffMessageRead, UserProfile
+from reservations.models import ContactMessage
 
 ALL_STAFF_ROLES: frozenset[str] = UserProfile.BACKSTAGE_ROLES | UserProfile.STAFF_PORTAL_ROLES
+CONTACT_HANDLER_ROLES: frozenset[str] = frozenset(
+    {UserProfile.Role.SUPERADMIN, UserProfile.Role.TECH_ADMIN, UserProfile.Role.MANAGER}
+)
 
 
 def get_unread_staff_count(user: Any) -> int:
@@ -22,6 +26,21 @@ def get_unread_staff_count(user: Any) -> int:
     return visible_qs.exclude(pk__in=read_ids).count()
 
 
+def get_unprocessed_contacts_count(user: Any) -> int:
+    if not user or not getattr(user, "is_authenticated", False):
+        return 0
+    profile: UserProfile | None = getattr(user, "profile", None)
+    if profile is None or profile.is_blocked or profile.role not in CONTACT_HANDLER_ROLES:
+        return 0
+    return ContactMessage.objects.filter(is_processed=False).count()
+
+
 def staff_unread_context(request: HttpRequest) -> dict[str, Any]:
-    count = get_unread_staff_count(getattr(request, "user", None))
-    return {"staff_unread_count": count}
+    user = getattr(request, "user", None)
+    chat_unread = get_unread_staff_count(user)
+    contacts_unread = get_unprocessed_contacts_count(user)
+    return {
+        "staff_unread_count": chat_unread,
+        "unprocessed_contacts_count": contacts_unread,
+        "total_staff_alerts": chat_unread + contacts_unread,
+    }
