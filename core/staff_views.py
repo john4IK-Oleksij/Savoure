@@ -1194,3 +1194,78 @@ def content_post_delete(request: HttpRequest, pk: int) -> HttpResponse:
     post.delete()
     messages.success(request, f"Статтю «{title}» видалено.")
     return redirect("core:content_dashboard")
+
+
+@require_POST
+@role_required(
+    UserProfile.Role.SUPERADMIN,
+    UserProfile.Role.TECH_ADMIN,
+    UserProfile.Role.MANAGER,
+    UserProfile.Role.CHEF,
+    UserProfile.Role.SOUS_CHEF,
+    UserProfile.Role.CONTENT_MANAGER,
+)
+def staff_translate_api(request: HttpRequest) -> HttpResponse:
+    """Translate one or more EN strings to UK via DeepL API Free/Pro (staff-only)."""
+    import json
+    import os
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    from django.http import JsonResponse
+
+    api_key = os.getenv("DEEPL_API_KEY", "").strip()
+    if not api_key:
+        return JsonResponse(
+            {"error": "DEEPL_API_KEY не налаштовано в змінних середовища."},
+            status=503,
+        )
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+        texts = payload.get("texts", [])
+        if not isinstance(texts, list) or not texts or len(texts) > 20:
+            return JsonResponse(
+                {"error": "Передайте від 1 до 20 текстів для перекладу."},
+                status=400,
+            )
+        cleaned_texts = [str(t)[:5000] for t in texts]
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Некоректний JSON-запит."}, status=400)
+
+    endpoint = (
+        "https://api-free.deepl.com/v2/translate"
+        if api_key.endswith(":fx")
+        else "https://api.deepl.com/v2/translate"
+    )
+    form_pairs: list[tuple[str, str]] = [("source_lang", "EN"), ("target_lang", "UK")]
+    for text_item in cleaned_texts:
+        form_pairs.append(("text", text_item))
+
+    encoded = urllib.parse.urlencode(form_pairs).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=encoded,
+        headers={
+            "Authorization": f"DeepL-Auth-Key {api_key}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        translations = [item.get("text", "") for item in data.get("translations", [])]
+        return JsonResponse({"translations": translations})
+    except urllib.error.HTTPError as exc:
+        return JsonResponse(
+            {"error": f"Помилка DeepL API (HTTP {exc.code}). Перевірте ключ або ліміт."},
+            status=502,
+        )
+    except Exception:
+        return JsonResponse(
+            {"error": "Не вдалося з'єднатися з DeepL API. Спробуйте пізніше."},
+            status=502,
+        )

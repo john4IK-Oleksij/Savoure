@@ -25,11 +25,45 @@
             <textarea name="description_en" rows="3" placeholder="Опис страви (EN)" class="staff-input"></textarea>
             <textarea name="description_uk" rows="3" placeholder="Опис страви (UK)" class="staff-input"></textarea>
         </div>
-        <div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="dish-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
             <button type="submit" class="staff-btn">Додати страву</button>
         </div>
     </form>
 </div>
+<script>
+document.getElementById("dish-translate-btn")?.addEventListener("click", async function () {
+    const form = this.closest("form");
+    const tEn = form.querySelector("[name='title_en']");
+    const tUk = form.querySelector("[name='title_uk']");
+    const dEn = form.querySelector("[name='description_en']");
+    const dUk = form.querySelector("[name='description_uk']");
+    const texts = [tEn.value.trim(), dEn.value.trim()];
+    if (!texts[0] && !texts[1]) return;
+    this.disabled = true;
+    const orig = this.textContent;
+    this.textContent = "Перекладаю...";
+    try {
+        const csrf = form.querySelector("[name='csrfmiddlewaretoken']").value;
+        const resp = await fetch("{% url 'core:staff_translate_api' %}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+            body: JSON.stringify({ texts })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.translations) {
+            if (texts[0]) tUk.value = data.translations[0] || "";
+            if (texts[1]) dUk.value = data.translations[1] || "";
+            if (window.showToast) window.showToast("Переклад EN → UK виконано!", "success");
+        } else if (window.showToast) {
+            window.showToast(data.error || "Помилка перекладу", "error");
+        }
+    } finally {
+        this.disabled = false;
+        this.textContent = orig;
+    }
+});
+</script>
 
 <div class="staff-card">
     <h2>📋 Меню ресторану (Стоп-лист · Архів · Страва дня)</h2>

@@ -36,6 +36,7 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button type="button" id="add-section-btn" class="staff-btn staff-btn--ghost">+ Додати розділ (H3 + P)</button>
+            <button type="button" id="post-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
             <button type="submit" class="staff-btn">Опублікувати статтю</button>
         </div>
     </form>
@@ -120,11 +121,13 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
             <textarea name="body_en" rows="4" placeholder="Текст сторінки (EN) *" required {% if about_obj %}readonly{% endif %} class="staff-input js-about-field">{{ about_obj.body_en|default:'' }}</textarea>
             <textarea name="body_uk" rows="4" placeholder="Текст сторінки (UK)" {% if about_obj %}readonly{% endif %} class="staff-input js-about-field">{{ about_obj.body_uk|default:'' }}</textarea>
         </div>
-        <div style="display:flex;gap:10px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
             {% if about_obj %}
                 <button type="button" id="about-unlock-btn" class="staff-btn staff-btn--ghost">✏️ Редагувати «Про нас»</button>
+                <button type="button" id="about-translate-btn" class="staff-btn staff-btn--ghost" style="display:none;">🌐 Автопереклад EN → UK</button>
                 <button type="submit" id="about-save-btn" class="staff-btn" style="display:none;">Зберегти зміни</button>
             {% else %}
+                <button type="button" id="about-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
                 <button type="submit" class="staff-btn">Опублікувати «Про нас»</button>
             {% endif %}
         </div>
@@ -166,6 +169,7 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
 document.addEventListener("DOMContentLoaded", function () {
     const unlockBtn = document.getElementById("about-unlock-btn");
     const saveBtn = document.getElementById("about-save-btn");
+    const aboutTransBtn = document.getElementById("about-translate-btn");
     const aboutFields = document.querySelectorAll(".js-about-field");
     if (unlockBtn && saveBtn) {
         aboutFields.forEach((f) => { f.style.opacity = "0.7"; });
@@ -173,9 +177,64 @@ document.addEventListener("DOMContentLoaded", function () {
             aboutFields.forEach((f) => { f.removeAttribute("readonly"); f.style.opacity = "1"; });
             unlockBtn.style.display = "none";
             saveBtn.style.display = "inline-block";
+            if (aboutTransBtn) aboutTransBtn.style.display = "inline-block";
             aboutFields[0]?.focus();
         });
     }
+
+    async function runDeepLTranslate(btn, csrf, enInputs, ukInputs) {
+        const texts = enInputs.map((el) => el.value.trim());
+        if (!texts.some(Boolean)) return;
+        btn.disabled = true;
+        const orig = btn.textContent;
+        btn.textContent = "Перекладаю...";
+        try {
+            const resp = await fetch("{% url 'core:staff_translate_api' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+                body: JSON.stringify({ texts })
+            });
+            const data = await resp.json();
+            if (resp.ok && data.translations) {
+                data.translations.forEach((tr, i) => { if (texts[i] && ukInputs[i]) ukInputs[i].value = tr; });
+                if (window.showToast) window.showToast("Переклад EN → UK виконано!", "success");
+            } else if (window.showToast) {
+                window.showToast(data.error || "Помилка перекладу", "error");
+            }
+        } finally {
+            btn.disabled = false;
+            btn.textContent = orig;
+        }
+    }
+
+    document.getElementById("post-translate-btn")?.addEventListener("click", function () {
+        const form = this.closest("form");
+        const csrf = form.querySelector("[name='csrfmiddlewaretoken']").value;
+        const enEls = [
+            form.querySelector("[name='title_en']"),
+            form.querySelector("[name='description_en']"),
+            ...form.querySelectorAll("[name='section_subtitle_en[]']"),
+            ...form.querySelectorAll("[name='section_body_en[]']")
+        ];
+        const ukEls = [
+            form.querySelector("[name='title_uk']"),
+            form.querySelector("[name='description_uk']"),
+            ...form.querySelectorAll("[name='section_subtitle_uk[]']"),
+            ...form.querySelectorAll("[name='section_body_uk[]']")
+        ];
+        runDeepLTranslate(this, csrf, enEls, ukEls);
+    });
+
+    aboutTransBtn?.addEventListener("click", function () {
+        const form = document.getElementById("about-edit-form");
+        const csrf = form.querySelector("[name='csrfmiddlewaretoken']").value;
+        runDeepLTranslate(
+            this,
+            csrf,
+            [form.querySelector("[name='title_en']"), form.querySelector("[name='body_en']")],
+            [form.querySelector("[name='title_uk']"), form.querySelector("[name='body_uk']")]
+        );
+    });
 
     const postModal = document.getElementById("edit-post-modal");
     const postForm = document.getElementById("edit-post-form");
