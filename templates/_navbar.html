@@ -45,21 +45,6 @@
             </ul>
          </nav>
       </div>
-      <style>
-         .header__actions { display:inline-flex; align-items:center; gap:12px; flex-shrink:0; }
-         .header__utility { display:inline-flex; align-items:center; gap:8px; opacity:0.88; transition:opacity 0.2s; }
-         .header__utility:hover { opacity:1; }
-         .header__user-link { font-size:12px; font-weight:600; color:#f4c73f; text-decoration:none; white-space:nowrap; }
-         .header__user-link:hover { text-decoration:underline; }
-         .header__logout-btn { background:transparent; border:1px solid rgba(239,68,68,0.45); border-radius:999px; padding:2px 8px; font-size:11px; color:#fca5a5; cursor:pointer; transition:border-color 0.2s, color 0.2s; }
-         .header__logout-btn:hover { border-color:#ef4444; color:#fff; }
-         .header__login-link { font-size:12px; color:#cbd5e1; text-decoration:none; white-space:nowrap; transition:color 0.2s; }
-         .header__login-link:hover { color:#f4c73f; }
-         .lang-pill { display:inline-flex; align-items:center; gap:4px; margin:0; }
-         .lang-pill__btn { background:transparent; border:1px solid rgba(244,199,63,0.35); border-radius:999px; padding:3px 8px; font-size:11px; font-weight:600; letter-spacing:0.06em; cursor:pointer; color:#cbd5e1; transition:border-color 0.2s, color 0.2s; }
-         .lang-pill__btn:hover { border-color:#f4c73f; color:#f4c73f; }
-         .lang-pill__btn--active { border-color:#4ade80; color:#4ade80; }
-      </style>
       <div class="header__actions">
          <a href="{% url 'reservations:reserve' %}" data-fls-button="" data-fls-dynamic=".menu__item--reserve, 491, 0" data-fls-ripple="" class="btn header__reserve-btn" aria-label="Reserve a Seat">
             <span>{% trans "Reserve a Seat" %}</span>
@@ -68,9 +53,9 @@
             {% if request.user.is_authenticated %}
                <a href="{% url 'core:staff_login' %}" class="header__user-link" aria-label="Profile">{{ request.user.username }}</a>
                {% if total_staff_alerts %}
-                  <a href="{% if unprocessed_contacts_count %}{% url 'core:manager_dashboard' %}#contacts-section{% else %}{% url 'core:staff_chat' %}{% endif %}" title="Неопрацьовані звернення / непрочитані повідомлення" style="display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f4c73f;color:#0f1419;font-size:11px;font-weight:700;text-decoration:none;">{{ total_staff_alerts }}</a>
+                  <a href="{% if unprocessed_contacts_count %}{% url 'core:manager_dashboard' %}#contacts-section{% else %}{% url 'core:staff_chat' %}{% endif %}" class="header__alert-badge" title="Неопрацьовані звернення / непрочитані повідомлення">{{ total_staff_alerts }}</a>
                {% endif %}
-               <form action="{% url 'core:staff_logout' %}" method="post" style="margin:0;">
+               <form action="{% url 'core:staff_logout' %}" method="post" class="header__logout-form">
                   {% csrf_token %}
                   <button type="submit" class="header__logout-btn" aria-label="Log out">{% trans "Log out" %}</button>
                </form>

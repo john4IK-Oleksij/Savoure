@@ -4,28 +4,28 @@
 {% block title %}Log in — Savoure{% endblock %}
 
 {% block content %}
-<div class="staff-card" style="max-width:420px;margin:60px auto;">
+<div class="staff-card staff-card--auth">
     <h2>{% trans "Sign in to Savoure" %}</h2>
-    <form method="post" style="display:flex;flex-direction:column;gap:14px;">
+    <form method="post" class="staff-form-col">
         {% csrf_token %}
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1;">
+        <label class="staff-label">
             {% trans "Username" %}
             <input type="text" name="username" value="{{ username|default:'' }}" required autofocus class="staff-input">
         </label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1;">
+        <label class="staff-label">
             {% trans "Password" %}
-            <div style="position:relative;display:flex;align-items:center;">
-                <input type="password" name="password" id="login-password" required class="staff-input" style="width:100%;padding-right:42px;box-sizing:border-box;">
-                <button type="button" id="toggle-login-password" aria-label="Show password" style="position:absolute;right:10px;background:transparent;border:none;color:#1e293b;cursor:pointer;display:inline-flex;align-items:center;padding:2px;">
+            <div class="staff-password-wrap">
+                <input type="password" name="password" id="login-password" required class="staff-input">
+                <button type="button" id="toggle-login-password" class="staff-password-toggle" aria-label="Show password">
                     <svg id="login-eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg id="login-eye-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    <svg id="login-eye-closed" class="is-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
             </div>
         </label>
         <button type="submit" class="staff-btn">{% trans "Log in" %}</button>
     </form>
-    <p style="font-size:13px;color:#94a3b8;margin-top:16px;">
-        {% trans "New guest?" %} <a href="{% url 'core:guest_register' %}" style="color:#f4c73f;">{% trans "Sign up" %}</a>
+    <p class="staff-muted">
+        {% trans "New guest?" %} <a href="{% url 'core:guest_register' %}" class="staff-link">{% trans "Sign up" %}</a>
     </p>
 </div>
 <script>
@@ -37,8 +37,8 @@ document.getElementById("toggle-login-password")?.addEventListener("click", func
     const showing = inp.type === "password";
     inp.type = showing ? "text" : "password";
     if (openIcon && closedIcon) {
-        openIcon.style.display = showing ? "none" : "block";
-        closedIcon.style.display = showing ? "block" : "none";
+        openIcon.classList.toggle("is-hidden", showing);
+        closedIcon.classList.toggle("is-hidden", !showing);
     }
 });
 </script>
