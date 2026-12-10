@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -8,26 +9,34 @@ from django.views.decorators.http import require_POST
 
 from reservations.forms import ContactForm, NewsletterForm, ReservationForm
 from reservations.models import NewsletterSubscriber
+from reservations.services import create_guest_reservation
 
 
 def reserve(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = ReservationForm(request.POST)
         if form.is_valid():
-            from reservations.services import pick_random_free_table
-
-            reservation = form.save(commit=False)
-            if reservation.table_number is None:
-                reservation.table_number = pick_random_free_table(
-                    reservation.date, reservation.time
+            try:
+                reservation = create_guest_reservation(
+                    name=form.cleaned_data["name"],
+                    email=form.cleaned_data["email"],
+                    phone=form.cleaned_data["phone"],
+                    visit_date=form.cleaned_data["date"],
+                    visit_time=form.cleaned_data["time"],
+                    guests=form.cleaned_data["guests"],
+                    table_number=form.cleaned_data["table_number"],
+                    special_request=form.cleaned_data["special_request"],
+                    user=request.user,
+                    base_url=f"{request.scheme}://{request.get_host()}",
                 )
-                if reservation.table_number is None:
-                    messages.error(
-                        request,
-                        "На жаль, на обраний час усі 12 столиків уже зайняті. Оберіть інший час.",
-                    )
-                    return redirect("reservations:reserve")
-            reservation.save()
+            except ValidationError as exc:
+                for error in exc.messages:
+                    messages.error(request, error)
+                return render(
+                    request,
+                    "reservations/reservation.html",
+                    {"form": form, "active_nav": ""},
+                )
             d_str = reservation.date.strftime("%d.%m.%Y")
             t_str = reservation.time.strftime("%H:%M")
             t_info = f" (Стіл №{reservation.table_number})" if reservation.table_number else ""
@@ -46,10 +55,9 @@ def reserve(request: HttpRequest) -> HttpResponse:
                 )
             return redirect("reservations:reserve")
         else:
-            messages.error(
-                request,
-                "Будь ласка, перевірте правильність заповнення полів форми бронювання.",
-            )
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
     else:
         form = ReservationForm()
 

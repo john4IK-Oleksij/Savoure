@@ -1,9 +1,12 @@
 from datetime import date, datetime, time, timedelta
 from datetime import timezone as dt_timezone
 
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
 
 from reservations.models import EmailOutbox, Reservation
 from reservations.services import (
@@ -115,3 +118,101 @@ class ReservationServicesTests(TestCase):
         self.assertEqual(stats["accepted"], 1)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(EmailOutbox.objects.first().status, EmailOutbox.Status.ACCEPTED)
+
+
+class ReservationViewTests(TestCase):
+    def setUp(self) -> None:
+        self.visit_date = date.today() + timedelta(days=30)
+        self.data = {
+            "name": "Guest",
+            "email": "guest@example.com",
+            "phone": "+380991112233",
+            "date": self.visit_date.isoformat(),
+            "time": "19:00",
+            "guests": "2",
+            "table_number": "1",
+            "special_request": "Window",
+        }
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_form_creates_email_and_confirmation_link_works(self) -> None:
+        user = get_user_model().objects.create_user(username="guest")
+        self.client.force_login(user)
+
+        response = self.client.post(reverse("reservations:reserve"), self.data)
+
+        self.assertRedirects(response, reverse("reservations:reserve"))
+        reservation = Reservation.objects.get()
+        self.assertEqual(reservation.status, Reservation.Status.AWAITING_CONFIRMATION)
+        self.assertEqual(reservation.user, user)
+        self.assertIsNotNone(reservation.expires_at)
+        email = EmailOutbox.objects.get()
+        self.assertEqual(email.recipient_email, self.data["email"])
+        self.assertEqual(email.status, EmailOutbox.Status.PENDING)
+        self.assertEqual(process_email_outbox()["accepted"], 1)
+        confirmation_url = next(
+            line.removeprefix("Confirmation link: ")
+            for line in mail.outbox[0].body.splitlines()
+            if line.startswith("Confirmation link: ")
+        )
+        self.assertTrue(confirmation_url.startswith("http://testserver/"))
+        self.client.get(confirmation_url)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CONFIRMED)
+
+    def test_occupied_table_is_rejected_without_new_email(self) -> None:
+        self.client.post(reverse("reservations:reserve"), self.data)
+        response = self.client.post(reverse("reservations:reserve"), self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Reservation.objects.count(), 1)
+        self.assertEqual(EmailOutbox.objects.count(), 1)
+        self.assertContains(response, "зайнятий")
+        self.assertContains(response, 'name="name" value="Guest"')
+        self.assertContains(response, '<option value="1" selected>')
+        self.assertContains(response, ">Window</textarea>")
+
+    def test_no_free_table_reports_error(self) -> None:
+        for number in range(1, 13):
+            Reservation.objects.create(
+                name="Previous Guest",
+                date=self.visit_date,
+                time=time(19, 0),
+                guests=2,
+                table_number=number,
+                status=Reservation.Status.CONFIRMED,
+            )
+        self.data["table_number"] = ""
+
+        response = self.client.post(reverse("reservations:reserve"), self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "усі 12 столиків уже зайняті")
+        self.assertEqual(Reservation.objects.count(), 12)
+        self.assertFalse(EmailOutbox.objects.exists())
+
+    def test_expired_table_can_be_reserved_again(self) -> None:
+        expired = Reservation.objects.create(
+            name="Previous Guest",
+            date=self.visit_date,
+            time=time(19, 0),
+            guests=2,
+            table_number=1,
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+            expires_at=timezone.now() - timedelta(minutes=1),
+        )
+
+        response = self.client.post(reverse("reservations:reserve"), self.data)
+
+        self.assertRedirects(response, reverse("reservations:reserve"))
+        expired.refresh_from_db()
+        self.assertEqual(expired.status, Reservation.Status.EXPIRED)
+        self.assertEqual(EmailOutbox.objects.count(), 1)
+
+    def test_email_is_required_on_server(self) -> None:
+        self.data["email"] = ""
+        response = self.client.post(reverse("reservations:reserve"), self.data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Reservation.objects.exists())
+        self.assertFalse(EmailOutbox.objects.exists())

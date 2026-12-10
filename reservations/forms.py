@@ -88,6 +88,12 @@ class ReservationForm(forms.ModelForm):
             raise forms.ValidationError("Дата бронювання не може бути в минулому.")
         return reservation_date
 
+    def clean_email(self) -> str:
+        email = self.cleaned_data["email"]
+        if not email:
+            raise forms.ValidationError("Будь ласка, вкажіть email для підтвердження.")
+        return email
+
     def clean_guests(self) -> int:
         guests: Any = self.cleaned_data.get("guests")
         if not guests or int(guests) < 1:

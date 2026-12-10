@@ -26,18 +26,18 @@
             <h2 class="contact__title">Table Reservation</h2>
             
             <div class="contact__field">
-               <input class="contact__input" type="text" id="name" name="name" placeholder="Enter your full name." required minlength="2" autocomplete="name" />
+               <input class="contact__input" type="text" id="name" name="name" value="{{ form.name.value|default_if_none:'' }}" placeholder="Enter your full name." required minlength="2" autocomplete="name" />
                <label class="contact__label" for="name">Full name</label>
             </div>
             
             <div class="contact__phone-mail">
                <div class="contact__field">
-                  <input class="contact__input" type="email" id="email" name="email" placeholder="Confirmation will be sent here." required autocomplete="email" />
+                  <input class="contact__input" type="email" id="email" name="email" value="{{ form.email.value|default_if_none:'' }}" placeholder="Confirmation will be sent here." required autocomplete="email" />
                   <label class="contact__label" for="email">Email</label>
                </div>
                <div class="contact__field contact__field--phone">
                   <div class="contact__phone">
-                     <input class="contact__input" type="tel" id="phone" name="phone" placeholder="+1 234 567 890" required autocomplete="tel" />
+                     <input class="contact__input" type="tel" id="phone" name="phone" value="{{ form.phone.value|default_if_none:'' }}" placeholder="+1 234 567 890" required autocomplete="tel" />
                      <label class="contact__label" for="phone">Phone Number</label>
                   </div>
                </div>
@@ -45,17 +45,17 @@
 
             <div class="contact__date-time">
                <div class="contact__field">
-                  <input class="contact__input" type="date" id="date" name="date" required />
+                  <input class="contact__input" type="date" id="date" name="date" value="{{ form.date.value|default_if_none:'' }}" required />
                   <label class="contact__label" for="date">Reservation Date</label>
                </div>
                <div class="contact__field">
-                  <input class="contact__input" type="time" id="time" name="time" required />
+                  <input class="contact__input" type="time" id="time" name="time" value="{{ form.time.value|default_if_none:'' }}" required />
                   <label class="contact__label" for="time">Time</label>
                </div>
             </div>
 
             <div class="contact__field">
-               <input class="contact__input" type="number" id="guests" name="guests" min="1" max="20" value="2" required />
+               <input class="contact__input" type="number" id="guests" name="guests" min="1" max="20" value="{{ form.guests.value|default_if_none:'2' }}" required />
                <label class="contact__label" for="guests">Number of Guests</label>
             </div>
 
@@ -80,26 +80,28 @@
                <!-- Dropdown Selector (Two-way synchronized) -->
                <div class="floorplan-select-box">
                   <label class="floorplan-select-label" for="table_number">Обраний столик:</label>
+                  {% with selected_table=form.table_number.value|stringformat:"s" %}
                   <select class="contact__input contact__select" id="table_number" name="table_number">
                      <option value="">Будь-який вільний столик (на розсуд ресторану)</option>
-                     <option value="1">Стіл №1 — Біля вікна (до 4 ос.)</option>
-                     <option value="2">Стіл №2 — Біля вікна (до 4 ос.)</option>
-                     <option value="3">Стіл №3 — Панорама VIP (до 6 ос.)</option>
-                     <option value="4">Стіл №4 — Панорама VIP (до 6 ос.)</option>
-                     <option value="5">Стіл №5 — Біля вікна (до 4 ос.)</option>
-                     <option value="6">Стіл №6 — Біля вікна (до 4 ос.)</option>
-                     <option value="7">Стіл №7 — Східне крило (до 6 ос.)</option>
-                     <option value="8">Стіл №8 — Біля сцени / рояля (до 4 ос.)</option>
-                     <option value="9">Стіл №9 — Центр зали, круглий (до 6 ос.)</option>
-                     <option value="10">Стіл №10 — Центр зали, круглий (до 6 ос.)</option>
-                     <option value="11">Стіл №11 — Камінна зона (до 4 ос.)</option>
-                     <option value="12">Стіл №12 — Камінна зона (до 4 ос.)</option>
+                     <option value="1"{% if selected_table == "1" %} selected{% endif %}>Стіл №1 — Біля вікна (до 4 ос.)</option>
+                     <option value="2"{% if selected_table == "2" %} selected{% endif %}>Стіл №2 — Біля вікна (до 4 ос.)</option>
+                     <option value="3"{% if selected_table == "3" %} selected{% endif %}>Стіл №3 — Панорама VIP (до 6 ос.)</option>
+                     <option value="4"{% if selected_table == "4" %} selected{% endif %}>Стіл №4 — Панорама VIP (до 6 ос.)</option>
+                     <option value="5"{% if selected_table == "5" %} selected{% endif %}>Стіл №5 — Біля вікна (до 4 ос.)</option>
+                     <option value="6"{% if selected_table == "6" %} selected{% endif %}>Стіл №6 — Біля вікна (до 4 ос.)</option>
+                     <option value="7"{% if selected_table == "7" %} selected{% endif %}>Стіл №7 — Східне крило (до 6 ос.)</option>
+                     <option value="8"{% if selected_table == "8" %} selected{% endif %}>Стіл №8 — Біля сцени / рояля (до 4 ос.)</option>
+                     <option value="9"{% if selected_table == "9" %} selected{% endif %}>Стіл №9 — Центр зали, круглий (до 6 ос.)</option>
+                     <option value="10"{% if selected_table == "10" %} selected{% endif %}>Стіл №10 — Центр зали, круглий (до 6 ос.)</option>
+                     <option value="11"{% if selected_table == "11" %} selected{% endif %}>Стіл №11 — Камінна зона (до 4 ос.)</option>
+                     <option value="12"{% if selected_table == "12" %} selected{% endif %}>Стіл №12 — Камінна зона (до 4 ос.)</option>
                   </select>
+                  {% endwith %}
                </div>
             </div>
 
             <div class="contact__field">
-               <textarea class="contact__textarea" id="special_request" name="special_request" placeholder="Special requests, seating preferences, dietary restrictions..." rows="3"></textarea>
+               <textarea class="contact__textarea" id="special_request" name="special_request" placeholder="Special requests, seating preferences, dietary restrictions..." rows="3">{{ form.special_request.value|default_if_none:'' }}</textarea>
                <label class="contact__label" for="special_request">Special Requests</label>
             </div>
 
@@ -164,6 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tableSelect.addEventListener("change", () => {
          highlightTable(tableSelect.value);
       });
+      highlightTable(tableSelect.value);
    }
 });
 </script>
