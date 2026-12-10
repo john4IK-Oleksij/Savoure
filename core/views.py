@@ -74,3 +74,39 @@ def privacy(request: HttpRequest) -> HttpResponse:
 
 def terms(request: HttpRequest) -> HttpResponse:
     return render(request, "core/terms.html", {"active_nav": ""})
+
+
+def csrf_failure_view(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """
+    Friendly Savoure handler for CSRF 403 errors: logs the event for Tech-Admin
+    and redirects the guest back with a popup toast instead of Django's raw yellow 403 page.
+    """
+    from django.contrib import messages
+    from django.shortcuts import redirect
+
+    from core.models import SystemErrorLog
+
+    try:
+        user = getattr(request, "user", None)
+        is_auth = bool(user and getattr(user, "is_authenticated", False))
+        profile = getattr(user, "profile", None) if is_auth else None
+        SystemErrorLog.objects.create(
+            error_code="403_CSRF",
+            triggered_by=user if is_auth else None,
+            triggered_by_role=profile.role if profile else "guest",
+            ip_address=request.META.get("REMOTE_ADDR"),
+            method=request.method or "",
+            path=request.path[:500],
+            summary=f"CSRF verification failed: {reason}"[:255],
+        )
+    except Exception:
+        pass
+
+    messages.warning(
+        request,
+        "Сесія сторінки застаріла (оновлення безпеки). Будь ласка, надішліть форму ще раз.",
+    )
+    referer = request.META.get("HTTP_REFERER")
+    if referer and referer.startswith(request.build_absolute_uri("/")):
+        return redirect(referer)
+    return redirect("core:home")

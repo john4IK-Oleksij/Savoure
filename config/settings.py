@@ -38,6 +38,7 @@ _csrf_trusted: str = os.getenv("CSRF_TRUSTED_ORIGINS", "")
 CSRF_TRUSTED_ORIGINS: list[str] = [
     origin.strip() for origin in _csrf_trusted.split(",") if origin.strip()
 ]
+CSRF_FAILURE_VIEW: str = "core.views.csrf_failure_view"
 
 
 # Application definition
