@@ -4,6 +4,7 @@ import base64
 import json
 import logging
 import os
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -28,14 +29,15 @@ def send_via_brevo_api(
     html_content: str,
     text_content: str,
     attachments: list[tuple[str, bytes, str]] | None = None,
-) -> bool:
+) -> tuple[bool, str]:
     """
     Send email via Brevo HTTPS API (port 443, not blocked by Railway).
-    Returns True if successful, False otherwise.
+    Returns (True, "") if successful, or (False, error_message) otherwise.
     """
     if not api_key or not sender_email or not recipient_list:
-        logger.error("Missing required Brevo parameters: api_key, sender_email, or recipient_list")
-        return False
+        msg = "Missing required Brevo parameters: api_key, sender_email, or recipient_list"
+        logger.error(msg)
+        return False, msg
 
     payload: dict[str, Any] = {
         "sender": {"name": "Savoure", "email": sender_email},
@@ -68,47 +70,44 @@ def send_via_brevo_api(
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
             if resp.status >= 400:
-                logger.error(f"Brevo API HTTP {resp.status}: {resp.read().decode()}")
-                return False
-            logger.info(f"Email sent via Brevo API to {recipient_list}")
-            return True
+                body = resp.read().decode("utf-8", errors="replace")
+                err = f"Brevo API HTTP {resp.status}: {body}"
+                logger.error(err)
+                return False, err
+            logger.info("Email sent via Brevo API to %s", recipient_list)
+            return True, ""
     except urllib.error.HTTPError as e:
-        logger.error(f"Brevo HTTP error: {e.code} {e.reason}")
-        return False
+        body = e.read().decode("utf-8", errors="replace")
+        err = f"Brevo HTTP {e.code} {e.reason}: {body}"
+        logger.error(err)
+        return False, err
     except urllib.error.URLError as e:
-        logger.error(f"Brevo connection error: {e.reason}")
-        return False
+        err = f"Brevo connection error: {e.reason}"
+        logger.error(err)
+        return False, err
     except Exception as e:
-        logger.error(f"Brevo error: {e}")
-        return False
+        err = f"Brevo error: {e}"
+        logger.error(err)
+        return False, err
 
 
-def send_email_sync(
+def send_email_with_status(
     subject: str,
     recipient_list: list[str],
     template_name: str,
     context: dict[str, Any],
     attachments: list[tuple[str, bytes, str]] | None = None,
     max_retries: int = 3,
-) -> bool:
+) -> tuple[bool, str]:
     """
     Send email synchronously via Brevo HTTPS API (default) or Django SMTP fallback.
-    
-    Args:
-        subject: Email subject
-        recipient_list: List of recipient emails
-        template_name: Template path (e.g., 'emails/reservation_confirmation.html')
-        context: Template context
-        attachments: Optional list of (filename, content_bytes, mimetype)
-        max_retries: Number of retry attempts
-    
-    Returns:
-        True if sent successfully, False otherwise
+    Returns (success, last_error).
     """
     cleaned_recipients = [r.strip() for r in recipient_list if r and r.strip()]
     if not cleaned_recipients:
-        logger.warning(f"Attempted to send email '{subject}' with no valid recipients")
-        return False
+        err = f"Attempted to send email '{subject}' with no valid recipients"
+        logger.warning(err)
+        return False, err
 
     sanitized_subject = clean_email_subject(subject)
     from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "Savoure <noreply@savoure.example>")
@@ -117,16 +116,21 @@ def send_email_sync(
         html_content = render_to_string(template_name, context)
         text_content = strip_tags(html_content)
     except Exception as e:
-        logger.error(f"Failed to render email template '{template_name}': {e}")
-        return False
+        err = f"Failed to render email template '{template_name}': {e}"
+        logger.error(err)
+        return False, err
 
     brevo_api_key = getattr(settings, "BREVO_API_KEY", "").strip()
-    brevo_sender = getattr(settings, "BREVO_SENDER_EMAIL", "").strip() or os.getenv("EMAIL_HOST_USER", "").strip()
+    brevo_sender = (
+        getattr(settings, "BREVO_SENDER_EMAIL", "").strip()
+        or os.getenv("EMAIL_HOST_USER", "").strip()
+    )
 
     # Try Brevo API first (preferred for Railway)
     if brevo_api_key and brevo_sender:
+        last_error = ""
         for attempt in range(1, max_retries + 1):
-            success = send_via_brevo_api(
+            success, last_error = send_via_brevo_api(
                 api_key=brevo_api_key,
                 sender_email=brevo_sender,
                 recipient_list=cleaned_recipients,
@@ -136,11 +140,11 @@ def send_email_sync(
                 attachments=attachments,
             )
             if success:
-                return True
+                return True, ""
             if attempt < max_retries:
-                logger.warning(f"Brevo API attempt {attempt}/{max_retries} failed, retrying...")
-        logger.error(f"Brevo API failed after {max_retries} attempts")
-        return False
+                logger.warning("Brevo API attempt %s/%s failed, retrying...", attempt, max_retries)
+        logger.error("Brevo API failed after %s attempts: %s", max_retries, last_error)
+        return False, last_error
 
     # Fallback to Django SMTP (for local dev or if Brevo not configured)
     logger.info("BREVO_API_KEY not configured, using Django SMTP backend")
@@ -157,15 +161,43 @@ def send_email_sync(
             for filename, content, mimetype in attachments:
                 msg.attach(filename, content, mimetype)
 
+        last_error = ""
         for attempt in range(1, max_retries + 1):
             try:
                 msg.send(fail_silently=False)
-                logger.info(f"Email sent via SMTP to {cleaned_recipients} (attempt {attempt}/{max_retries})")
-                return True
+                logger.info(
+                    "Email sent via SMTP to %s (attempt %s/%s)",
+                    cleaned_recipients,
+                    attempt,
+                    max_retries,
+                )
+                return True, ""
             except Exception as e:
+                last_error = str(e)
                 if attempt < max_retries:
-                    logger.warning(f"SMTP attempt {attempt}/{max_retries} failed: {e}")
-        return False
+                    logger.warning("SMTP attempt %s/%s failed: %s", attempt, max_retries, e)
+        return False, last_error
     except Exception as e:
-        logger.error(f"SMTP fallback failed: {e}")
-        return False
+        err = f"SMTP fallback failed: {e}"
+        logger.error(err)
+        return False, err
+
+
+def send_email_sync(
+    subject: str,
+    recipient_list: list[str],
+    template_name: str,
+    context: dict[str, Any],
+    attachments: list[tuple[str, bytes, str]] | None = None,
+    max_retries: int = 3,
+) -> bool:
+    """Backward-compatible wrapper returning only bool."""
+    ok, _ = send_email_with_status(
+        subject=subject,
+        recipient_list=recipient_list,
+        template_name=template_name,
+        context=context,
+        attachments=attachments,
+        max_retries=max_retries,
+    )
+    return ok

@@ -1,0 +1,36 @@
+# 📜 SPECS: Savoure — Навігація по специфікації
+
+> **Технічна специфікація — цільовий стан проєкту.**
+> **Призначення:** веб-платформа ресторану вишуканої кухні (*fine dining*) на [savoure.up.railway.app](https://savoure.up.railway.app/) (двомовна вітрина, інтерактивне бронювання столиків, Staff Portal для персоналу та закритий `/backstage/`).
+> **Стек:** Python 3.11+, Django 5.2+, `psycopg[binary]`, `django-modeltranslation`, `dj-database-url`, `whitenoise`, `uv`, `Ruff`, **PostgreSQL** і **Railway Volume** у продакшні; SQLite допускається виключно для локальної розробки. Точні залежності — у `pyproject.toml` та `uv.lock`.
+> **Мови інтерфейсу:** двомовний сайт — **англійська (`en`)** за замовчуванням + перемикач (toggle) на **українську (`uk`)** у шапці сайту.
+
+---
+
+## 🗂️ Карта специфікацій (`spec/`)
+
+Перед роботою над задачею AI-агент читає **тільки релевантні файли** з цієї папки:
+
+| Файл | Коли читати |
+| :--- | :--- |
+| [spec-frontend.md](spec-frontend.md) | Робота з шаблонами, CSS, JS, модалками (`notifications.js`), медіа, двомовністю (`EN/UK`) |
+| [spec-roles-rbac.md](spec-roles-rbac.md) | Ролі, права доступу, `/backstage/`, `/staff/`, чат персоналу (`🔔`), аудит |
+| [spec-models.md](spec-models.md) | Зміни в моделях БД (`core`, `menu`, `reservations`, `blog`), міграції, констрейнти |
+| [spec-reservations.md](spec-reservations.md) | Логіка бронювання, 5 хв `hold`, 12 год `awaiting_confirmation`, `expire_reservations` |
+| [spec-mail.md](spec-mail.md) | Відправка листів, `EmailOutbox`, SMTP/API провайдер, шаблони листів, `process_emails`, розсилка |
+| [spec-security-infra.md](spec-security-infra.md) | `settings.py`, PostgreSQL, Railway Volume `/media/`, Cron, 10 вимог безпеки |
+| [spec-roadmap.md](spec-roadmap.md) | Поетапний план ітерацій та статус виконання |
+
+---
+
+## ⚙️ Правила робочого процесу (Workflow)
+
+1. **Робота в існуючому репозиторії без зайвих гілок:** розробка ведеться послідовно на поточній гілці проєкту `Savoure` (`savoure.up.railway.app`).
+2. **Збереження наявного `Superadmin` та контенту:** наявний акаунт `Superadmin` не видаляється і не втрачається; інші користувачі коректно переводяться з `/backstage/` у кабінети на сайті (`/staff/`). Перед переходом на PostgreSQL робиться резервний дамп усіх наявних даних (`Category`, `Tag`, `Dish`, `BlogPost`, медіа).
+3. **Суворий цикл ітерацій (STOP-gate):** кожна ітерація завершується станом **STOP** і перевіркою в терміналі:
+   ```bash
+   uv run python manage.py test
+   uv run ruff check .
+   ```
+   Коміт і перехід до наступної ітерації — **лише після підтвердження користувача**.
+4. **Дані та секрети:** нуль секретів, паролів і персональних даних у Git. Новий `Superadmin` (за потреби) створюється виключно через `python manage.py createsuperuser`.

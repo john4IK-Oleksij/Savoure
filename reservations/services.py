@@ -7,12 +7,13 @@ from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.mail import EmailMultiAlternatives
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
-from config.emails import send_email_sync
+from config.emails import send_email_with_status
 from reservations.models import EmailOutbox, Reservation
 
 logger = logging.getLogger("savoure.security")
@@ -171,7 +172,7 @@ def create_guest_reservation(
 
     # Send email SYNCHRONOUSLY via Brevo API (non-blocking per request)
     # Each concurrent user request → separate email send, no waiting for each other
-    send_email_sync(
+    sent, last_error = send_email_with_status(
         subject=outbox.subject,
         recipient_list=[outbox.recipient_email],
         template_name="emails/reservation_confirmation.html",
@@ -185,10 +186,17 @@ def create_guest_reservation(
         },
     )
 
-    # Update email status after send attempt
-    outbox.refresh_from_db()
-    # Note: send_email_sync logs success/failure; consider adding status field to EmailOutbox
-    # for now, we rely on application logs for email audit trail
+    # Persist real delivery status and error details in EmailOutbox
+    outbox.attempts += 1
+    if sent:
+        outbox.status = EmailOutbox.Status.ACCEPTED
+        outbox.sent_at = datetime.now(dt_timezone.utc)
+        outbox.last_error = ""
+    else:
+        outbox.status = EmailOutbox.Status.FAILED
+        outbox.last_error = last_error[:1000]
+        error_logger.error("Reservation #%s email failed: %s", reservation.pk, last_error)
+    outbox.save(update_fields=["status", "attempts", "sent_at", "last_error"])
 
     return reservation
 

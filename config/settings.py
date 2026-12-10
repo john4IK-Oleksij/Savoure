@@ -222,6 +222,11 @@ LOGGING: dict[str, Any] = {
             "level": "WARNING",
             "propagate": False,
         },
+        "config.emails": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
         "savoure.security": {
             "handlers": ["console"],
             "level": "INFO",

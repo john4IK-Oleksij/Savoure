@@ -105,14 +105,11 @@ class ReservationServicesTests(TestCase):
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_process_email_outbox_sends_and_marks_accepted(self) -> None:
-        create_guest_reservation(
-            name="Diana",
-            email="diana@example.com",
-            phone="",
-            visit_date=date(2026, 12, 23),
-            visit_time=time(19, 30),
-            guests=2,
-            table_number=4,
+        EmailOutbox.objects.create(
+            recipient_email="diana@example.com",
+            subject="Test Outbox",
+            body_text="Hello Diana",
+            status=EmailOutbox.Status.PENDING,
         )
         stats = process_email_outbox()
         self.assertEqual(stats["accepted"], 1)
@@ -148,11 +145,11 @@ class ReservationViewTests(TestCase):
         self.assertIsNotNone(reservation.expires_at)
         email = EmailOutbox.objects.get()
         self.assertEqual(email.recipient_email, self.data["email"])
-        self.assertEqual(email.status, EmailOutbox.Status.PENDING)
-        self.assertEqual(process_email_outbox()["accepted"], 1)
+        self.assertEqual(email.status, EmailOutbox.Status.ACCEPTED)
+        self.assertEqual(len(mail.outbox), 1)
         confirmation_url = next(
             line.removeprefix("Confirmation link: ")
-            for line in mail.outbox[0].body.splitlines()
+            for line in email.body_text.splitlines()
             if line.startswith("Confirmation link: ")
         )
         self.assertTrue(confirmation_url.startswith("http://testserver/"))
