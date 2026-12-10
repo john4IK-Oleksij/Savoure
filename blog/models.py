@@ -10,6 +10,11 @@ class BlogPost(models.Model):
         NEWS = "news", "Новини"
         DID_YOU_KNOW = "did_you_know", "А ви знали?.."
 
+    class TranslationStatus(models.TextChoices):
+        NOT_TRANSLATED = "not_translated", "Не перекладено"
+        NEEDS_REVIEW = "needs_review", "Очікує перевірки"
+        VERIFIED = "verified", "Перевірено"
+
     title = models.CharField("Заголовок статті", max_length=250)
     slug = models.SlugField("Slug", max_length=250, unique=True)
     category = models.CharField(
@@ -27,6 +32,8 @@ class BlogPost(models.Model):
     )
     description = models.TextField("Короткий анонс / Опис", blank=True)
     content = models.TextField("Повний текст статті", blank=True)
+    seo_title = models.CharField("SEO Title", max_length=160, blank=True)
+    seo_description = models.CharField("SEO Description", max_length=320, blank=True)
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -35,7 +42,15 @@ class BlogPost(models.Model):
         related_name="blog_posts",
         verbose_name="Автор",
     )
-    is_published = models.BooleanField("Опубліковано", default=True)
+    is_published = models.BooleanField("Опубліковано (EN)", default=True)
+    is_published_uk = models.BooleanField("Опубліковано (UK)", default=False)
+    uk_translation_status = models.CharField(
+        "Статус перекладу (UK)",
+        max_length=20,
+        choices=TranslationStatus.choices,
+        default=TranslationStatus.NOT_TRANSLATED,
+        db_index=True,
+    )
     published_at = models.DateField("Дата публікації")
 
     created_at = models.DateTimeField("Створено", auto_now_add=True)

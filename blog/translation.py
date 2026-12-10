@@ -5,7 +5,7 @@ from blog.models import AboutPageContent, BlogPost, BlogSection
 
 @register(BlogPost)
 class BlogPostTranslationOptions(TranslationOptions):
-    fields = ("title", "description", "content")
+    fields = ("title", "description", "content", "seo_title", "seo_description")
 
 
 @register(BlogSection)
