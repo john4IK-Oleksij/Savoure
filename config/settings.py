@@ -177,13 +177,19 @@ WHITENOISE_MANIFEST_STRICT: bool = False
 MEDIA_URL: str = "/media/"
 MEDIA_ROOT: Path = Path(os.getenv("MEDIA_ROOT", str(BASE_DIR / "media")))
 
-# Email configuration (Brevo SMTP in production, console backend locally if EMAIL_HOST unset)
+# Email configuration
+# Primary: Brevo HTTPS API (port 443, Railway-safe)
+# Fallback: Django SMTP (for local dev)
+BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL: str = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+
+# SMTP fallback (for local development or if BREVO_API_KEY not set)
 EMAIL_HOST: str = os.getenv("EMAIL_HOST", "").strip()
 EMAIL_PORT: int = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS: bool = os.getenv("EMAIL_USE_TLS", "True").lower() in ("true", "1", "yes")
 EMAIL_HOST_USER: str = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD: str = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_TIMEOUT: int = int(os.getenv("EMAIL_TIMEOUT", "10"))
+EMAIL_TIMEOUT: int = int(os.getenv("EMAIL_TIMEOUT", "30"))
 DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "Savoure <noreply@savoure.example>")
 
 if EMAIL_HOST:
