@@ -4,144 +4,85 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Confirm Your Reservation — Savoure</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #f9f9f9;
-        }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 40px 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .header {
-            text-align: center;
-            border-bottom: 2px solid #d4a574;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            color: #2c3e50;
-            margin: 0;
-            font-size: 28px;
-        }
-        .content {
-            margin-bottom: 30px;
-        }
-        .greeting {
-            font-size: 16px;
-            margin-bottom: 20px;
-        }
-        .details {
-            background-color: #f5f5f5;
-            padding: 15px;
-            border-left: 4px solid #d4a574;
-            margin: 20px 0;
-        }
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #ddd;
-        }
-        .detail-row:last-child {
-            border-bottom: none;
-        }
-        .detail-label {
-            font-weight: bold;
-            color: #2c3e50;
-            width: 40%;
-        }
-        .detail-value {
-            color: #555;
-            width: 60%;
-            text-align: right;
-        }
-        .cta-button {
-            display: inline-block;
-            background-color: #d4a574;
-            color: #fff;
-            padding: 15px 40px;
-            text-decoration: none;
-            border-radius: 4px;
-            font-weight: bold;
-            margin: 20px 0;
-            text-align: center;
-        }
-        .cta-button:hover {
-            background-color: #b8905e;
-        }
-        .footer {
-            text-align: center;
-            color: #666;
-            font-size: 12px;
-            border-top: 1px solid #ddd;
-            padding-top: 20px;
-            margin-top: 20px;
-        }
-        .warning {
-            color: #e74c3c;
-            font-size: 14px;
-            font-weight: bold;
-            margin: 15px 0;
-        }
-    </style>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🍷 Savoure</h1>
-            <p style="margin: 10px 0 0 0; color: #666;">Confirm Your Reservation</p>
+<body style="margin: 0; padding: 32px 16px; background-color: #06111a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #f3f4f6;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: #0b1c2c; border: 1px solid #243b53; border-radius: 10px; padding: 36px 28px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);">
+        <div style="text-align: center; border-bottom: 1px solid #d4a574; padding-bottom: 22px; margin-bottom: 28px;">
+            <div style="font-size: 32px; line-height: 1; margin-bottom: 8px;">🗼</div>
+            <h1 style="margin: 0; font-size: 30px; letter-spacing: 2px; color: #f2cf5b; font-family: Georgia, 'Times New Roman', serif; font-weight: 600;">
+                Savoure
+            </h1>
+            <p style="margin: 4px 0 0 0; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #d4a574;">
+                ART DE GOÛT
+            </p>
+            <p style="margin: 14px 0 0 0; font-size: 14px; color: #cbd5e1;">
+                Confirm Your Reservation
+            </p>
         </div>
 
-        <div class="content">
-            <p class="greeting">Hello <strong>{{ name }}</strong>,</p>
-            
-            <p>Thank you for your interest in dining at <strong>Savoure</strong>! We're excited to welcome you.</p>
-            
-            <p>To complete your reservation, please confirm within <strong>12 hours</strong> using the button below:</p>
-
-            <div class="details">
-                <div class="detail-row">
-                    <span class="detail-label">Date:</span>
-                    <span class="detail-value">{{ visit_date|date:"d.m.Y" }}</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Time:</span>
-                    <span class="detail-value">{{ visit_time|time:"H:i" }}</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Table Number:</span>
-                    <span class="detail-value">№{{ table_number }}</span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Guests:</span>
-                    <span class="detail-value">{{ guests }}</span>
-                </div>
-            </div>
-
-            <p style="text-align: center;">
-                <a href="{{ confirm_url }}" class="cta-button">✓ Confirm Reservation</a>
+        <div style="margin-bottom: 26px;">
+            <p style="font-size: 16px; margin: 0 0 16px 0; color: #f8fafc;">
+                Hello <strong style="color: #f2cf5b;">{{ name }}</strong>,
             </p>
 
-            <p style="text-align: center; font-size: 12px; color: #999;">
-                Or copy this link: <br>
-                <code style="background-color: #f5f5f5; padding: 5px; display: inline-block;">{{ confirm_url }}</code>
+            <p style="margin: 0 0 14px 0; color: #e2e8f0;">
+                Thank you for choosing <strong style="color: #f8fafc;">Savoure</strong>! We look forward to welcoming you for an unforgettable evening.
             </p>
 
-            <p class="warning">⏰ Important: This link expires in 12 hours. If not confirmed, your reservation will be automatically cancelled.</p>
+            <p style="margin: 0 0 20px 0; color: #e2e8f0;">
+                To complete your reservation, please confirm within <strong style="color: #f2cf5b;">12 hours</strong> using the button below:
+            </p>
 
-            <p>If you have any questions or need to make changes, please don't hesitate to contact us.</p>
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #10263a; border-left: 4px solid #f2cf5b; border-radius: 6px; margin: 20px 0; padding: 14px 18px;">
+                <tr>
+                    <td style="padding: 7px 0; color: #94a3b8; font-size: 14px; border-bottom: 1px solid #1e3a52;">Reservation #:</td>
+                    <td style="padding: 7px 0; color: #f2cf5b; font-size: 14px; font-weight: bold; text-align: right; border-bottom: 1px solid #1e3a52;">#{{ reservation_number }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; color: #94a3b8; font-size: 14px; border-bottom: 1px solid #1e3a52;">Date:</td>
+                    <td style="padding: 7px 0; color: #f8fafc; font-size: 14px; font-weight: 600; text-align: right; border-bottom: 1px solid #1e3a52;">{{ visit_date|date:"d.m.Y" }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; color: #94a3b8; font-size: 14px; border-bottom: 1px solid #1e3a52;">Time:</td>
+                    <td style="padding: 7px 0; color: #f8fafc; font-size: 14px; font-weight: 600; text-align: right; border-bottom: 1px solid #1e3a52;">{{ visit_time|time:"H:i" }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; color: #94a3b8; font-size: 14px; border-bottom: 1px solid #1e3a52;">Table Number:</td>
+                    <td style="padding: 7px 0; color: #f8fafc; font-size: 14px; font-weight: 600; text-align: right; border-bottom: 1px solid #1e3a52;">№{{ table_number }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; color: #94a3b8; font-size: 14px;">Guests:</td>
+                    <td style="padding: 7px 0; color: #f8fafc; font-size: 14px; font-weight: 600; text-align: right;">{{ guests }}</td>
+                </tr>
+            </table>
+
+            <p style="text-align: center; margin: 28px 0 20px 0;">
+                <a href="{{ confirm_url }}" style="display: inline-block; background-color: #f2cf5b; color: #0b1c2c; padding: 14px 36px; text-decoration: none; border-radius: 999px; font-weight: bold; font-size: 15px; letter-spacing: 0.4px;">
+                    ✓ Confirm Reservation
+                </a>
+            </p>
+
+            <p style="text-align: center; font-size: 12px; color: #94a3b8; margin: 0 0 18px 0;">
+                Or copy this link:<br>
+                <a href="{{ confirm_url }}" style="display: inline-block; margin-top: 6px; background-color: #10263a; color: #93c5fd; padding: 8px 12px; border-radius: 6px; word-break: break-all; text-decoration: underline; font-size: 11px;">
+                    {{ confirm_url }}
+                </a>
+            </p>
+
+            <p style="background-color: #2a181c; border: 1px solid #7f1d1d; border-radius: 6px; padding: 12px 14px; color: #fca5a5; font-size: 13px; margin: 18px 0;">
+                <strong>⏰ Important:</strong> This link expires in 12 hours. If not confirmed, your reservation will be automatically cancelled.
+            </p>
+
+            <p style="margin: 18px 0 0 0; color: #cbd5e1; font-size: 14px;">
+                If you have any questions or need to make changes, you can reach out on the
+                <a href="{{ contact_url }}" style="color: #f2cf5b; text-decoration: underline;">Contact</a>
+                page, specifying your reservation number (<strong style="color: #f8fafc;">#{{ reservation_number }}</strong>).
+            </p>
         </div>
 
-        <div class="footer">
-            <p>© 2026 Savoure Restaurant. All rights reserved.</p>
-            <p>This is an automated email. Please do not reply directly to this address.</p>
+        <div style="text-align: center; color: #64748b; font-size: 12px; border-top: 1px solid #1e3a52; padding-top: 18px; margin-top: 24px;">
+            <p style="margin: 0 0 4px 0;">© 2026 Savoure Restaurant. All rights reserved.</p>
+            <p style="margin: 0;">This is an automated email. Please do not reply directly to this address.</p>
         </div>
     </div>
 </body>

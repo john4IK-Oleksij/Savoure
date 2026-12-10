@@ -172,6 +172,8 @@ def create_guest_reservation(
 
     # Send email SYNCHRONOUSLY via Brevo API (non-blocking per request)
     # Each concurrent user request → separate email send, no waiting for each other
+    contact_url = f"{base_url.rstrip('/')}/contact/" if base_url else "/contact/"
+    reservation_number = str(reservation.public_id)[:8].upper()
     sent, last_error = send_email_with_status(
         subject=outbox.subject,
         recipient_list=[outbox.recipient_email],
@@ -183,6 +185,8 @@ def create_guest_reservation(
             "table_number": reservation.table_number,
             "guests": guests,
             "confirm_url": confirm_url,
+            "reservation_number": reservation_number,
+            "contact_url": contact_url,
         },
     )
 
