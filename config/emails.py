@@ -120,8 +120,8 @@ def send_email_sync(
         logger.error(f"Failed to render email template '{template_name}': {e}")
         return False
 
-    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
-    brevo_sender = os.getenv("BREVO_SENDER_EMAIL", "").strip() or os.getenv("EMAIL_HOST_USER", "").strip()
+    brevo_api_key = getattr(settings, "BREVO_API_KEY", "").strip()
+    brevo_sender = getattr(settings, "BREVO_SENDER_EMAIL", "").strip() or os.getenv("EMAIL_HOST_USER", "").strip()
 
     # Try Brevo API first (preferred for Railway)
     if brevo_api_key and brevo_sender:
