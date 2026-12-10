@@ -3,13 +3,21 @@ from typing import Any
 from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import get_language
 
 from blog.models import BlogPost
 
 
+def _published_posts_for_current_lang() -> Any:
+    qs = BlogPost.objects.prefetch_related("sections")
+    if (get_language() or "en").startswith("uk"):
+        return qs.filter(is_published_uk=True)
+    return qs.filter(is_published=True)
+
+
 def blog_list(request: HttpRequest) -> HttpResponse:
     category = request.GET.get("category", "").strip()
-    posts_list = BlogPost.objects.filter(is_published=True).prefetch_related("sections")
+    posts_list = _published_posts_for_current_lang()
     if category == BlogPost.Category.DID_YOU_KNOW:
         posts_list = posts_list.filter(category=BlogPost.Category.DID_YOU_KNOW)
         active_nav = "blog"
@@ -33,12 +41,9 @@ def blog_list(request: HttpRequest) -> HttpResponse:
 
 
 def blog_detail(request: HttpRequest, slug: str) -> HttpResponse:
-    post = get_object_or_404(
-        BlogPost.objects.prefetch_related("sections"),
-        slug=slug,
-        is_published=True,
-    )
-    recent_posts = BlogPost.objects.filter(is_published=True).exclude(id=post.id)[:3]
+    published_qs = _published_posts_for_current_lang()
+    post = get_object_or_404(published_qs, slug=slug)
+    recent_posts = published_qs.exclude(id=post.id)[:3]
 
     context: dict[str, Any] = {
         "active_nav": "blog" if post.category == BlogPost.Category.DID_YOU_KNOW else "news",
