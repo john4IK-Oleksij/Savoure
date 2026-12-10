@@ -8,9 +8,9 @@ from django.db.models import Q
 
 class Reservation(models.Model):
     class Status(models.TextChoices):
-        HOLD = "hold", "Утримання (5 хв)"
-        AWAITING_CONFIRMATION = "awaiting_confirmation", "Очікує email-підтвердження (12 год)"
-        PENDING = "pending", "Очікує підтвердження"
+        HOLD = "hold", "Утримання"
+        AWAITING_CONFIRMATION = "awaiting_confirmation", "Очікує (email)"
+        PENDING = "pending", "Очікує"
         CONFIRMED = "confirmed", "Підтверджено"
         CANCELLED = "cancelled", "Скасовано"
         EXPIRED = "expired", "Прострочено"
@@ -35,20 +35,7 @@ class Reservation(models.Model):
         Status.CONFIRMED,
     )
 
-    TABLE_CHOICES = (
-        (1, "№1 (Вікно)"),
-        (2, "№2 (Вікно)"),
-        (3, "№3 (Панорама)"),
-        (4, "№4 (Панорама)"),
-        (5, "№5 (Вікно)"),
-        (6, "№6 (Вікно)"),
-        (7, "№7 (Схід)"),
-        (8, "№8 (Сцена)"),
-        (9, "№9 (Центр)"),
-        (10, "№10 (Центр)"),
-        (11, "№11 (Камін)"),
-        (12, "№12 (Камін)"),
-    )
+    TABLE_CHOICES = tuple((i, str(i)) for i in range(1, 13))
 
     public_id = models.UUIDField(
         "Публічний ID",
@@ -83,12 +70,12 @@ class Reservation(models.Model):
     date = models.DateField("Дата візиту", db_index=True)
     time = models.TimeField("Час візиту")
     guests = models.PositiveSmallIntegerField(
-        "Кількість гостей",
+        "Кількість",
         default=2,
         validators=[MinValueValidator(1), MaxValueValidator(8)],
     )
     table_number = models.PositiveSmallIntegerField(
-        "Номер столика",
+        "Стіл",
         choices=TABLE_CHOICES,
         null=True,
         blank=True,
@@ -103,7 +90,7 @@ class Reservation(models.Model):
     )
     special_request = models.TextField("Особливі побажання", blank=True)
     status = models.CharField(
-        "Статус бронювання",
+        "Статус",
         max_length=30,
         choices=Status.choices,
         default=Status.PENDING,

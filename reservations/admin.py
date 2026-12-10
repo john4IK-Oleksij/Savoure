@@ -72,7 +72,7 @@ _EIFFEL_ICON_SVG = mark_safe(
 class ReservationAdmin(admin.ModelAdmin[Reservation]):
     list_display = (
         "name",
-        "phone",
+        "email",
         "display_date",
         "display_time",
         "guests",
