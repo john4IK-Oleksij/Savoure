@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n editorial_tags %}
 {% get_current_language as CURRENT_LANG %}
 
 {% block title %}Our Story — SAVOURE{% endblock %}
@@ -32,9 +32,9 @@
          <div class="about__descr">
             {% if about_content %}
                {% if CURRENT_LANG == 'uk' %}
-                  {{ about_content.body_uk|default:about_content.body_en|linebreaks }}
+                  {{ about_content.body_uk|default:about_content.body_en|format_editorial }}
                {% else %}
-                  {{ about_content.body_en|linebreaks }}
+                  {{ about_content.body_en|format_editorial }}
                {% endif %}
             {% endif %}
          </div>
