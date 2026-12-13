@@ -1,53 +1,62 @@
-# 👥 Модель акторів та ієрархія ролей (RBAC)
+# Roles and RBAC Specification — Savoure
 
-**«Savoure»** поділено на три зони доступу:
-- **Публічна вітрина для гостей** (`EN` + toggle `UK`): головна, меню зі стоп-листом і «Стравою дня», інтерактивне бронювання столиків (12 столиків), блог *«Did you know?.. / А ви знали?..»*, сторінка «Про нас», контакти, підписка (`Subscribe`) та опціональний кабінет гостя.
-- **Staff Portal (`/staff/`) на сайті** (без доступу до Django Admin, `is_staff=False`): кабінети для `Manager-Admin`, `Chef`, `Sous-Chef`, `Content Manager` + внутрішній чат персоналу з дзвіночком сповіщень (`🔔`).
-- **Закритий Django Admin (`/backstage/`)**: виключно для **`Superadmin`** та **`Tech-Admin`**.
+Savoure has three access areas:
 
----
+- **Public guest site** (`EN` with `UK` toggle): home, menu with availability and Dish of the Day, interactive reservations for 12 tables, blog, About page, contact form, newsletter subscription, and an optional guest account.
+- **Staff workspace** (`/staff/`): staff dashboards and internal chat/notification bell. Staff users do not receive Django Admin access through `is_staff`.
+- **Restricted Django Admin** (`/backstage/`): accessible only to `Superadmin` and `Tech-Admin`.
 
-## Ієрархія ролей
+## Role hierarchy
 
 ```mermaid
 flowchart TD
-    subgraph Backstage["🔒 Django Admin (/backstage/) — Тільки 2 ролі"]
-        Superadmin["1. Superadmin (Власник — вже існує, зберегти!)\n- Повний доступ до всього, крім самовидалення\n- Призначає Tech-Admin та Manager-Admin"]
-        TechAdmin["2. Tech-Admin (Техадмін)\n- Повний доступ до /backstage/\n- Журнал системних помилок та Security Audit Log\n- Захист від самовидалення"]
+    subgraph Backstage["Restricted Django Admin (/backstage/) — two roles only"]
+        Superadmin["1. Superadmin (Owner; existing account must be preserved)\nFull access except self-deletion\nAppoints Tech-Admin and Manager-Admin"]
+        TechAdmin["2. Tech-Admin\nDjango Admin access except changes to Superadmin\nViews system-error and security-audit logs\nCannot delete self"]
     end
 
-    subgraph StaffPortal["🍽️ Staff Portal (/staff/) — Вхід на сайті + Чат персоналу (🔔)"]
-        Manager["3. Manager-Admin (Менеджер-адміністратор)\n- Персонал: реєструє/призначає/блокує підлеглих\n  (Chef, Sous-Chef, Content Manager), навіть якщо призначив не він\n- Бронювання: схема зали, ручне бронювання (без обов'язк. email/тел),\n  підтвердження/скасування, ПОШУК (ім'я, email, тел, дата)\n- Комунікація з гостями (контакти, пошта)"]
-        Chef["4. Chef (Шеф-кухар)\n- Меню: додає/редагує страви, фото, 'Страва дня'\n- Стоп-лист (немає в наявності) + Архів ('Знято з продажу')\n- Призначає/знімає Sous-Chef\n- Бачить бронювання (Read-Only): кількість гостей та\n  приводи ('Весілля', 'Урочистість' тощо)"]
-        SousChef["5. Sous-Chef (Су-шеф)\n- Меню: додає/редагує страви, фото, 'Страва дня'\n- Бачить бронювання (Read-Only): кількість гостей і приводи\n- НЕ може нічого блокувати (ні стоп-лист, ні архів, ні персонал)"]
-        ContentMgr["6. Content Manager (Контент-менеджер)\n- Новини та Блог ('А ви знали?..')\n- Сторінка 'Про нас' (EN/UK + фото)\n- Підписники та розсилки (Subscribe)"]
+    subgraph StaffWorkspace["Staff workspace (/staff/) — staff sign-in and chat"]
+        Manager["3. Manager-Admin\nCreates, appoints, and blocks subordinate staff (Chef, Sous-Chef, Content Manager), including staff appointed by another manager\nManages reservations, table map, phone bookings, confirmations/cancellations, search, guest contacts"]
+        Chef["4. Chef\nCreates/edits dishes and photos, sets Dish of the Day, manages stop-list/archive, appoints or removes Sous-Chef\nReads reservation guest counts and occasions"]
+        SousChef["5. Sous-Chef\nCreates/edits dishes and photos, sets Dish of the Day\nReads reservation guest counts and occasions\nCannot change stop-list/archive or manage staff"]
+        ContentManager["6. Content Manager\nCreates, edits, publishes, and deletes news/blog posts in EN/UK; can translate in either direction when creating or editing\nManages About page EN/UK and photos, subscribers, and newsletters\nDeletes require a consequence-warning confirmation"]
     end
 
-    subgraph PublicSite["🌐 Публічний сайт"]
-        Guest["7. Guest (Гість)\n- Перегляд меню (EN/UK), блогу, 'Про нас'\n- Бронювання (5 хв hold + 12 год email-підтвердження)\n- Контакти, підписка Subscribe\n- Опціональна реєстрація (за бажанням: історія власних бронювань)"]
+    subgraph PublicSite["Public site"]
+        Guest["7. Guest\nBrowses menu/blog/About, may make a reservation without an account, contacts restaurant, subscribes\nOptional account provides access to own reservation history"]
     end
 
     Superadmin --> TechAdmin
     Superadmin --> Manager
     Manager --> Chef
-    Manager --> ContentMgr
+    Manager --> ContentManager
     Chef --> SousChef
 ```
 
----
+### Authorization rules
 
-## Журнали для `Tech-Admin` у `/backstage/`
+- Enforce every permission server-side on every request and object. Hiding a link or button is not authorization.
+- `Superadmin` and `Tech-Admin` are the only roles admitted to `/backstage/`; protect them from self-deletion and privilege downgrades that would strand the owner account.
+- Staff roles remain `is_staff=False` unless the Django Admin policy explicitly requires otherwise; ordinary staff permissions are provided by the role-protected Staff workspace.
+- `Manager-Admin` may create/appoint/block only subordinate roles (`Chef`, `Sous-Chef`, `Content Manager`), including staff originally appointed by another manager. A manager cannot promote an account to Superadmin, Tech-Admin, or Manager-Admin.
+- `Chef` and `Sous-Chef` have read-only access to the limited reservation information required for kitchen planning. Do not expose guest email, phone, or special requests unless specifically required and authorized.
+- A guest may access only reservations linked to that authenticated guest account. Filter at the server (`user=request.user`) and test direct-object access attempts.
+- Anonymous guests may manage a reservation only with its secure reservation-specific capability; `public_id` alone is not authorization.
+- Account creation, activation, blocking, role changes, and recovery follow `spec-authentication.md`.
 
-У `/backstage/` для `Tech-Admin` (і `Superadmin`) доступні два структуровані журнали (Read-Only з можливістю змінити статус інциденту):
+## Logs available to `Tech-Admin` in `/backstage/`
 
-1. **`SystemErrorLog` (Технічні помилки):**
-   - `timestamp` (дата й точний час), `error_code` (HTTP `500`, `404`, `403`, `SMTP_ERROR`, `DB_ERROR`), `triggered_by` (користувач + роль або `Anonymous` + IP), `path` (URL і HTTP-метод), `summary` (короткий опис помилки), `traceback` (технічний стек без паролів/секретів), `status` (`new` / `investigating` / `resolved`).
-2. **`SecurityAuditLog` (Події безпеки та бізнес-аудит):**
-   - `timestamp`, `actor`, `action` (невдалий вхід, блокування працівника, зміна ролі, спроба несанкціонованого доступу, зміна статусу бронювання), `target`, `ip_address`, `details` (JSON без секретів).
+`Tech-Admin` and `Superadmin` may review two structured logs. Log records are read-only except for changing the incident status where permitted.
 
----
+1. **`SystemErrorLog` (technical incidents):**
+   - `timestamp`, `error_code` (for example HTTP `500`, `404`, `403`, `EMAIL_DELIVERY_ERROR`, `DB_ERROR`), `triggered_by` (user and role, or anonymous), IP address, `path` (URL and HTTP method), `summary`, sanitized technical `traceback`, and `status` (`new`, `investigating`, `resolved`).
+   - Never store passwords, session IDs, reset/verification links, MFA secrets/recovery codes, API keys, or other credentials.
+2. **`SecurityAuditLog` (security and business audit events):**
+   - `timestamp`, `actor`, `action` (failed login, account block, role change, unauthorized-access attempt, reservation-state change, MFA enrollment/recovery), `target`, `ip_address`, and secret-free JSON `details`.
 
-## Внутрішній чат персоналу (`🔔`)
-* Доступний усім активним працівникам у Staff Portal (`/staff/`).
-* Підтримує особисті повідомлення (`recipient`), повідомлення групі ролей (`target_role`) та загальні оголошення (`recipient=NULL`).
-* Лічильник непрочитаних на дзвіночку `🔔` формується через `StaffMessageRead` (`UniqueConstraint(message, user)`).
+## Internal staff chat (`🔔`)
+
+- Available only to active staff with an authorized Staff workspace role.
+- Supports direct messages (`recipient`), messages to a role (`target_role`), and broadcasts (`recipient=NULL`).
+- Calculate unread count using `StaffMessageRead` with `UniqueConstraint(message, user)`.
+- Guests cannot view, send, or infer the existence/content of staff messages.

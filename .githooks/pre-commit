@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+script=$(mktemp)
+trap 'rm -f "$script"' EXIT HUP INT TERM
+git show :tools/check_staged.py > "$script"
+uv run --offline --no-sync python -B "$script"
