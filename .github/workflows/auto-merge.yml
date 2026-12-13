@@ -1,0 +1,25 @@
+name: Auto-merge eligible pull requests
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_run:
+    workflows: ["CI", "Running Copilot Code Review"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Merge eligible pull requests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/auto_merge.py

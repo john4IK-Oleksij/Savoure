@@ -1,6 +1,6 @@
 """
 Django settings for Savoure Restaurant project.
-Hardened configuration aligned with SPECS.md (Zero Hardcoded Credentials,
+Hardened configuration aligned with spec/spec-security-infra.md (Zero Hardcoded Credentials,
 PostgreSQL in production, Railway Volume media, Brevo SMTP, Audit Logging).
 """
 
@@ -193,10 +193,11 @@ EMAIL_HOST_PASSWORD: str = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT: int = int(os.getenv("EMAIL_TIMEOUT", "30"))
 DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "Savoure <noreply@savoure.example>")
 
-if EMAIL_HOST:
-    EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND: str = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
+)
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD: str = "django.db.models.BigAutoField"

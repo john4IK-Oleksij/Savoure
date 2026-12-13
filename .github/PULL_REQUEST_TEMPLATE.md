@@ -14,4 +14,4 @@
 
 - [ ] I reviewed the changes against the request and its non-goals.
 - [ ] I verified or noted unavailable checks and unresolved criteria.
-- [ ] A reviewer other than the pull request author must approve before merge.
+- [ ] The owner reviewed Copilot feedback and resolved the applicable conversations.

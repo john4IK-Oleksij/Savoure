@@ -32,6 +32,23 @@ This document covers environment configuration, hosting, storage, network-facing
 9. **Audit trail:** record privileged account changes, authentication and MFA events, denied access attempts, reservation state changes, and security-sensitive configuration changes in the designated append-only audit log. Never store secrets or raw credentials. Logging failure must not silently grant access or bypass authorization.
 10. **Dependency and configuration review:** keep dependencies locked and review security-relevant updates. Run Django's deployment checks and configuration review before production release; capture findings and their resolution as verification evidence.
 
+### Automatic pull request merging
+
+The proposed auto-merge workflow has a write-capable GitHub token. A malicious
+PR must not supply code for this workflow to execute: it checks out `main` and
+only considers non-draft PRs authored by the owner from this repository. It
+requires Copilot approval of the current head and submits that exact SHA to
+GitHub; branch protection must independently require checks, approval, and
+resolved conversations. Test these decisions with mocked GitHub responses and
+verify the deployed rules and workflow separately before relying on them.
+
+The owner's agent shares the owner's identity and may modify CI or resolve
+comments; neither the workflow nor Copilot guarantees task compliance or human
+review. Changes to branch protection can weaken these controls. Merge events
+created with `GITHUB_TOKEN` do not start ordinary `push` workflows, and external
+deployment effects remain unverified. Scheduled runs can be delayed or disabled
+after repository inactivity.
+
 ## 4. Verification and status vocabulary
 
 Writing a requirement in a specification does not mean the control exists in the code. A control may be called:

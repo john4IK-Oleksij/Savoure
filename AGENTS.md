@@ -82,17 +82,29 @@ client. Never test against real user data.
 
 Use a task branch and a pull request for changes destined for the protected
 main branch. Before creating or switching branches, inspect the worktree and
-preserve uncommitted changes; ask if they would conflict. A separate account
-with appropriate access must review the pull request; its author cannot approve
-it. Do not claim that protection or review is enforced until verified on GitHub.
+preserve uncommitted changes; ask if they would conflict. The author cannot
+approve their own pull request. The owner has authorized the proposed
+automatic merge workflow for their own eligible pull requests, subject to
+GitHub's required checks, approval, and resolved review conversations. Copilot
+approval is not human approval; the owner reviews and resolves comments.
+Do not claim that protection, automatic merging, or review is enforced until
+verified on GitHub.
 
 The local pre-commit hook checks staged content, not whether the task was
 understood correctly. Do not bypass, disable, or weaken hooks, tests, CI, branch
 protection, or review requirements without explicit user authorization. If a
 check is missing or fails, stop and report it rather than silently proceeding.
-Do not configure branch protection, commit, push, merge, or deploy without
-the user's authorization for that action. Report unavailable checks and
-repository settings rather than presenting them as enabled.
+Do not configure branch protection, commit, push, manually merge, or deploy
+without the user's authorization for that action. The automatic merge workflow
+is authorized only within the scope described above, once separately approved
+for publication. Report unavailable checks and repository settings rather than
+presenting them as enabled.
+
+Agents must not resolve, dismiss, hide, or delete pull request review
+comments, conversations, or reviews through the UI, API, CLI, or automation.
+Only the repository owner decides whether to resolve review conversations.
+Agents may address feedback and report evidence, but must leave conversations
+open for the owner.
 
 ## 5. Security requirements
 
