@@ -1,84 +1,70 @@
-# ✉️ Специфікація поштової підсистеми (`spec-mail.md`)
+# Email Subsystem Specification — Savoure
 
-> **Принцип:** реальна відправка листів через налаштованого провайдера (SMTP або HTTP Email API) через патерн **Transactional Outbox (`EmailOutbox`)** із відстеженням статусу (`pending / sending / accepted / failed`). Прийняття листа провайдером (`accepted`) підтверджує передачу на сервер провайдера, але не гарантує доставку у вхідні.
+> **Principle:** deliver real email through a configured provider (SMTP or HTTP Email API) using a **Transactional Outbox (`EmailOutbox`)** and track `pending / sending / accepted / failed`. `accepted` means the provider accepted the message; it does not guarantee delivery to the recipient's inbox.
 
----
+## 1. Architecture and transactional outbox
 
-## 1. Архітектура та Transactional Outbox
+1. **Queue the email in the same transaction as the business action.** When creating a reservation that awaits confirmation, confirming a reservation, changing/cancelling a reservation, sending a newsletter, verifying an account, resetting a password, or inviting staff, create the corresponding `EmailOutbox` record in the same `transaction.atomic()` as the business change. If the business transaction rolls back, the email must not be sent.
+2. **Perform network delivery outside the database transaction.** Never make SMTP/API calls inside `transaction.atomic()`; network delays must not hold database locks. Use `transaction.on_commit(...)` for a fast initial attempt and the `process_emails` scheduled worker for retries.
+3. **Outbox statuses:**
+   - `pending`: queued and waiting to send.
+   - `sending`: claimed by a worker; protect against duplicate handling by parallel workers.
+   - `accepted`: the provider accepted the email without an error; populate `sent_at`.
+   - `failed`: the maximum attempts have been exhausted (`attempts >= 3`); retain a sanitized final error in `last_error`.
 
-1. **Запис у чергу в одній транзакції з бізнес-дією:**
-   * При створенні бронювання (`awaiting_confirmation`), підтвердженні або розсилці запис створюється в моделі **`EmailOutbox`** всередині того самого `transaction.atomic()`.
-   * Якщо бізнес-транзакція відкотилася — лист не потрапляє в чергу і не відправляється.
-2. **Відправка строго поза транзакцією БД:**
-   * Мережевий запит до SMTP/API ніколи не виконується всередині `transaction.atomic()` (щоб не тримати блокування БД при затримках мережі).
-   * Використовується `transaction.on_commit(...)` для швидкої спроби відправки + фонове досилання через Cron (`process_emails`).
-3. **Статуси `EmailOutbox`:**
-   * `pending` — створено, очікує відправки.
-   * `sending` — взято воркером у роботу (захист від дублювання при паралельному запуску).
-   * `accepted` — провайдер прийняв лист без помилки (`sent_at` заповнено).
-   * `failed` — вичерпано ліміт спроб (`attempts >= 3`), остання помилка збережена в `last_error`.
+## 2. Provider configuration
 
----
+Configure all provider credentials exclusively through environment variables; never commit secrets to Git.
 
-## 2. Налаштування провайдера (Env-конфігурація)
+- `EMAIL_BACKEND`: for example Django's SMTP backend in production, or an API backend such as Resend, SendGrid, or Brevo through a maintained integration or a project-owned client.
+- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` / `EMAIL_USE_SSL`.
+- `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, or `EMAIL_API_KEY`.
+- `DEFAULT_FROM_EMAIL`, for example `Savoure <no-reply@savoure.up.railway.app>`.
+- `EMAIL_TIMEOUT = 10`: a hard connection timeout of ten seconds.
 
-Усі параметри підключення задаються виключно через змінні середовища (нуль секретів у Git):
+Use the provider and delivery method configured for the current deployment; do not silently fall back to a real provider when local settings are absent.
 
-* `EMAIL_BACKEND` — наприклад, `django.core.mail.backends.smtp.EmailBackend` (у продакшні) або API-бекенд (Resend / SendGrid / Brevo через `anymail` або власний клієнт).
-* `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` / `EMAIL_USE_SSL`.
-* `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (або `EMAIL_API_KEY`).
-* `DEFAULT_FROM_EMAIL` — наприклад, `Savoure <no-reply@savoure.up.railway.app>`.
-* `EMAIL_TIMEOUT = 10` — жорсткий тайм-аут з'єднання (**10 секунд**).
+## 3. Retries and scheduled processing (`process_emails`)
 
----
+- Management command: `python manage.py process_emails`.
+- Railway Cron schedule: every one to five minutes.
+- Processing requirements:
+  1. Select `pending` rows and eligible retries, including stale `sending` or `failed` records only when `attempts < 3`.
+  2. Atomically claim each row as `sending` and increment `attempts` so parallel workers do not send the same message concurrently.
+  3. Send with a ten-second timeout.
+  4. On success, set `status = "accepted"`, `sent_at = timezone.now()`, and clear `last_error`.
+  5. On failure, save a sanitized error in `last_error`. At three failed attempts, set `status = "failed"` and add a `SystemErrorLog` entry with `error_code = "EMAIL_DELIVERY_ERROR"` (retain `SMTP_ERROR` only for SMTP-specific failures).
+- Do not claim that `accepted` means delivered or read.
 
-## 3. Механізм повторних спроб та Cron (`process_emails`)
+## 4. Message types and templates (`en` / `uk`)
 
-* **Management-команда:** `python manage.py process_emails`
-* **Розклад (Railway Cron):** кожні **1–5 хвилин**.
-* **Логіка роботи:**
-  1. Вибирає листи зі статусом `pending` (або `failed` / завислі `sending`, якщо `attempts < 3`).
-  2. Позначає запис як `sending`, інкрементує `attempts`.
-  3. Відправляє лист із тайм-аутом **10 секунд**.
-  4. Успіх → `status = "accepted"`, `sent_at = timezone.now()`, `last_error = ""`.
-  5. Помилка → зберігає текст помилки в `last_error` (без паролів/токенів); якщо `attempts >= 3` → `status = "failed"` + запис у **`SystemErrorLog`** із `error_code = "SMTP_ERROR"`.
+All transactional emails must include plain-text (`body_text`) and branded HTML (`body_html`) alternatives and use the guest's selected language (`en` by default, or `uk`).
 
----
+1. **Reservation awaiting confirmation:** include date, time, party size, table number, and a single-purpose signed confirmation link valid for 12 hours. Use Django `TimestampSigner` or an equivalently secure signer with `max_age = 43200`. The URL must use the reservation's public identifier and must not expose internal sequential database IDs.
+2. **Confirmed reservation:** send after the reservation enters `confirmed`, if an email address is available. Include the confirmed details and a secure, reservation-specific management link for an anonymous guest, as specified in `spec-reservations.md`.
+3. **Reservation changes and cancellation:** send a notice with the new/cancelled details after the business transaction succeeds. Do not send a change notice before the database commit.
+4. **Account email verification:** send a one-use, purpose-bound verification link. Account verification is required once at signup and again after an email address changes; it is not repeated on every login. See `spec-authentication.md`.
+5. **Password recovery and staff invitation:** send individual, expiring, single-use links. Never email a password or reusable credential.
+6. **Newsletter (`Subscribe` / `NewsletterSubscriber`):** managed by `Content Manager` in the protected staff workspace. Every campaign email must include a unique unsubscribe link/token that sets `is_active = False` in one action.
 
-## 4. Типи листів та шаблони (`EN` / `UK`)
+## 5. Email security
 
-Усі листи мають **обидві версії** (`body_text` — plain text fallback + `body_html` — у фірмовому стилі Savoure) та формуються мовою гостя (`en` за замовчуванням або `uk`):
+1. **Header injection:** reject carriage return and newline characters (`\r`, `\n`) in subjects and headers before writing to `EmailOutbox`. Validate addresses with `django.core.validators.validate_email()`.
+2. **Abuse prevention:** rate-limit reservation requests, contact submissions, subscriptions, resend requests, verification, invitation, and password-reset flows as specified by the authentication and security documents.
+3. **Safe logging:** never write `EMAIL_HOST_PASSWORD`, API keys, raw verification/reset/management tokens, or full secret-bearing URLs into `last_error`, `SystemErrorLog`, application logs, or analytics.
+4. **Privacy:** send only the information needed for the message purpose. Avoid exposing another guest's data in email previews or URLs.
+5. **Token lifecycle:** invalidate confirmation tokens when reservation details or destination email change; invalidate verification/reset/invitation tokens after use, expiry, or the relevant account change.
 
-1. **Підтвердження бронювання (`awaiting_confirmation`):**
-   * Містить дату, час, кількість гостей, номер столика та **одноразове підписане посилання підтвердження**.
-   * Токен генерується через Django `TimestampSigner` із терміном дії **12 годин** (`max_age = 43200`).
-   * Посилання веде на публічну сторінку підтвердження за `public_id` (без розкриття внутрішніх числових ID).
-2. **Підтверджене бронювання (`confirmed`):**
-   * Надсилається після переходу в `confirmed` (якщо вказано `email`).
-3. **Розсилка (`Subscribe` / `NewsletterSubscriber`):**
-   * Керується `Content Manager` зі Staff Portal.
-   * Кожен лист розсилки **обов'язково** містить посилання для відписки з унікальним `unsubscribe_token` (переводить `is_active = False` в один клік).
+## 6. Isolated verification
 
----
-
-## 5. Безпека поштової підсистеми
-
-1. **Захист від Email Header Injection:**
-   * Суворе очищення `\r` та `\n` у темі листа (`subject`) та заголовках перед записом у `EmailOutbox`.
-   * Обов'язкова валідація адреси через `django.core.validators.validate_email()`.
-2. **Захист від спаму (Rate Limiting):**
-   * Обмеження частоти запитів на створення бронювання, контактну форму та підписку `Subscribe`.
-3. **Безпечне логування:**
-   * У `last_error` та `SystemErrorLog` заборонено записувати `EMAIL_HOST_PASSWORD`, API-ключі або повний вміст токенів підтвердження.
-
----
-
-## 6. Тестування (ізоляція)
-
-* Локальні та CI-тести використовують ізольований бекенд (`django.core.mail.backends.locmem.EmailBackend`) і **ніколи не надсилають реальних листів**.
-* Обов'язкові тест-кейси:
-  * створення запису `EmailOutbox` при бронюванні;
-  * коректне підтвердження броні за `TimestampSigner` токеном і відхилення простроченого (> 12 год) або підробленого токена;
-  * перехід у `failed` після 3 невдалих спроб і запис `SMTP_ERROR` у `SystemErrorLog`;
-  * відхилення спроб Email Header Injection (`\r\n` у темі);
-  * відписка від розсилки за `unsubscribe_token`.
+- Local and CI tests use `django.core.mail.backends.locmem.EmailBackend` or another isolated test backend. Tests must never send real email.
+- Required later test cases include:
+  - an `EmailOutbox` row is created atomically with the reservation/account action;
+  - valid reservation tokens confirm only the matching reservation; expired, altered, or wrong-purpose tokens are rejected;
+  - changing a reservation email invalidates the previous link and queues a message for the new address;
+  - change/cancellation notices are queued only after a successful committed change;
+  - an item reaches `failed` after three failed attempts and records a sanitized error;
+  - parallel workers do not send a claimed message twice;
+  - header-injection attempts containing `\r\n` are rejected;
+  - account verification, password reset, and invitations are single-use, expire, and do not disclose whether an account exists;
+  - newsletter unsubscribe works with the correct token and rejects invalid tokens.

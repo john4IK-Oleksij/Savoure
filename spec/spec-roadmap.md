@@ -1,40 +1,43 @@
-# 🗺️ Поетапний план переробки та дороблення (11 ітерацій)
+# Savoure Project Roadmap — 11 Iterations
 
-> Кожна ітерація завершується станом **STOP** (`uv run python manage.py test` + `uv run ruff check .`). Коміт і перехід далі — **лише після підтвердження користувача**.
+> The checkboxes below are historical progress notes from earlier work. They do **not** prove that the current code fully satisfies the requirements. After all module specifications are finalized, reassess/remove these marks and perform a fresh code-and-test audit. Each future implementation iteration ends at a **STOP** gate: run `uv run python manage.py test` and `uv run ruff check .`, report the results, and wait for the user's approval before committing, pushing, or continuing.
 
----
+## Block 1: Foundation, PostgreSQL, and Data Preservation
 
-## Блок 1: Фундамент, PostgreSQL та Збереження Даних
-- [x] **Ітерація 1. Харденінг `settings.py`, PostgreSQL та Резервний дамп**
-  * Прибрати fallback `SECRET_KEY`, встановити `DEBUG=False`, заборонити тихий fallback на SQLite при `DEBUG=False`, додати `psycopg[binary]`, `MEDIA_ROOT` через env, налаштувати `LOGGING`.
-  * Зробити резервний дамп наявного контенту (`Category`, `Tag`, `Dish`, `BlogPost`, медіа) і перевірити збереження наявного `Superadmin`.
-- [x] **Ітерація 2. Нова модель ролей (RBAC), `SystemErrorLog`, `SecurityAuditLog` та Очищення `/backstage/`**
-  * Винести `Chef` та інші операційні ролі з `/backstage/`. Залишити в адмінці **лише `Superadmin` і `Tech-Admin`** (із захистом від самовидалення та журналами помилок/аудиту).
-  * Додати модель профілю/ролей (`manager`, `chef`, `sous_chef`, `content_manager`, `guest`) із Soft Lock.
+- [x] **Iteration 1. Harden `settings.py`, PostgreSQL, and create a backup**
+  - Remove the `SECRET_KEY` fallback, set `DEBUG=False` by default, prohibit silent SQLite fallback when `DEBUG=False`, add `psycopg[binary]`, configure `MEDIA_ROOT` through the environment, and configure logging.
+  - Back up existing content (`Category`, `Tag`, `Dish`, `BlogPost`, and media) and verify preservation of the existing Superadmin.
+- [x] **Iteration 2. Add role model (RBAC), `SystemErrorLog`, `SecurityAuditLog`, and restrict `/backstage/`**
+  - Remove Chef and other operational roles from `/backstage/`; leave only `Superadmin` and `Tech-Admin` in Django Admin, with protection from self-deletion and with error/audit logs.
+  - Add role profiles (`manager`, `chef`, `sous_chef`, `content_manager`, `guest`) with soft lock.
 
-## Блок 2: Моделі, Двомовність та Надійне Бронювання
-- [x] **Ітерація 3. Посилення моделей (`CheckConstraint`, `public_id`, `occasion`, `is_archived`, `EmailOutbox`, валідатори фото)**
-  * Оновити `Dish`, `Reservation` (стани `hold`/`awaiting_confirmation`/`confirmed`/`expired`, `expires_at`, `idempotency_key`, `occasion`, необов'язкові `email`/`phone` для менеджера), `BlogPost`, `AboutPageContent`.
-- [x] **Ітерація 4. Двомовність (`EN` + toggle `UK`) та Popup-сповіщення**
-  * Підключити `LocaleMiddleware`, `i18n_patterns`, `django-modeltranslation`, toggle `EN / UK` у хедері, `gettext` у `Dockerfile`.
-  * Перевірити, що всі помилки/попередження виводяться через кастомні popup/toast без жодних браузерних `alert()`.
-- [x] **Ітерація 5. Атомарне бронювання (5 хв hold + 12 год email-підтвердження) та `EmailOutbox`**
-  * Реалізувати `select_for_update()`, 5-хвилинне утримання столика з таймером, реальну відправку листа підтвердження через `EmailOutbox` (`process_emails`), сторінку підтвердження за `public_id` і команду `expire_reservations`.
+## Block 2: Data Models, Localization, and Reliable Reservations
 
-## Блок 3: Staff Portal (`/staff/`), Чат персоналу та Кабінет Гостя
-- [x] **Ітерація 6. Вхід у Staff Portal, Кабінет `Manager-Admin` та Пошук бронювань**
-  * Безпечний вхід `/staff/login/`, інтерактивна схема зали (ручне бронювання по телефону), **пошук і фільтрація бронювань** (за ім'ям, email, телефоном, датою, статусом), обробка контактів, реєстрація/призначення/блокування підлеглого персоналу.
-- [x] **Ітерація 7. Кабінет кухні (`Chef` та `Sous-Chef`)**
-  * Керування меню та фото (EN/UK), «Страва дня»; для `Chef` — стоп-лист, архів «Знято з продажу», призначення `Sous-Chef`.
-  * **Read-Only вкладка бронювань для кухні:** кількість гостей на дату/час та мітки приводів (*Весілля*, *Урочистість* тощо).
-- [x] **Ітерація 8. Кабінет `Content Manager`, сторінка `blog.html` («А чи ви знали?..») та Опціональний кабінет Гостя**
-  * Керування новинами, блогом (*«Did you know?.. / А чи ви знали?..»*) зі структурованими секціями (`BlogSection`: заголовок + повторювані блоки `<h3>` підзаголовок + `<p>` текст), новий пункт меню **Blog** у хедері, сторінка «Про нас» (EN/UK + фото), підписники (`Subscribe`).
-  * Опціональна реєстрація/вхід для гостя (перегляд власних бронювань).
-- [x] **Ітерація 9. Внутрішній чат персоналу + Дзвіночок сповіщень (`🔔`)**
-  * Моделі `StaffMessage` та `StaffMessageRead`, особисті повідомлення та загальні оголошення для персоналу, іконка дзвіночка `🔔` з лічильником непрочитаних у шапці Staff Portal.
+- [x] **Iteration 3. Strengthen models** (`CheckConstraint`, `public_id`, `occasion`, `is_archived`, `EmailOutbox`, image validators)
+  - Update `Dish`, `Reservation` (states `hold`, `awaiting_confirmation`, `confirmed`, `expired`; `expires_at`; `idempotency_key`; `occasion`; optional email/phone for manager bookings), `BlogPost`, and `AboutPageContent`.
+- [x] **Iteration 4. Add bilingual interface (`EN` + `UK`) and popup notifications**
+  - Configure `LocaleMiddleware`, `i18n_patterns`, `django-modeltranslation`, an `EN / UK` header toggle, and `gettext` in the Docker build.
+  - Verify errors and warnings use custom popups/toasts without browser `alert()`.
+- [x] **Iteration 5. Implement atomic reservations (five-minute hold + 12-hour email confirmation) and `EmailOutbox`**
+  - Implement `select_for_update()`, the five-minute table hold/countdown, real confirmation email through `EmailOutbox` (`process_emails`), confirmation page by `public_id`, and `expire_reservations` command.
 
-## Блок 4: Тестування, Аудит та Деплой на Railway
-- [x] **Ітерація 10. Комплексні автотести безпеки та бізнес-логіки**
-  * Тести на RBAC, ізоляцію `/backstage/`, обмеження `Sous-Chef`, Read-Only кухні, Race Condition, 5 хв `hold` / 12 год `expired`, `EmailOutbox`, пошук менеджера, чат персоналу, двомовність, валідацію фото.
-- [x] **Ітерація 11. Фінальний аудит та деплой (Railway + PostgreSQL + Volume + Cron)**
-  * `uv run ruff check .`, `uv run python manage.py check --deploy`, перенесення збереженого контенту в PostgreSQL на Railway, налаштування роздачі `/media/` з Volume, Railway Cron (`expire_reservations`, `process_emails`) та smoke-test на `savoure.up.railway.app`.
+## Block 3: Staff Workspace, Staff Chat, and Guest Account
+
+- [x] **Iteration 6. Staff sign-in, Manager-Admin workspace, and reservation search**
+  - Secure `/staff/login/`, interactive room map and phone reservations, search/filter by name/email/phone/date/status, contact handling, and subordinate staff creation/appointment/blocking.
+- [x] **Iteration 7. Kitchen workspace (`Chef` and `Sous-Chef`)**
+  - Manage menu and images (EN/UK), Dish of the Day, and Chef-only stop-list/archive controls and Sous-Chef appointments.
+  - Add a read-only kitchen view of reservation guest counts by date/time and occasion labels.
+- [x] **Iteration 8. Content Manager workspace, blog, About page, and optional Guest account**
+  - Manage news/blog posts with structured sections, add the Blog header item, manage the bilingual About page/photos and subscribers, and provide optional guest registration/sign-in for viewing one's own reservations.
+- [x] **Iteration 9. Internal staff chat and notification bell (`🔔`)**
+  - Add `StaffMessage` and `StaffMessageRead`, direct messages and staff-wide announcements, and an unread counter in the Staff workspace header.
+
+## Block 4: Tests, Audit, and Railway Deployment
+
+- [x] **Iteration 10. Automated security and business-logic tests**
+  - Cover RBAC, `/backstage/` isolation, Sous-Chef restrictions, read-only kitchen view, race conditions, five-minute holds/12-hour expiry, `EmailOutbox`, manager search, staff chat, localization, and image validation.
+- [x] **Iteration 11. Final audit and deployment** (Railway + PostgreSQL + Volume + Cron)
+  - Run Ruff, `uv run python manage.py check --deploy`, migrate preserved content to Railway PostgreSQL, configure `/media/` from Volume and Cron jobs (`expire_reservations`, `process_emails`), and perform a smoke test on `savoure.up.railway.app`.
+
+> Do not treat the `[x]` entries as a current implementation report. Revisit them only after the modular specifications are complete, then verify the actual application and update the roadmap based on evidence.

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DEBUG: "True"
+  SECRET_KEY: "ci-only-nonproduction-key"
+  ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+  PYTHON_DOTENV_DISABLED: "1"
+  BREVO_API_KEY: ""
+  BREVO_SENDER_EMAIL: ""
+  EMAIL_HOST: ""
+  EMAIL_HOST_USER: ""
+  EMAIL_HOST_PASSWORD: ""
+
+jobs:
+  sqlite:
+    name: SQLite tests and checks
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.10"
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked python manage.py makemigrations --check --dry-run
+      - run: uv run --locked python manage.py test
+
+  postgres:
+    name: PostgreSQL tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_DB: savoure_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d savoure_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: "postgresql://ci@127.0.0.1:5432/savoure_ci"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.10"
+      - run: uv sync --locked
+      - run: uv run --locked python manage.py test
