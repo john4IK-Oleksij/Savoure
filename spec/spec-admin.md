@@ -16,7 +16,7 @@ The current code already:
 
 - limits `/backstage/` access through Django staff/superuser flags synchronized from `UserProfile.role`;
 - gives `Superadmin` superuser access and currently grants `Tech-Admin` all Django permissions;
-- prevents an administrator from deleting or deactivating their own account;
+- prevents an administrator from deleting their own account; self-deactivation protection is incomplete because restoring `is_active` is not persisted when the role-derived access flags remain unchanged;
 - makes `SecurityAuditLog` read-only and disallows adding records manually;
 - disallows manually adding `SystemErrorLog` records, while allowing its status to be edited;
 - provides reservation list actions for confirm, cancel, and complete, plus inline editing of status and table number.
