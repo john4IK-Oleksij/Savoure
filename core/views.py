@@ -1,28 +1,117 @@
+import os
+import stat
 from pathlib import Path
+from typing import BinaryIO
 
 from django.conf import settings
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.views.static import serve
 
 from blog.models import BlogPost
 from menu.models import Dish
 from reservations.forms import ContactForm
 
+_APPROVED_MEDIA_DIRS: frozenset[str] = frozenset({"dishes", "blog", "site"})
+_ALLOWED_MEDIA_CONTENT_TYPES: dict[str, str] = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+
+def _open_no_follow_posix(root: Path, rel_parts: tuple[str, ...]) -> BinaryIO:
+    """Open each path component relative to a no-follow directory descriptor."""
+    root = Path(os.path.abspath(root))
+    o_cloexec = getattr(os, "O_CLOEXEC", 0)
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | o_cloexec
+
+    dir_fd: int | None = None
+    try:
+        dir_fd = os.open(root.anchor, dir_flags)
+        for segment in (*root.parts[1:], *rel_parts[:-1]):
+            next_fd = os.open(segment, dir_flags, dir_fd=dir_fd)
+            os.close(dir_fd)
+            dir_fd = next_fd
+
+        file_fd = os.open(
+            rel_parts[-1],
+            os.O_RDONLY | os.O_NOFOLLOW | o_cloexec | getattr(os, "O_NONBLOCK", 0),
+            dir_fd=dir_fd,
+        )
+        try:
+            st = os.fstat(file_fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise OSError("Not a regular file")
+            return os.fdopen(file_fd, "rb")
+        except BaseException:
+            os.close(file_fd)
+            raise
+    finally:
+        if dir_fd is not None:
+            try:
+                os.close(dir_fd)
+            except OSError:
+                pass
+
+
+def _safe_image_response(rel: Path, root: Path) -> HttpResponse | None:
+    """Return None only for missing files; reject unsafe paths with Http404."""
+    content_type = _ALLOWED_MEDIA_CONTENT_TYPES.get(rel.suffix.lower())
+    if not content_type:
+        raise Http404("Media file not found")
+
+    if not (
+        hasattr(os, "O_NOFOLLOW")
+        and hasattr(os, "O_DIRECTORY")
+        and os.open in os.supports_dir_fd
+    ):
+        raise Http404("Media file not found")
+
+    try:
+        file_handle = _open_no_follow_posix(root, rel.parts)
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise Http404("Media file not found") from exc
+
+    response = FileResponse(file_handle, content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
 
 def serve_media_with_fallback(request: HttpRequest, path: str) -> HttpResponse:
     """
-    Serves media files with fallback to built-in static dish assets.
-    Guarantees that uploaded dish images never 404 even across ephemeral container redeploys.
+    Hardened public media endpoint (spec-security-infra.md §2.5):
+    - Allows only approved directories (dishes/, blog/, site/)
+    - Allows only JPG, JPEG, PNG, WEBP
+    - Rejects path traversal, symlinks, and directory listing
+    - Falls back to built-in static dish-list assets only for missing dishes/
     """
-    media_file: Path = settings.MEDIA_ROOT / path
-    if media_file.exists():
-        return serve(request, path, document_root=settings.MEDIA_ROOT)
+    if not path or "\x00" in path or "\\" in path or path.startswith("/"):
+        raise Http404("Media file not found")
 
-    filename: str = Path(path).name
-    static_dish_dir: Path = settings.BASE_DIR / "static" / "dish-list"
-    if (static_dish_dir / filename).exists():
-        return serve(request, filename, document_root=static_dish_dir)
+    rel = Path(path)
+    if rel.is_absolute() or ".." in rel.parts or len(rel.parts) < 2:
+        raise Http404("Media file not found")
+
+    top_dir = rel.parts[0]
+    if top_dir not in _APPROVED_MEDIA_DIRS:
+        raise Http404("Media file not found")
+
+    if rel.suffix.lower() not in _ALLOWED_MEDIA_CONTENT_TYPES:
+        raise Http404("Media file not found")
+
+    media_root = Path(settings.MEDIA_ROOT)
+    response = _safe_image_response(rel, media_root)
+    if response is not None:
+        return response
+
+    if top_dir == "dishes":
+        static_dish_dir: Path = settings.BASE_DIR / "static" / "dish-list"
+        fallback_resp = _safe_image_response(Path(rel.name), static_dish_dir)
+        if fallback_resp is not None:
+            return fallback_resp
 
     raise Http404("Media file not found")
 
