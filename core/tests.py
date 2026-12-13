@@ -180,6 +180,37 @@ class Iteration1SecurityInfraTests(TestCase):
                     404,
                 )
 
+    def test_media_blocks_symlinked_file_and_parent_directory(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            media_root = base / "media"
+            outside_dir = base / "outside"
+            (media_root / "dishes").mkdir(parents=True)
+            outside_dir.mkdir()
+            outside_img = outside_dir / "secret.jpg"
+            outside_img.write_bytes(b"\xff\xd8\xff\xe0secret")
+
+            file_link = media_root / "dishes" / "link.jpg"
+            dir_link = media_root / "dishes" / "linked_dir"
+            try:
+                os.symlink(outside_img, file_link)
+                os.symlink(outside_dir, dir_link, target_is_directory=True)
+            except OSError:
+                self.skipTest("Symlink creation requires elevated privileges on this OS.")
+
+            with override_settings(MEDIA_ROOT=media_root):
+                self.assertEqual(self.client.get("/media/dishes/link.jpg").status_code, 404)
+                self.assertEqual(
+                    self.client.get("/media/dishes/linked_dir/secret.jpg").status_code,
+                    404,
+                )
+
     def test_production_settings_fail_closed_without_postgres_or_secret(self) -> None:
         import os
         import subprocess
@@ -188,14 +219,29 @@ class Iteration1SecurityInfraTests(TestCase):
         base_env = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "DATABASE_URL")}
         base_env["DEBUG"] = "False"
 
-        # Missing PostgreSQL DATABASE_URL when DEBUG=False must fail closed
+        # 1. Missing PostgreSQL DATABASE_URL when DEBUG=False must fail closed
         env_no_db = {**base_env, "SECRET_KEY": "a-real-random-production-secret-key-value"}
-        proc = subprocess.run(
+        proc_no_db = subprocess.run(
             [sys.executable, "-c", "import config.settings"],
             env=env_no_db,
             capture_output=True,
             text=True,
             check=False,
         )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("ImproperlyConfigured", proc.stderr)
+        self.assertNotEqual(proc_no_db.returncode, 0)
+        self.assertIn("ImproperlyConfigured", proc_no_db.stderr)
+
+        # 2. Missing SECRET_KEY (with PostgreSQL URL present) must also fail closed
+        env_no_secret = {
+            **base_env,
+            "DATABASE_URL": "postgresql://user:pass@localhost:5432/savoure",
+        }
+        proc_no_secret = subprocess.run(
+            [sys.executable, "-c", "import config.settings"],
+            env=env_no_secret,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc_no_secret.returncode, 0)
+        self.assertIn("ImproperlyConfigured", proc_no_secret.stderr)
