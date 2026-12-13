@@ -80,8 +80,16 @@ send real email. Disable provider-specific API delivery as well as SMTP in
 tests, since replacing Django's email backend alone may not disable an API
 client. Never test against real user data.
 
-Continue working in the current branch unless the user approves a different
-workflow. A task template or GitHub Actions does not enforce human approval.
+Use a task branch and a pull request for changes destined for the protected
+main branch. Before creating or switching branches, inspect the worktree and
+preserve uncommitted changes; ask if they would conflict. A separate account
+with appropriate access must review the pull request; its author cannot approve
+it. Do not claim that protection or review is enforced until verified on GitHub.
+
+The local pre-commit hook checks staged content, not whether the task was
+understood correctly. Do not bypass, disable, or weaken hooks, tests, CI, branch
+protection, or review requirements without explicit user authorization. If a
+check is missing or fails, stop and report it rather than silently proceeding.
 Do not configure branch protection, commit, push, merge, or deploy without
 the user's authorization for that action. Report unavailable checks and
 repository settings rather than presenting them as enabled.
