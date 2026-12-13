@@ -3,26 +3,87 @@ from pathlib import Path
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.views.static import serve
 
 from blog.models import BlogPost
 from menu.models import Dish
 from reservations.forms import ContactForm
 
+_APPROVED_MEDIA_DIRS: frozenset[str] = frozenset({"dishes", "blog", "site"})
+_ALLOWED_MEDIA_CONTENT_TYPES: dict[str, str] = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+
+def _safe_image_response(candidate: Path, root: Path) -> HttpResponse | None:
+    """Return a hardened FileResponse if candidate is a regular non-symlink image inside root."""
+    try:
+        root_resolved = root.resolve(strict=True)
+    except OSError:
+        return None
+
+    # Reject symlinks anywhere along the relative path
+    if candidate.is_symlink():
+        return None
+    for parent in candidate.parents:
+        if parent == root:
+            break
+        if parent.is_symlink():
+            return None
+
+    try:
+        resolved = candidate.resolve(strict=True)
+    except OSError:
+        return None
+
+    if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
+        return None
+
+    content_type = _ALLOWED_MEDIA_CONTENT_TYPES.get(resolved.suffix.lower())
+    if not content_type:
+        return None
+
+    from django.http import FileResponse
+
+    response = FileResponse(resolved.open("rb"), content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
 
 def serve_media_with_fallback(request: HttpRequest, path: str) -> HttpResponse:
     """
-    Serves media files with fallback to built-in static dish assets.
-    Guarantees that uploaded dish images never 404 even across ephemeral container redeploys.
+    Hardened public media endpoint (spec-security-infra.md §2.5):
+    - Allows only approved directories (dishes/, blog/, site/)
+    - Allows only JPG, JPEG, PNG, WEBP
+    - Rejects path traversal, symlinks, and directory listing
+    - Falls back to built-in static dish-list assets only for dishes/
     """
-    media_file: Path = settings.MEDIA_ROOT / path
-    if media_file.exists():
-        return serve(request, path, document_root=settings.MEDIA_ROOT)
+    if not path or "\x00" in path or "\\" in path or path.startswith("/"):
+        raise Http404("Media file not found")
 
-    filename: str = Path(path).name
-    static_dish_dir: Path = settings.BASE_DIR / "static" / "dish-list"
-    if (static_dish_dir / filename).exists():
-        return serve(request, filename, document_root=static_dish_dir)
+    rel = Path(path)
+    if rel.is_absolute() or ".." in rel.parts or len(rel.parts) < 2:
+        raise Http404("Media file not found")
+
+    top_dir = rel.parts[0]
+    if top_dir not in _APPROVED_MEDIA_DIRS:
+        raise Http404("Media file not found")
+
+    if rel.suffix.lower() not in _ALLOWED_MEDIA_CONTENT_TYPES:
+        raise Http404("Media file not found")
+
+    media_root = Path(settings.MEDIA_ROOT)
+    response = _safe_image_response(media_root / rel, media_root)
+    if response is not None:
+        return response
+
+    if top_dir == "dishes":
+        static_dish_dir: Path = settings.BASE_DIR / "static" / "dish-list"
+        fallback_resp = _safe_image_response(static_dish_dir / rel.name, static_dish_dir)
+        if fallback_resp is not None:
+            return fallback_resp
 
     raise Http404("Media file not found")
 

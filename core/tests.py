@@ -141,3 +141,61 @@ class StaffChatTests(TestCase):
         self.client.force_login(self.guest)
         guest_resp = self.client.get("/staff/chat/")
         self.assertEqual(guest_resp.status_code, 302)
+
+
+class Iteration1SecurityInfraTests(TestCase):
+    def test_media_blocks_path_traversal_disallowed_dirs_and_extensions(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            media_root = Path(tmpdir)
+            (media_root / "dishes").mkdir()
+            (media_root / "private").mkdir()
+            (media_root / "dishes" / "ok.jpg").write_bytes(b"\xff\xd8\xff\xe0test")
+            (media_root / "dishes" / "evil.html").write_text("<script>alert(1)</script>")
+            (media_root / "dishes" / "evil.svg").write_text("<svg></svg>")
+            (media_root / "private" / "secret.jpg").write_bytes(b"\xff\xd8\xff\xe0secret")
+
+            with override_settings(MEDIA_ROOT=media_root):
+                # Valid public image in approved directory succeeds with nosniff
+                ok_resp = self.client.get("/media/dishes/ok.jpg")
+                self.assertEqual(ok_resp.status_code, 200)
+                self.assertEqual(ok_resp["X-Content-Type-Options"], "nosniff")
+                ok_resp.close()
+
+                # Disallowed extensions blocked
+                self.assertEqual(self.client.get("/media/dishes/evil.html").status_code, 404)
+                self.assertEqual(self.client.get("/media/dishes/evil.svg").status_code, 404)
+
+                # Disallowed directory blocked
+                self.assertEqual(self.client.get("/media/private/secret.jpg").status_code, 404)
+
+                # Path traversal blocked
+                self.assertEqual(self.client.get("/media/dishes/../../.env").status_code, 404)
+                self.assertEqual(
+                    self.client.get("/media/dishes/../private/secret.jpg").status_code,
+                    404,
+                )
+
+    def test_production_settings_fail_closed_without_postgres_or_secret(self) -> None:
+        import os
+        import subprocess
+        import sys
+
+        base_env = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "DATABASE_URL")}
+        base_env["DEBUG"] = "False"
+
+        # Missing PostgreSQL DATABASE_URL when DEBUG=False must fail closed
+        env_no_db = {**base_env, "SECRET_KEY": "a-real-random-production-secret-key-value"}
+        proc = subprocess.run(
+            [sys.executable, "-c", "import config.settings"],
+            env=env_no_db,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("ImproperlyConfigured", proc.stderr)
