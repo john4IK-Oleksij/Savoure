@@ -145,6 +145,7 @@ class StaffChatTests(TestCase):
 
 class Iteration1SecurityInfraTests(TestCase):
     def test_media_blocks_path_traversal_disallowed_dirs_and_extensions(self) -> None:
+        import os
         import tempfile
         from pathlib import Path
 
@@ -162,8 +163,15 @@ class Iteration1SecurityInfraTests(TestCase):
             with override_settings(MEDIA_ROOT=media_root):
                 # Valid public image in approved directory succeeds with nosniff
                 ok_resp = self.client.get("/media/dishes/ok.jpg")
-                self.assertEqual(ok_resp.status_code, 200)
-                self.assertEqual(ok_resp["X-Content-Type-Options"], "nosniff")
+                if (
+                    hasattr(os, "O_NOFOLLOW")
+                    and hasattr(os, "O_DIRECTORY")
+                    and os.open in os.supports_dir_fd
+                ):
+                    self.assertEqual(ok_resp.status_code, 200)
+                    self.assertEqual(ok_resp["X-Content-Type-Options"], "nosniff")
+                else:
+                    self.assertEqual(ok_resp.status_code, 404)
                 ok_resp.close()
 
                 # Disallowed extensions blocked
@@ -211,24 +219,175 @@ class Iteration1SecurityInfraTests(TestCase):
                     404,
                 )
 
+    def test_media_fallback_only_for_missing_files(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from django.test import override_settings
+
+        if not (hasattr(os, "O_NOFOLLOW") and os.open in os.supports_dir_fd):
+            self.skipTest("Race-resistant media opening is unavailable.")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            media = base / "media"
+            dishes = media / "dishes"
+            fallback = base / "static" / "dish-list"
+            dishes.mkdir(parents=True)
+            fallback.mkdir(parents=True)
+            (fallback / "image.jpg").write_bytes(b"fallback")
+            (dishes / "directory.jpg").mkdir()
+            (fallback / "directory.jpg").write_bytes(b"fallback")
+
+            with override_settings(MEDIA_ROOT=media, BASE_DIR=base):
+                response = self.client.get("/media/dishes/image.jpg")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(b"".join(response.streaming_content), b"fallback")
+                response.close()
+                self.assertEqual(self.client.get("/media/dishes/directory.jpg").status_code, 404)
+                with patch("core.views._open_no_follow_posix", side_effect=PermissionError):
+                    self.assertEqual(self.client.get("/media/dishes/image.jpg").status_code, 404)
+
+                try:
+                    (dishes / "link.jpg").symlink_to(base / "missing.jpg")
+                    (dishes / "linked_dir").symlink_to(base, target_is_directory=True)
+                except OSError:
+                    self.skipTest("Symlink creation requires elevated privileges on this OS.")
+                (fallback / "link.jpg").write_bytes(b"fallback")
+                self.assertEqual(self.client.get("/media/dishes/link.jpg").status_code, 404)
+                self.assertEqual(
+                    self.client.get("/media/dishes/linked_dir/image.jpg").status_code, 404
+                )
+
+    def test_media_fails_closed_without_safe_open_support(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            media = base / "media"
+            fallback = base / "static" / "dish-list"
+            (media / "dishes").mkdir(parents=True)
+            fallback.mkdir(parents=True)
+            (media / "dishes" / "image.jpg").write_bytes(b"media")
+            (fallback / "missing.jpg").write_bytes(b"fallback")
+            with override_settings(MEDIA_ROOT=media, BASE_DIR=base):
+                with patch("core.views.os.supports_dir_fd", set()):
+                    self.assertEqual(self.client.get("/media/dishes/image.jpg").status_code, 404)
+                    self.assertEqual(self.client.get("/media/dishes/missing.jpg").status_code, 404)
+
+    def test_media_rejects_root_symlink_swap(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from django.test import override_settings
+
+        if not (hasattr(os, "O_NOFOLLOW") and os.open in os.supports_dir_fd):
+            self.skipTest("Race-resistant media opening is unavailable.")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            media = base / "media"
+            outside = base / "outside"
+            (media / "dishes").mkdir(parents=True)
+            (outside / "dishes").mkdir(parents=True)
+            (outside / "dishes" / "image.jpg").write_bytes(b"private")
+            real_open = os.open
+
+            def swap_root(path, flags, *args, **kwargs):
+                if path == "media":
+                    media.rename(base / "original")
+                    media.symlink_to(outside, target_is_directory=True)
+                return real_open(path, flags, *args, **kwargs)
+
+            with override_settings(MEDIA_ROOT=media):
+                with patch("core.views.os.open", side_effect=swap_root), patch(
+                    "core.views.os.supports_dir_fd", {os.open}
+                ):
+                    self.assertEqual(self.client.get("/media/dishes/image.jpg").status_code, 404)
+
+    def test_media_rejects_file_and_directory_symlink_swaps(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from django.test import override_settings
+
+        if not (hasattr(os, "O_NOFOLLOW") and os.open in os.supports_dir_fd):
+            self.skipTest("Race-resistant media opening is unavailable.")
+
+        for swap_directory in (False, True):
+            with (
+                self.subTest(swap_directory=swap_directory),
+                tempfile.TemporaryDirectory() as tmpdir,
+            ):
+                base = Path(tmpdir)
+                media = base / "media"
+                requested_dir = media / "dishes" / "nested"
+                outside = base / "outside"
+                requested_dir.mkdir(parents=True)
+                outside.mkdir()
+                (requested_dir / "image.jpg").write_bytes(b"public")
+                (outside / "image.jpg").write_bytes(b"private")
+                fallback = base / "static" / "dish-list"
+                fallback.mkdir(parents=True)
+                (fallback / "image.jpg").write_bytes(b"fallback")
+                real_open = os.open
+                segment = "nested" if swap_directory else "image.jpg"
+                target = requested_dir if swap_directory else requested_dir / "image.jpg"
+                replacement = outside if swap_directory else outside / "image.jpg"
+
+                def swap_path(
+                    path, flags, *args, segment=segment, target=target, replacement=replacement,
+                    swap_directory=swap_directory, real_open=real_open, **kwargs
+                ):
+                    if path == segment:
+                        target.rename(target.with_name(target.name + ".original"))
+                        target.symlink_to(replacement, target_is_directory=swap_directory)
+                    return real_open(path, flags, *args, **kwargs)
+
+                with override_settings(MEDIA_ROOT=media, BASE_DIR=base):
+                    with patch("core.views.os.open", side_effect=swap_path), patch(
+                        "core.views.os.supports_dir_fd", {os.open}
+                    ):
+                        response = self.client.get("/media/dishes/nested/image.jpg")
+                        self.assertEqual(response.status_code, 404)
+
     def test_production_settings_fail_closed_without_postgres_or_secret(self) -> None:
         import os
         import subprocess
         import sys
 
-        base_env = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "DATABASE_URL")}
+        base_env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ}
         base_env["DEBUG"] = "False"
+        import_settings = (
+            "from unittest.mock import patch\n"
+            "with patch('dotenv.load_dotenv', return_value=False) as load:\n"
+            "    try:\n"
+            "        import config.settings\n"
+            "    finally:\n"
+            "        load.assert_called_once()\n"
+        )
 
         # 1. Missing PostgreSQL DATABASE_URL when DEBUG=False must fail closed
         env_no_db = {**base_env, "SECRET_KEY": "a-real-random-production-secret-key-value"}
         proc_no_db = subprocess.run(
-            [sys.executable, "-c", "import config.settings"],
+            [sys.executable, "-c", import_settings],
             env=env_no_db,
             capture_output=True,
             text=True,
             check=False,
         )
         self.assertNotEqual(proc_no_db.returncode, 0)
+        self.assertIn("DATABASE_URL must be set", proc_no_db.stderr)
         self.assertIn("ImproperlyConfigured", proc_no_db.stderr)
 
         # 2. Missing SECRET_KEY (with PostgreSQL URL present) must also fail closed
@@ -237,11 +396,12 @@ class Iteration1SecurityInfraTests(TestCase):
             "DATABASE_URL": "postgresql://user:pass@localhost:5432/savoure",
         }
         proc_no_secret = subprocess.run(
-            [sys.executable, "-c", "import config.settings"],
+            [sys.executable, "-c", import_settings],
             env=env_no_secret,
             capture_output=True,
             text=True,
             check=False,
         )
         self.assertNotEqual(proc_no_secret.returncode, 0)
+        self.assertIn("SECRET_KEY environment variable is required", proc_no_secret.stderr)
         self.assertIn("ImproperlyConfigured", proc_no_secret.stderr)

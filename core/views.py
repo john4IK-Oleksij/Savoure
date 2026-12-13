@@ -20,43 +20,33 @@ _ALLOWED_MEDIA_CONTENT_TYPES: dict[str, str] = {
 }
 
 
-def _open_no_follow_posix(root_resolved: Path, rel_parts: tuple[str, ...]) -> BinaryIO | None:
-    """
-    Walk directory descriptors with O_NOFOLLOW so symlinks cannot be swapped in between
-    validation and open() (TOCTOU protection on Linux/POSIX production hosts).
-    """
-    o_nofollow = getattr(os, "O_NOFOLLOW", 0)
-    o_directory = getattr(os, "O_DIRECTORY", 0)
+def _open_no_follow_posix(root: Path, rel_parts: tuple[str, ...]) -> BinaryIO:
+    """Open each path component relative to a no-follow directory descriptor."""
+    root = Path(os.path.abspath(root))
     o_cloexec = getattr(os, "O_CLOEXEC", 0)
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | o_cloexec
 
     dir_fd: int | None = None
     try:
-        dir_fd = os.open(root_resolved, os.O_RDONLY | o_directory | o_cloexec)
-        for segment in rel_parts[:-1]:
-            next_fd = os.open(
-                segment,
-                os.O_RDONLY | o_directory | o_nofollow | o_cloexec,
-                dir_fd=dir_fd,
-            )
+        dir_fd = os.open(root.anchor, dir_flags)
+        for segment in (*root.parts[1:], *rel_parts[:-1]):
+            next_fd = os.open(segment, dir_flags, dir_fd=dir_fd)
             os.close(dir_fd)
             dir_fd = next_fd
 
         file_fd = os.open(
             rel_parts[-1],
-            os.O_RDONLY | o_nofollow | o_cloexec,
+            os.O_RDONLY | os.O_NOFOLLOW | o_cloexec | getattr(os, "O_NONBLOCK", 0),
             dir_fd=dir_fd,
         )
         try:
             st = os.fstat(file_fd)
             if not stat.S_ISREG(st.st_mode):
-                os.close(file_fd)
-                return None
+                raise OSError("Not a regular file")
             return os.fdopen(file_fd, "rb")
-        except OSError:
+        except BaseException:
             os.close(file_fd)
-            return None
-    except OSError:
-        return None
+            raise
     finally:
         if dir_fd is not None:
             try:
@@ -66,47 +56,24 @@ def _open_no_follow_posix(root_resolved: Path, rel_parts: tuple[str, ...]) -> Bi
 
 
 def _safe_image_response(rel: Path, root: Path) -> HttpResponse | None:
-    """Return a hardened FileResponse if rel is a regular non-symlink image inside root."""
+    """Return None only for missing files; reject unsafe paths with Http404."""
     content_type = _ALLOWED_MEDIA_CONTENT_TYPES.get(rel.suffix.lower())
     if not content_type:
-        return None
+        raise Http404("Media file not found")
+
+    if not (
+        hasattr(os, "O_NOFOLLOW")
+        and hasattr(os, "O_DIRECTORY")
+        and os.open in os.supports_dir_fd
+    ):
+        raise Http404("Media file not found")
 
     try:
-        root_resolved = root.resolve(strict=True)
-    except OSError:
+        file_handle = _open_no_follow_posix(root, rel.parts)
+    except FileNotFoundError:
         return None
-
-    # Use race-resistant dir_fd + O_NOFOLLOW walk on POSIX (Railway/Linux)
-    if hasattr(os, "O_NOFOLLOW") and os.open in os.supports_dir_fd:
-        file_handle = _open_no_follow_posix(root_resolved, rel.parts)
-        if file_handle is None:
-            return None
-        response = FileResponse(file_handle, content_type=content_type)
-        response["X-Content-Type-Options"] = "nosniff"
-        return response
-
-    # Fallback for Windows local development (no O_NOFOLLOW / dir_fd support)
-    candidate = root_resolved / rel
-    if candidate.is_symlink():
-        return None
-    for parent in candidate.parents:
-        if parent == root_resolved:
-            break
-        if parent.is_symlink():
-            return None
-
-    try:
-        resolved = candidate.resolve(strict=True)
-    except OSError:
-        return None
-
-    if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
-        return None
-
-    try:
-        file_handle = resolved.open("rb")
-    except OSError:
-        return None
+    except OSError as exc:
+        raise Http404("Media file not found") from exc
 
     response = FileResponse(file_handle, content_type=content_type)
     response["X-Content-Type-Options"] = "nosniff"
@@ -118,8 +85,8 @@ def serve_media_with_fallback(request: HttpRequest, path: str) -> HttpResponse:
     Hardened public media endpoint (spec-security-infra.md §2.5):
     - Allows only approved directories (dishes/, blog/, site/)
     - Allows only JPG, JPEG, PNG, WEBP
-    - Rejects path traversal, symlinks (TOCTOU-safe on POSIX), and directory listing
-    - Falls back to built-in static dish-list assets only for dishes/
+    - Rejects path traversal, symlinks, and directory listing
+    - Falls back to built-in static dish-list assets only for missing dishes/
     """
     if not path or "\x00" in path or "\\" in path or path.startswith("/"):
         raise Http404("Media file not found")
