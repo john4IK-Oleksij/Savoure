@@ -533,6 +533,44 @@ class Iteration2BackstageRBACTests(TestCase):
         self.assertFalse(self.superadmin_profile.is_blocked)
         self.assertEqual(self.superadmin_profile.role, UserProfile.Role.SUPERADMIN)
 
+    def test_superadmin_save_ignores_inactive_and_profileless_users(self) -> None:
+        User.objects.create_user(username="profileless_guest")
+        User.objects.create_superuser(username="inactive_superuser", is_active=False)
+        self.client.force_login(self.superadmin)
+
+        response = self.client.post(
+            f"/backstage/auth/user/{self.superadmin.pk}/change/",
+            self._user_change_post_data(self.superadmin, role=UserProfile.Role.SUPERADMIN),
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.superadmin.refresh_from_db()
+        self.superadmin_profile.refresh_from_db()
+        self.assertTrue(self.superadmin.is_active)
+        self.assertTrue(self.superadmin.is_superuser)
+        self.assertEqual(self.superadmin_profile.role, UserProfile.Role.SUPERADMIN)
+
+    def test_promotion_blocked_by_active_profileless_superuser(self) -> None:
+        self.superadmin_profile.role = UserProfile.Role.TECH_ADMIN
+        self.superadmin_profile.save(update_fields=["role"])
+        User.objects.create_superuser(username="profileless_superuser")
+        self.client.force_login(self.superadmin)
+
+        response = self.client.post(
+            f"/backstage/auth/user/{self.superadmin.pk}/change/",
+            self._user_change_post_data(self.superadmin, role=UserProfile.Role.SUPERADMIN),
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.superadmin_profile.refresh_from_db()
+        self.assertEqual(self.superadmin_profile.role, UserProfile.Role.TECH_ADMIN)
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                action="backstage_second_superadmin_blocked",
+                target_id=str(self.superadmin.pk),
+            ).exists()
+        )
+
     def test_tech_admin_cannot_modify_delete_or_change_password_of_superadmin(self) -> None:
         self.client.force_login(self.tech_admin)
 
