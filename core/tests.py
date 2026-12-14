@@ -1102,6 +1102,13 @@ class Iteration4I18nAndPopupTests(TestCase):
         self.assertEqual(switch_resp.status_code, 302)
         self.assertEqual(switch_resp["Location"], "/uk/")
 
+        # Open redirect protection on /i18n/setlang/
+        evil_resp = self.client.post(
+            "/i18n/setlang/", {"language": "uk", "next": "https://evil.example/phish"}
+        )
+        self.assertEqual(evil_resp.status_code, 302)
+        self.assertFalse(evil_resp["Location"].startswith("https://evil.example"))
+
     def test_no_native_browser_dialogs_and_safe_toast_rendering(self) -> None:
         import re
         from pathlib import Path
