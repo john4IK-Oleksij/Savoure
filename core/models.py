@@ -49,6 +49,13 @@ class UserProfile(models.Model):
         verbose_name = "профіль ролі"
         verbose_name_plural = "профілі ролей"
         ordering = ("role", "user__username")
+        constraints = (
+            models.UniqueConstraint(
+                fields=("role",),
+                condition=models.Q(role="superadmin", is_blocked=False),
+                name="unique_active_unblocked_superadmin",
+            ),
+        )
 
     def __str__(self) -> str:
         return f"{self.user} ({self.get_role_display()})"
