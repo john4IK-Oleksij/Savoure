@@ -248,8 +248,6 @@ document.addEventListener("DOMContentLoaded", function () {
 				var type = (result.data && result.data.status) ? result.data.status : (result.ok ? "success" : "error");
 				if (typeof window.showToast === "function") {
 					window.showToast(msg, type, "Savoure Privilège");
-				} else {
-					alert(msg);
 				}
 				if (result.ok && type === "success" && input) {
 					input.value = "";
@@ -258,8 +256,6 @@ document.addEventListener("DOMContentLoaded", function () {
 			.catch(function () {
 				if (typeof window.showToast === "function") {
 					window.showToast("Не вдалося надіслати запит. Перевірте з'єднання з мережею.", "error", "Помилка");
-				} else {
-					alert("Помилка при підписці.");
 				}
 			})
 			.finally(function () {

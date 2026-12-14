@@ -15,6 +15,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application files
 COPY . .
 
+# Compile Django i18n message catalogs (.po -> .mo) during image build
+RUN SECRET_KEY=build-only-i18n-placeholder DEBUG=True python manage.py compilemessages
+
 # Collect static files via WhiteNoise (build-time only; runtime still enforces real SECRET_KEY & PostgreSQL)
 RUN SECRET_KEY=build-only-collectstatic-placeholder DEBUG=True python manage.py collectstatic --noinput
 
