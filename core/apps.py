@@ -15,8 +15,13 @@ def _reconcile_tech_admin_permissions_post_migrate(sender: Any, **kwargs: Any) -
     for profile in UserProfile.objects.select_related("user").filter(
         role=UserProfile.Role.TECH_ADMIN
     ):
-        profile.user.groups.clear()
-        profile.user.user_permissions.set(allowed_perms)
+        user = profile.user
+        if not user.is_staff or user.is_superuser:
+            user.is_staff = True
+            user.is_superuser = False
+            user.save(update_fields=["is_staff", "is_superuser"])
+        user.groups.clear()
+        user.user_permissions.set(allowed_perms)
 
 
 class CoreConfig(AppConfig):

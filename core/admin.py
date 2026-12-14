@@ -99,17 +99,25 @@ def _has_backstage_access(request: HttpRequest) -> bool:
     if not user.is_active or not user.is_authenticated or not user.is_staff:
         return False
     profile = getattr(user, "profile", None)
-    if profile is None:
+    if profile is None or profile.is_blocked:
         return False
-    return bool(not profile.is_blocked and profile.role in UserProfile.BACKSTAGE_ROLES)
+    if profile.role == UserProfile.Role.SUPERADMIN:
+        return bool(user.is_superuser)
+    return bool(profile.role == UserProfile.Role.TECH_ADMIN and not user.is_superuser)
 
 
-def _revoke_user_sessions(user_id: int) -> None:
+def _revoke_user_sessions(
+    user_id: int,
+    *,
+    exclude_session_key: str | None = None,
+) -> None:
     from django.contrib.sessions.models import Session
     from django.utils import timezone
 
     target_id = str(user_id)
     for session in Session.objects.filter(expire_date__gte=timezone.now()):
+        if exclude_session_key and session.session_key == exclude_session_key:
+            continue
         if session.get_decoded().get("_auth_user_id") == target_id:
             session.delete()
 
@@ -205,7 +213,13 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                 details={"reason": "tech_admin_cannot_change_superadmin_password"},
             )
             raise PermissionDenied("Tech-Admin не має права змінювати пароль Superadmin.")
-        return super().user_change_password(request, id, form_url=form_url)
+        response = super().user_change_password(request, id, form_url=form_url)
+        if request.method == "POST" and response.status_code == 302 and target is not None:
+            exclude_key = (
+                request.session.session_key if target.pk == request.user.pk else None
+            )
+            _revoke_user_sessions(target.pk, exclude_session_key=exclude_key)
+        return response
 
     @admin.action(permissions=["delete"], description="Видалити обраних користувачів")
     def delete_selected(

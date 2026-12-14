@@ -94,15 +94,25 @@ def reconcile_tech_admin_permissions(apps: Any, schema_editor: Any) -> None:
     for profile in user_profile_model.objects.select_related("user").filter(
         role="tech_admin"
     ):
-        profile.user.groups.clear()
+        user = profile.user
+        if not user.is_staff or user.is_superuser:
+            user.is_staff = True
+            user.is_superuser = False
+            user.save(update_fields=["is_staff", "is_superuser"])
+        user.groups.clear()
         if allowed_perms:
-            profile.user.user_permissions.set(allowed_perms)
+            user.user_permissions.set(allowed_perms)
 
     for profile in user_profile_model.objects.select_related("user").exclude(
         role__in=("superadmin", "tech_admin")
     ):
-        profile.user.groups.clear()
-        profile.user.user_permissions.clear()
+        user = profile.user
+        if user.is_staff or user.is_superuser:
+            user.is_staff = False
+            user.is_superuser = False
+            user.save(update_fields=["is_staff", "is_superuser"])
+        user.groups.clear()
+        user.user_permissions.clear()
 
 
 class Migration(migrations.Migration):

@@ -62,10 +62,17 @@ def staff_login_view(request: HttpRequest) -> HttpResponse:
 
         profile = getattr(user, "profile", None)
         if profile is None:
-            profile = UserProfile.objects.create(
-                user=user,
-                role=UserProfile.Role.SUPERADMIN if user.is_superuser else UserProfile.Role.GUEST,
+            SecurityAuditLog.objects.create(
+                actor=user,
+                action="staff_login_missing_profile",
+                ip_address=request.META.get("REMOTE_ADDR"),
+                details={"username": username[:150]},
             )
+            messages.error(
+                request,
+                "Профіль ролі для цього акаунта не налаштовано. Зверніться до адміністратора.",
+            )
+            return render(request, "staff/login.html", {"username": username})
 
         if profile.is_blocked or not user.is_active:
             SecurityAuditLog.objects.create(
@@ -447,6 +454,11 @@ def manager_staff_toggle_block(request: HttpRequest, profile_id: int) -> HttpRes
 
     target_profile.is_blocked = not target_profile.is_blocked
     target_profile.save(update_fields=["is_blocked", "updated_at"])
+
+    if target_profile.is_blocked:
+        from core.admin import _revoke_user_sessions
+
+        _revoke_user_sessions(target_profile.user_id)
 
     SecurityAuditLog.objects.create(
         actor=request.user,
