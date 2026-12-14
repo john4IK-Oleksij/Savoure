@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -97,6 +98,7 @@ class Reservation(models.Model):
         db_index=True,
     )
     expires_at = models.DateTimeField("Дійсне до", null=True, blank=True, db_index=True)
+    email_verified_at = models.DateTimeField("Email підтверджено о", null=True, blank=True)
     confirmed_at = models.DateTimeField("Підтверджено о", null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -133,6 +135,13 @@ class Reservation(models.Model):
                 name="unique_active_table_slot",
             ),
         )
+
+    def clean(self) -> None:
+        super().clean()
+        if self.source == self.Source.WEBSITE_GUEST and not (self.email or "").strip():
+            raise ValidationError(
+                {"email": "Для самостійного бронювання через сайт Email є обов'язковим."}
+            )
 
     def __str__(self) -> str:
         table_str = f" [Стіл №{self.table_number}]" if self.table_number else ""

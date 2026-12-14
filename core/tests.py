@@ -851,3 +851,148 @@ class Iteration2BackstageRBACTests(TestCase):
                 target_model="auth.User",
             ).exists()
         )
+
+
+class Iteration3ModelValidationTests(TestCase):
+    def _make_image_file(
+        self,
+        *,
+        name: str,
+        fmt: str = "PNG",
+        size: tuple[int, int] = (20, 20),
+    ) -> object:
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", size, color=(200, 150, 50)).save(buf, format=fmt)
+        return SimpleUploadedFile(name, buf.getvalue(), content_type="application/octet-stream")
+
+    def test_validate_image_file_accepts_valid_and_rejects_spoofed_oversized_or_corrupt(
+        self,
+    ) -> None:
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from core.validators import MAX_IMAGE_SIZE_BYTES, validate_image_file
+
+        # Valid JPEG, PNG, WEBP pass
+        validate_image_file(self._make_image_file(name="dish.jpg", fmt="JPEG"))
+        validate_image_file(self._make_image_file(name="dish.png", fmt="PNG"))
+        validate_image_file(self._make_image_file(name="dish.webp", fmt="WEBP"))
+
+        # Spoofed extension (PNG bytes named .jpg) rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(self._make_image_file(name="spoofed.jpg", fmt="PNG"))
+
+        # Disallowed extension (.svg) rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(
+                SimpleUploadedFile("evil.svg", b"<svg></svg>", content_type="image/svg+xml")
+            )
+
+        # Corrupt bytes with .png extension rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(
+                SimpleUploadedFile("broken.png", b"not-a-real-image", content_type="image/png")
+            )
+
+        # Oversized (>5 MB) rejected
+        oversized = SimpleUploadedFile(
+            "huge.jpg",
+            b"\x00" * (MAX_IMAGE_SIZE_BYTES + 1),
+            content_type="image/jpeg",
+        )
+        with self.assertRaises(ValidationError):
+            validate_image_file(oversized)
+
+    def test_validate_hex_color(self) -> None:
+        from django.core.exceptions import ValidationError
+
+        from core.validators import validate_hex_color
+
+        validate_hex_color("#f4c73f")
+        for bad in ("#fff", "red", "f4c73f", "#12345g", "javascript:alert(1)"):
+            with self.assertRaises(ValidationError):
+                validate_hex_color(bad)
+
+    def test_dish_db_check_constraints(self) -> None:
+        from decimal import Decimal
+
+        from django.db import IntegrityError, transaction
+
+        from menu.models import Dish
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Dish.objects.create(
+                title="Zero Price",
+                slug="zero-price-test",
+                price=Decimal("0.00"),
+                weight_grams=200,
+            )
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Dish.objects.create(
+                title="Zero Weight",
+                slug="zero-weight-test",
+                price=Decimal("10.00"),
+                weight_grams=0,
+            )
+
+    def test_reservation_constraints_clean_and_email_verified_at(self) -> None:
+        from datetime import date, time
+
+        from django.core.exceptions import ValidationError
+        from django.db import IntegrityError, transaction
+
+        from reservations.models import Reservation
+
+        # DB CheckConstraint: guests out of 1..8
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reservation.objects.create(
+                name="Too Many",
+                email="many@example.com",
+                date=date(2026, 12, 25),
+                time=time(19, 0),
+                guests=9,
+                table_number=1,
+            )
+
+        # DB CheckConstraint: table_number out of 1..12
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reservation.objects.create(
+                name="Bad Table",
+                email="table@example.com",
+                date=date(2026, 12, 25),
+                time=time(19, 0),
+                guests=2,
+                table_number=13,
+            )
+
+        # Model clean(): website_guest requires email, manager_phone allows empty email
+        web_res = Reservation(
+            source=Reservation.Source.WEBSITE_GUEST,
+            name="No Email Guest",
+            email="",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        with self.assertRaises(ValidationError):
+            web_res.clean()
+
+        phone_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="Phone Guest",
+            email="",
+            phone="+380991112233",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        phone_res.clean()
+        self.assertIsNone(phone_res.email_verified_at)
