@@ -8,7 +8,74 @@ from django.conf import settings
 from django.db import migrations, models
 from django.db.models import Q
 
-from core.admin import TECH_ADMIN_ALLOWED_PERMISSIONS
+# Frozen snapshot of Tech-Admin allow-list at migration time (do not import mutable admin code).
+_TECH_ADMIN_ALLOWED_PERMISSIONS_SNAPSHOT: tuple[tuple[str, str], ...] = (
+    ("auth", "view_user"),
+    ("auth", "add_user"),
+    ("auth", "change_user"),
+    ("auth", "delete_user"),
+    ("core", "view_userprofile"),
+    ("core", "add_userprofile"),
+    ("core", "change_userprofile"),
+    ("core", "delete_userprofile"),
+    ("core", "view_systemerrorlog"),
+    ("core", "change_systemerrorlog"),
+    ("core", "view_securityauditlog"),
+    ("blog", "view_aboutpagecontent"),
+    ("blog", "add_aboutpagecontent"),
+    ("blog", "change_aboutpagecontent"),
+    ("blog", "delete_aboutpagecontent"),
+    ("blog", "view_blogpost"),
+    ("blog", "add_blogpost"),
+    ("blog", "change_blogpost"),
+    ("blog", "delete_blogpost"),
+    ("menu", "view_category"),
+    ("menu", "add_category"),
+    ("menu", "change_category"),
+    ("menu", "delete_category"),
+    ("menu", "view_dish"),
+    ("menu", "add_dish"),
+    ("menu", "change_dish"),
+    ("menu", "delete_dish"),
+    ("menu", "view_tag"),
+    ("menu", "add_tag"),
+    ("menu", "change_tag"),
+    ("menu", "delete_tag"),
+    ("reservations", "view_contactmessage"),
+    ("reservations", "add_contactmessage"),
+    ("reservations", "change_contactmessage"),
+    ("reservations", "delete_contactmessage"),
+    ("reservations", "view_newslettersubscriber"),
+    ("reservations", "add_newslettersubscriber"),
+    ("reservations", "change_newslettersubscriber"),
+    ("reservations", "delete_newslettersubscriber"),
+    ("reservations", "view_reservation"),
+    ("reservations", "add_reservation"),
+    ("reservations", "change_reservation"),
+)
+
+
+def verify_no_duplicate_unblocked_superadmins(apps: Any, schema_editor: Any) -> None:
+    user_profile_model = apps.get_model("core", "UserProfile")
+    # Ensure inactive Superadmins do not occupy the unblocked-owner slot
+    user_profile_model.objects.filter(
+        role="superadmin",
+        is_blocked=False,
+        user__is_active=False,
+    ).update(is_blocked=True)
+
+    duplicate_ids = list(
+        user_profile_model.objects.filter(
+            role="superadmin",
+            is_blocked=False,
+        ).values_list("user_id", flat=True)
+    )
+    if len(duplicate_ids) > 1:
+        raise RuntimeError(
+            "Multiple active unblocked Superadmin profiles found "
+            f"(user_ids={duplicate_ids}). Resolve duplicates manually before applying "
+            "the unique_active_unblocked_superadmin constraint."
+        )
 
 
 def reconcile_tech_admin_permissions(apps: Any, schema_editor: Any) -> None:
@@ -19,7 +86,7 @@ def reconcile_tech_admin_permissions(apps: Any, schema_editor: Any) -> None:
         or_,
         (
             Q(content_type__app_label=app_label, codename=codename)
-            for app_label, codename in TECH_ADMIN_ALLOWED_PERMISSIONS
+            for app_label, codename in _TECH_ADMIN_ALLOWED_PERMISSIONS_SNAPSHOT
         ),
     )
     allowed_perms = list(permission_model.objects.filter(query))
@@ -28,7 +95,8 @@ def reconcile_tech_admin_permissions(apps: Any, schema_editor: Any) -> None:
         role="tech_admin"
     ):
         profile.user.groups.clear()
-        profile.user.user_permissions.set(allowed_perms)
+        if allowed_perms:
+            profile.user.user_permissions.set(allowed_perms)
 
     for profile in user_profile_model.objects.select_related("user").exclude(
         role__in=("superadmin", "tech_admin")
@@ -44,6 +112,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(
+            verify_no_duplicate_unblocked_superadmins,
+            migrations.RunPython.noop,
+        ),
         migrations.AddConstraint(
             model_name="userprofile",
             constraint=models.UniqueConstraint(

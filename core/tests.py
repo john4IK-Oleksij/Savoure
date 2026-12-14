@@ -721,3 +721,46 @@ class Iteration2BackstageRBACTests(TestCase):
             ),
         )
         self.assertFalse(Session.objects.filter(session_key=guest_session_key).exists())
+
+    def test_inconsistent_tech_admin_with_superuser_flag_still_cannot_touch_superadmin(
+        self,
+    ) -> None:
+        self.tech_admin.is_superuser = True
+        self.tech_admin.save(update_fields=["is_superuser"])
+        self.client.force_login(self.tech_admin)
+
+        self.assertEqual(
+            self.client.post(f"/backstage/auth/user/{self.superadmin.pk}/change/", {}).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(f"/backstage/auth/user/{self.superadmin.pk}/password/").status_code,
+            403,
+        )
+
+    def test_bulk_user_deletion_records_audit_event(self) -> None:
+        disposable = User.objects.create_user(
+            username="disposable_guest",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=disposable, role=UserProfile.Role.GUEST)
+        disposable_id = disposable.pk
+
+        self.client.force_login(self.superadmin)
+        resp = self.client.post(
+            "/backstage/auth/user/",
+            {
+                "action": "delete_selected",
+                "_selected_action": [str(disposable_id)],
+                "post": "yes",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(User.objects.filter(pk=disposable_id).exists())
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                actor=self.superadmin,
+                action="backstage_users_bulk_deleted",
+                target_model="auth.User",
+            ).exists()
+        )

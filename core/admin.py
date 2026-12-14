@@ -75,7 +75,7 @@ def _get_tech_admin_permissions() -> QuerySet[Permission]:
     return Permission.objects.filter(query)
 
 
-def _is_superadmin_user(user: Any) -> bool:
+def _is_protected_superadmin(user: Any) -> bool:
     if user is None or not getattr(user, "is_authenticated", True):
         return False
     profile = getattr(user, "profile", None)
@@ -83,6 +83,15 @@ def _is_superadmin_user(user: Any) -> bool:
         (profile is not None and profile.role == UserProfile.Role.SUPERADMIN)
         or getattr(user, "is_superuser", False)
     )
+
+
+def _actor_is_superadmin(user: Any) -> bool:
+    if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
+        return False
+    profile = getattr(user, "profile", None)
+    if profile is None or profile.is_blocked:
+        return False
+    return bool(profile.role == UserProfile.Role.SUPERADMIN)
 
 
 def _has_backstage_access(request: HttpRequest) -> bool:
@@ -156,8 +165,8 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
     ) -> bool:
         if (
             obj is not None
-            and _is_superadmin_user(obj)
-            and not _is_superadmin_user(request.user)
+            and _is_protected_superadmin(obj)
+            and not _actor_is_superadmin(request.user)
         ):
             return False
         return super().has_change_permission(request, obj)
@@ -171,7 +180,7 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
         if obj is not None and request.user.pk == obj.pk:
             return False
         # Superadmin account cannot be deleted through Backstage
-        if obj is not None and _is_superadmin_user(obj):
+        if obj is not None and _is_protected_superadmin(obj):
             return False
         return super().has_delete_permission(request, obj)
 
@@ -184,8 +193,8 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
         target = self.get_object(request, id)
         if (
             target is not None
-            and _is_superadmin_user(target)
-            and not _is_superadmin_user(request.user)
+            and _is_protected_superadmin(target)
+            and not _actor_is_superadmin(request.user)
         ):
             SecurityAuditLog.objects.create(
                 actor=request.user if request.user.is_authenticated else None,
@@ -228,7 +237,18 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                 level=messages.ERROR,
             )
             return None
-        return django_delete_selected(self, request, queryset)
+        target_ids = list(queryset.values_list("pk", flat=True))
+        response = django_delete_selected(self, request, queryset)
+        if request.POST.get("post") and target_ids:
+            SecurityAuditLog.objects.create(
+                actor=request.user if request.user.is_authenticated else None,
+                action="backstage_users_bulk_deleted",
+                target_model="auth.User",
+                target_id="bulk",
+                ip_address=request.META.get("REMOTE_ADDR"),
+                details={"deleted_user_ids": target_ids, "count": len(target_ids)},
+            )
+        return response
 
     def changeform_view(
         self,
@@ -326,7 +346,7 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
             # Tech-Admin cannot promote any user to Superadmin
             if (
                 profile.role == UserProfile.Role.SUPERADMIN
-                and not _is_superadmin_user(request.user)
+                and not _actor_is_superadmin(request.user)
             ):
                 profile.role = (
                     prev_role
@@ -387,6 +407,12 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                         "У системі може бути лише один активний Superadmin.",
                         level=messages.ERROR,
                     )
+
+            # Inactive Superadmin must not occupy the active-owner unique slot
+            if profile.role == UserProfile.Role.SUPERADMIN and not user_obj.is_active:
+                if not profile.is_blocked:
+                    profile.is_blocked = True
+                    needs_profile_save = True
 
             if needs_profile_save:
                 profile.save(update_fields=["role", "is_blocked", "updated_at"])
