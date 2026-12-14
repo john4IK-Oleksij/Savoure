@@ -1086,3 +1086,53 @@ class Iteration3ModelValidationTests(TestCase):
             table_number=2,
         )
         email_only_manager_res.clean()
+
+
+class Iteration4I18nAndPopupTests(TestCase):
+    def test_bilingual_routes_and_language_switch(self) -> None:
+        resp_en = self.client.get("/")
+        self.assertEqual(resp_en.status_code, 200)
+        self.assertContains(resp_en, '<html lang="en">')
+
+        resp_uk = self.client.get("/uk/")
+        self.assertEqual(resp_uk.status_code, 200)
+        self.assertContains(resp_uk, '<html lang="uk">')
+
+        switch_resp = self.client.post("/i18n/setlang/", {"language": "uk", "next": "/uk/"})
+        self.assertEqual(switch_resp.status_code, 302)
+        self.assertEqual(switch_resp["Location"], "/uk/")
+
+        # Open redirect protection on /i18n/setlang/
+        evil_resp = self.client.post(
+            "/i18n/setlang/", {"language": "uk", "next": "https://evil.example/phish"}
+        )
+        self.assertEqual(evil_resp.status_code, 302)
+        self.assertFalse(evil_resp["Location"].startswith("https://evil.example"))
+
+    def test_no_native_browser_dialogs_and_safe_toast_rendering(self) -> None:
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        base_dir = Path(settings.BASE_DIR)
+        dialog_re = re.compile(r"\b(?:alert|confirm|prompt)\s*\(")
+
+        for folder, glob_pat in (("templates", "*.html"), ("static/js", "*.js")):
+            for file_path in (base_dir / folder).rglob(glob_pat):
+                content = file_path.read_text(encoding="utf-8", errors="ignore")
+                self.assertIsNone(
+                    dialog_re.search(content),
+                    f"Native browser dialog found in {file_path.relative_to(base_dir)}",
+                )
+
+        notifications_js = (base_dir / "static" / "js" / "notifications.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("${message}", notifications_js)
+        self.assertNotIn("${displayTitle}", notifications_js)
+        self.assertIn("textContent", notifications_js)
+
+        dockerfile = (base_dir / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("gettext", dockerfile)
+        self.assertIn("compilemessages", dockerfile)

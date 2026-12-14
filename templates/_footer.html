@@ -244,22 +244,24 @@ document.addEventListener("DOMContentLoaded", function () {
 				});
 			})
 			.then(function (result) {
-				var msg = (result.data && result.data.message) ? result.data.message : "Дякуємо за підписку!";
+				var isUk = (document.documentElement.lang || "").toLowerCase().indexOf("uk") === 0;
+				var defaultSuccessMsg = isUk ? "Дякуємо за підписку!" : "Thank you for subscribing!";
+				var msg = (result.data && result.data.message) ? result.data.message : defaultSuccessMsg;
 				var type = (result.data && result.data.status) ? result.data.status : (result.ok ? "success" : "error");
 				if (typeof window.showToast === "function") {
 					window.showToast(msg, type, "Savoure Privilège");
-				} else {
-					alert(msg);
 				}
 				if (result.ok && type === "success" && input) {
 					input.value = "";
 				}
 			})
 			.catch(function () {
+				var isUk = (document.documentElement.lang || "").toLowerCase().indexOf("uk") === 0;
+				var errMsg = isUk
+					? "Не вдалося надіслати запит. Перевірте з'єднання з мережею."
+					: "Failed to send request. Please check your network connection.";
 				if (typeof window.showToast === "function") {
-					window.showToast("Не вдалося надіслати запит. Перевірте з'єднання з мережею.", "error", "Помилка");
-				} else {
-					alert("Помилка при підписці.");
+					window.showToast(errMsg, "error");
 				}
 			})
 			.finally(function () {

@@ -105,39 +105,71 @@
   }
 
   function showToast(message, type = "info", title = "") {
+    const allowedTypes = new Set(["success", "error", "warning", "info"]);
+    const safeType = allowedTypes.has(type) ? type : "info";
+    const isUk = (document.documentElement.lang || "").toLowerCase().startsWith("uk");
+
     const container = getOrCreateContainer();
     const toast = document.createElement("div");
-    toast.className = `toast toast--${type}`;
+    toast.className = `toast toast--${safeType}`;
     toast.setAttribute("role", "alert");
 
-    const defaultTitles = {
-      success: "Успішно",
-      error: "Помилка",
-      warning: "Увага",
-      info: "Повідомлення",
-    };
+    const defaultTitles = isUk
+      ? {
+          success: "Успішно",
+          error: "Помилка",
+          warning: "Увага",
+          info: "Повідомлення",
+        }
+      : {
+          success: "Success",
+          error: "Error",
+          warning: "Warning",
+          info: "Notice",
+        };
 
-    const displayTitle = title || defaultTitles[type] || "Повідомлення";
+    const displayTitle = title || defaultTitles[safeType] || defaultTitles.info;
 
-    toast.innerHTML = `
-      <div class="toast__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          ${
-            type === "success"
-              ? '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'
-              : type === "error"
-              ? '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>'
-              : '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>'
-          }
-        </svg>
-      </div>
-      <div class="toast__content">
-        <h4 class="toast__title">${displayTitle}</h4>
-        <p class="toast__text">${message}</p>
-      </div>
-      <button type="button" class="toast__close" aria-label="Закрити">&times;</button>
-      <div class="toast__progress" aria-hidden="true"></div>
-    `;
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "toast__icon";
+    iconWrap.setAttribute("aria-hidden", "true");
+    iconWrap.innerHTML =
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      (safeType === "success"
+        ? '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'
+        : safeType === "error"
+        ? '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>'
+        : '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>') +
+      "</svg>";
+
+    const content = document.createElement("div");
+    content.className = "toast__content";
+
+    const titleEl = document.createElement("h4");
+    titleEl.className = "toast__title";
+    titleEl.textContent = String(displayTitle);
+
+    const textEl = document.createElement("p");
+    textEl.className = "toast__text";
+    textEl.textContent = String(message ?? "");
+
+    content.appendChild(titleEl);
+    content.appendChild(textEl);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast__close";
+    closeBtn.setAttribute("aria-label", isUk ? "Закрити" : "Close");
+    closeBtn.textContent = "\u00d7";
+
+    const progress = document.createElement("div");
+    progress.className = "toast__progress";
+    progress.setAttribute("aria-hidden", "true");
+
+    toast.appendChild(iconWrap);
+    toast.appendChild(content);
+    toast.appendChild(closeBtn);
+    toast.appendChild(progress);
 
     container.appendChild(toast);
     initToast(toast);
