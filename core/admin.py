@@ -355,7 +355,7 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                 and not profile.is_blocked
             ):
                 other_superadmin_exists = (
-                    User.objects.select_for_update()
+                    User.objects.select_for_update(of=("self",))
                     .filter(is_active=True)
                     .filter(
                         Q(is_superuser=True)
@@ -365,8 +365,9 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                         )
                     )
                     .exclude(pk=user_obj.pk)
-                    .exists()
-                )
+                    .values_list("pk", flat=True)
+                    .first()
+                ) is not None
                 if other_superadmin_exists:
                     profile.role = (
                         prev_role
