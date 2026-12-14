@@ -405,3 +405,224 @@ class Iteration1SecurityInfraTests(TestCase):
         self.assertNotEqual(proc_no_secret.returncode, 0)
         self.assertIn("SECRET_KEY environment variable is required", proc_no_secret.stderr)
         self.assertIn("ImproperlyConfigured", proc_no_secret.stderr)
+
+
+class Iteration2BackstageRBACTests(TestCase):
+    def setUp(self) -> None:
+        from core.admin import _get_tech_admin_permissions
+
+        self.superadmin = User.objects.create_superuser(
+            username="iter2_superadmin",
+            email="super@savoure.example",
+            password="StrongPassword123!",
+        )
+        self.superadmin_profile = UserProfile.objects.create(
+            user=self.superadmin,
+            role=UserProfile.Role.SUPERADMIN,
+        )
+
+        self.tech_admin = User.objects.create_user(
+            username="iter2_techadmin",
+            email="tech@savoure.example",
+            password="StrongPassword123!",
+            is_staff=True,
+            is_superuser=False,
+        )
+        self.tech_admin_profile = UserProfile.objects.create(
+            user=self.tech_admin,
+            role=UserProfile.Role.TECH_ADMIN,
+        )
+        self.tech_admin.user_permissions.set(_get_tech_admin_permissions())
+
+        self.guest = User.objects.create_user(
+            username="iter2_guest",
+            email="guest@savoure.example",
+            password="StrongPassword123!",
+            is_staff=False,
+        )
+        self.guest_profile = UserProfile.objects.create(
+            user=self.guest,
+            role=UserProfile.Role.GUEST,
+        )
+
+    def _user_change_post_data(
+        self,
+        user_obj: object,
+        *,
+        is_active: bool = True,
+        role: str = UserProfile.Role.GUEST,
+        is_blocked: bool = False,
+    ) -> dict[str, str]:
+        from typing import Any
+
+        u: Any = user_obj
+        profile = u.profile
+        data: dict[str, str] = {
+            "username": u.username,
+            "first_name": u.first_name,
+            "last_name": u.last_name,
+            "email": u.email,
+            "date_joined_0": "2026-01-01",
+            "date_joined_1": "00:00:00",
+            "profile-TOTAL_FORMS": "1",
+            "profile-INITIAL_FORMS": "1",
+            "profile-MIN_NUM_FORMS": "0",
+            "profile-MAX_NUM_FORMS": "1",
+            "profile-0-id": str(profile.pk),
+            "profile-0-user": str(u.pk),
+            "profile-0-role": role,
+            "profile-0-phone": profile.phone,
+            "profile-0-blocked_reason": profile.blocked_reason,
+        }
+        if is_active:
+            data["is_active"] = "on"
+        if u.is_staff:
+            data["is_staff"] = "on"
+        if u.is_superuser:
+            data["is_superuser"] = "on"
+        if is_blocked:
+            data["profile-0-is_blocked"] = "on"
+        return data
+
+    def test_non_backstage_roles_and_blocked_admins_denied_backstage(self) -> None:
+        non_backstage_roles = (
+            UserProfile.Role.MANAGER,
+            UserProfile.Role.CHEF,
+            UserProfile.Role.SOUS_CHEF,
+            UserProfile.Role.CONTENT_MANAGER,
+            UserProfile.Role.GUEST,
+        )
+        for role in non_backstage_roles:
+            # Even if is_staff=True were erroneously set, non-backstage roles must be denied
+            u = User.objects.create_user(
+                username=f"role_{role}",
+                password="StrongPassword123!",
+                is_staff=True,
+            )
+            UserProfile.objects.create(user=u, role=role)
+            self.client.force_login(u)
+            resp = self.client.get("/backstage/")
+            self.assertEqual(resp.status_code, 302, f"Role {role} should be denied /backstage/")
+            self.assertIn("/backstage/login/", resp["Location"])
+
+        # Blocked Tech-Admin must also be denied /backstage/
+        self.tech_admin_profile.is_blocked = True
+        self.tech_admin_profile.save(update_fields=["is_blocked"])
+        self.client.force_login(self.tech_admin)
+        blocked_resp = self.client.get("/backstage/")
+        self.assertEqual(blocked_resp.status_code, 302)
+        self.assertIn("/backstage/login/", blocked_resp["Location"])
+
+    def test_superadmin_self_deactivation_blocking_and_demotion_blocked(self) -> None:
+        self.client.force_login(self.superadmin)
+        url = f"/backstage/auth/user/{self.superadmin.pk}/change/"
+        post_data = self._user_change_post_data(
+            self.superadmin,
+            is_active=False,
+            role=UserProfile.Role.GUEST,
+            is_blocked=True,
+        )
+        resp = self.client.post(url, post_data)
+        self.assertEqual(resp.status_code, 302)
+
+        self.superadmin.refresh_from_db()
+        self.superadmin_profile.refresh_from_db()
+        self.assertTrue(self.superadmin.is_active)
+        self.assertTrue(self.superadmin.is_staff)
+        self.assertTrue(self.superadmin.is_superuser)
+        self.assertFalse(self.superadmin_profile.is_blocked)
+        self.assertEqual(self.superadmin_profile.role, UserProfile.Role.SUPERADMIN)
+
+    def test_tech_admin_cannot_modify_delete_or_change_password_of_superadmin(self) -> None:
+        self.client.force_login(self.tech_admin)
+
+        # Cannot view/post change form for Superadmin
+        change_url = f"/backstage/auth/user/{self.superadmin.pk}/change/"
+        self.assertEqual(self.client.post(change_url, {}).status_code, 403)
+
+        # Cannot delete Superadmin directly
+        delete_url = f"/backstage/auth/user/{self.superadmin.pk}/delete/"
+        self.assertEqual(self.client.post(delete_url, {"post": "yes"}).status_code, 403)
+        self.assertTrue(User.objects.filter(pk=self.superadmin.pk).exists())
+
+        # Cannot change Superadmin password
+        pw_url = f"/backstage/auth/user/{self.superadmin.pk}/password/"
+        self.assertEqual(self.client.get(pw_url).status_code, 403)
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                actor=self.tech_admin,
+                action="backstage_superadmin_password_denied",
+                target_id=str(self.superadmin.pk),
+            ).exists()
+        )
+
+        # Cannot bulk-delete Superadmin in mixed selection
+        bulk_resp = self.client.post(
+            "/backstage/auth/user/",
+            {
+                "action": "delete_selected",
+                "_selected_action": [str(self.superadmin.pk), str(self.guest.pk)],
+            },
+        )
+        self.assertEqual(bulk_resp.status_code, 302)
+        self.assertTrue(User.objects.filter(pk=self.superadmin.pk).exists())
+        self.assertTrue(User.objects.filter(pk=self.guest.pk).exists())
+
+    def test_tech_admin_explicit_allowlist_and_cannot_promote_to_superadmin(self) -> None:
+        # Tech-Admin has explicit allow-list, NOT Permission.objects.all()
+        self.assertTrue(self.tech_admin.has_perm("core.view_securityauditlog"))
+        self.assertTrue(self.tech_admin.has_perm("core.change_systemerrorlog"))
+        self.assertFalse(self.tech_admin.has_perm("core.delete_securityauditlog"))
+        self.assertFalse(self.tech_admin.has_perm("core.delete_systemerrorlog"))
+        self.assertFalse(self.tech_admin.has_perm("auth.add_group"))
+        self.assertFalse(self.tech_admin.has_perm("reservations.delete_reservation"))
+
+        # Tech-Admin cannot promote guest to Superadmin
+        self.client.force_login(self.tech_admin)
+        url = f"/backstage/auth/user/{self.guest.pk}/change/"
+        post_data = self._user_change_post_data(
+            self.guest,
+            is_active=True,
+            role=UserProfile.Role.SUPERADMIN,
+            is_blocked=False,
+        )
+        resp = self.client.post(url, post_data)
+        self.assertEqual(resp.status_code, 302)
+        self.guest.refresh_from_db()
+        self.guest_profile.refresh_from_db()
+        self.assertEqual(self.guest_profile.role, UserProfile.Role.GUEST)
+        self.assertFalse(self.guest.is_superuser)
+        self.assertFalse(self.guest.is_staff)
+
+    def test_single_active_superadmin_enforced_in_user_admin(self) -> None:
+        self.client.force_login(self.superadmin)
+        url = f"/backstage/auth/user/{self.guest.pk}/change/"
+        post_data = self._user_change_post_data(
+            self.guest,
+            is_active=True,
+            role=UserProfile.Role.SUPERADMIN,
+            is_blocked=False,
+        )
+        resp = self.client.post(url, post_data)
+        self.assertEqual(resp.status_code, 302)
+        self.guest.refresh_from_db()
+        self.guest_profile.refresh_from_db()
+        self.assertNotEqual(self.guest_profile.role, UserProfile.Role.SUPERADMIN)
+        self.assertFalse(self.guest.is_superuser)
+
+    def test_error_and_audit_log_admin_permissions(self) -> None:
+        from core.admin import SecurityAuditLogAdmin, SystemErrorLogAdmin
+
+        factory = RequestFactory()
+        request = factory.get("/backstage/")
+        request.user = self.superadmin
+
+        err_admin = SystemErrorLogAdmin(SystemErrorLog, admin.site)
+        self.assertFalse(err_admin.has_add_permission(request))
+        self.assertFalse(err_admin.has_delete_permission(request))
+        self.assertTrue(err_admin.has_change_permission(request))
+
+        audit_admin = SecurityAuditLogAdmin(SecurityAuditLog, admin.site)
+        self.assertFalse(audit_admin.has_add_permission(request))
+        self.assertFalse(audit_admin.has_change_permission(request))
+        self.assertFalse(audit_admin.has_delete_permission(request))
