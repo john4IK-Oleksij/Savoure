@@ -121,23 +121,30 @@ def create_guest_reservation(
                 )
 
         try:
-            reservation = Reservation.objects.create(
-                idempotency_key=idempotency_key or None,
-                user=user if (user and getattr(user, "is_authenticated", False)) else None,
-                source=Reservation.Source.WEBSITE_GUEST,
-                name=name.strip(),
-                email=cleaned_email,
-                phone=phone.strip(),
-                date=visit_date,
-                time=visit_time,
-                guests=guests,
-                table_number=table_number,
-                occasion=occasion,
-                special_request=special_request.strip(),
-                status=Reservation.Status.AWAITING_CONFIRMATION,
-                expires_at=expires_at,
-            )
+            with transaction.atomic():
+                reservation = Reservation.objects.create(
+                    idempotency_key=idempotency_key or None,
+                    user=user if (user and getattr(user, "is_authenticated", False)) else None,
+                    source=Reservation.Source.WEBSITE_GUEST,
+                    name=name.strip(),
+                    email=cleaned_email,
+                    phone=phone.strip(),
+                    date=visit_date,
+                    time=visit_time,
+                    guests=guests,
+                    table_number=table_number,
+                    occasion=occasion,
+                    special_request=special_request.strip(),
+                    status=Reservation.Status.AWAITING_CONFIRMATION,
+                    expires_at=expires_at,
+                )
         except IntegrityError as exc:
+            if idempotency_key:
+                existing = Reservation.objects.filter(
+                    idempotency_key=idempotency_key
+                ).first()
+                if existing is not None:
+                    return existing
             raise ValidationError(
                 "Столик щойно забронювали. Будь ласка, оберіть інший столик або час."
             ) from exc
@@ -197,7 +204,11 @@ def create_guest_reservation(
         outbox.sent_at = datetime.now(dt_timezone.utc)
         outbox.last_error = ""
     else:
-        outbox.status = EmailOutbox.Status.FAILED
+        outbox.status = (
+            EmailOutbox.Status.FAILED
+            if outbox.attempts >= MAX_EMAIL_ATTEMPTS
+            else EmailOutbox.Status.PENDING
+        )
         outbox.last_error = last_error[:1000]
         error_logger.error("Reservation #%s email failed: %s", reservation.pk, last_error)
     outbox.save(update_fields=["status", "attempts", "sent_at", "last_error"])
@@ -230,10 +241,9 @@ def confirm_reservation_by_token(public_id: uuid.UUID, token: str) -> tuple[bool
         if reservation.status == Reservation.Status.CONFIRMED:
             return True, "Ваше бронювання вже підтверджено. Чекаємо на вас у Savoure!"
 
-        if reservation.status in (
-            Reservation.Status.CANCELLED,
-            Reservation.Status.EXPIRED,
-            Reservation.Status.COMPLETED,
+        if reservation.status not in (
+            Reservation.Status.AWAITING_CONFIRMATION,
+            Reservation.Status.PENDING,
         ):
             return False, "Це бронювання вже скасоване або прострочене."
 
@@ -244,8 +254,17 @@ def confirm_reservation_by_token(public_id: uuid.UUID, token: str) -> tuple[bool
 
         reservation.status = Reservation.Status.CONFIRMED
         reservation.confirmed_at = now
+        reservation.email_verified_at = now
         reservation.expires_at = None
-        reservation.save(update_fields=["status", "confirmed_at", "expires_at", "updated_at"])
+        reservation.save(
+            update_fields=[
+                "status",
+                "confirmed_at",
+                "email_verified_at",
+                "expires_at",
+                "updated_at",
+            ]
+        )
         return True, "Дякуємо! Ваше бронювання столика у Savoure успішно підтверджено."
 
 
