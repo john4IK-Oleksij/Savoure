@@ -138,9 +138,15 @@ class Reservation(models.Model):
 
     def clean(self) -> None:
         super().clean()
-        if self.source == self.Source.WEBSITE_GUEST and not (self.email or "").strip():
+        has_email = bool((self.email or "").strip())
+        has_phone = bool((self.phone or "").strip())
+        if self.source == self.Source.WEBSITE_GUEST and not has_email:
             raise ValidationError(
                 {"email": "Для самостійного бронювання через сайт Email є обов'язковим."}
+            )
+        if self.source == self.Source.MANAGER_PHONE and not (has_email or has_phone):
+            raise ValidationError(
+                {"phone": "Для бронювання менеджером вкажіть щонайменше телефон або Email."}
             )
 
     def __str__(self) -> str:

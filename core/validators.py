@@ -51,8 +51,11 @@ def validate_image_file(file_obj: Any) -> None:
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError) as exc:
         raise ValidationError("Файл пошкоджено або він не є коректним зображенням.") from exc
     finally:
-        if hasattr(file_obj, "seek"):
-            file_obj.seek(0)
+        if hasattr(file_obj, "seek") and not getattr(file_obj, "closed", False):
+            try:
+                file_obj.seek(0)
+            except (OSError, ValueError):
+                pass
 
     if img_format not in ALLOWED_PIL_FORMATS:
         raise ValidationError("Фактичний формат файлу має бути JPEG, PNG або WEBP.")
@@ -65,5 +68,5 @@ def validate_image_file(file_obj: Any) -> None:
 
 
 def validate_hex_color(value: str) -> None:
-    if not HEX_COLOR_RE.match(value.strip()):
+    if not HEX_COLOR_RE.match(value):
         raise ValidationError("Введіть коректний HEX-колір у форматі #RRGGBB (наприклад, #f4c73f).")

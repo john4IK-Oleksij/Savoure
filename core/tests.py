@@ -908,13 +908,28 @@ class Iteration3ModelValidationTests(TestCase):
         with self.assertRaises(ValidationError):
             validate_image_file(oversized)
 
+        # Excessive pixel resolution (> MAX_IMAGE_PIXELS) rejected
+        from unittest.mock import patch
+
+        with (
+            patch("core.validators.MAX_IMAGE_PIXELS", 100),
+            self.assertRaises(ValidationError),
+        ):
+            validate_image_file(self._make_image_file(name="big.png", fmt="PNG", size=(20, 20)))
+
+        # Closed/unreadable file raises ValidationError cleanly (not unhandled ValueError/OSError)
+        closed_file = self._make_image_file(name="closed.png", fmt="PNG")
+        closed_file.close()
+        with self.assertRaises(ValidationError):
+            validate_image_file(closed_file)
+
     def test_validate_hex_color(self) -> None:
         from django.core.exceptions import ValidationError
 
         from core.validators import validate_hex_color
 
         validate_hex_color("#f4c73f")
-        for bad in ("#fff", "red", "f4c73f", "#12345g", "javascript:alert(1)"):
+        for bad in ("#fff", "red", "f4c73f", "#12345g", "javascript:alert(1)", " #f4c73f "):
             with self.assertRaises(ValidationError):
                 validate_hex_color(bad)
 
@@ -949,40 +964,103 @@ class Iteration3ModelValidationTests(TestCase):
 
         from reservations.models import Reservation
 
-        # DB CheckConstraint: guests out of 1..8
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            Reservation.objects.create(
-                name="Too Many",
-                email="many@example.com",
-                date=date(2026, 12, 25),
-                time=time(19, 0),
-                guests=9,
-                table_number=1,
-            )
+        # DB CheckConstraint: guests out of 1..8 (both lower and upper bounds)
+        for bad_guests in (0, 9):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Reservation.objects.create(
+                    name="Bad Guests",
+                    email="many@example.com",
+                    date=date(2026, 12, 25),
+                    time=time(19, 0),
+                    guests=bad_guests,
+                    table_number=1,
+                )
 
-        # DB CheckConstraint: table_number out of 1..12
+        # DB CheckConstraint: table_number out of 1..12 (both lower and upper bounds)
+        for bad_table in (0, 13):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Reservation.objects.create(
+                    name="Bad Table",
+                    email="table@example.com",
+                    date=date(2026, 12, 25),
+                    time=time(19, 0),
+                    guests=2,
+                    table_number=bad_table,
+                )
+
+        # table_number=None is allowed
+        no_table_res = Reservation.objects.create(
+            name="No Table Yet",
+            email="notable@example.com",
+            date=date(2026, 12, 25),
+            time=time(18, 0),
+            guests=2,
+            table_number=None,
+        )
+        self.assertIsNone(no_table_res.table_number)
+
+        # Partial UniqueConstraint: unique_active_table_slot
+        first = Reservation.objects.create(
+            name="First Guest",
+            email="first@example.com",
+            date=date(2026, 12, 26),
+            time=time(19, 0),
+            guests=2,
+            table_number=3,
+            status=Reservation.Status.CONFIRMED,
+        )
         with self.assertRaises(IntegrityError), transaction.atomic():
             Reservation.objects.create(
-                name="Bad Table",
-                email="table@example.com",
-                date=date(2026, 12, 25),
+                name="Duplicate Guest",
+                email="dup@example.com",
+                date=date(2026, 12, 26),
                 time=time(19, 0),
                 guests=2,
-                table_number=13,
+                table_number=3,
+                status=Reservation.Status.PENDING,
             )
 
-        # Model clean(): website_guest requires email, manager_phone allows empty email
-        web_res = Reservation(
-            source=Reservation.Source.WEBSITE_GUEST,
-            name="No Email Guest",
+        # Reusing the slot is allowed once the previous reservation is cancelled
+        first.status = Reservation.Status.CANCELLED
+        first.save(update_fields=["status"])
+        reused = Reservation.objects.create(
+            name="Second Guest",
+            email="second@example.com",
+            date=date(2026, 12, 26),
+            time=time(19, 0),
+            guests=2,
+            table_number=3,
+            status=Reservation.Status.PENDING,
+        )
+        self.assertEqual(reused.table_number, 3)
+
+        # Model clean(): website_guest requires non-blank email
+        for empty_email in ("", "   "):
+            web_res = Reservation(
+                source=Reservation.Source.WEBSITE_GUEST,
+                name="No Email Guest",
+                email=empty_email,
+                date=date(2026, 12, 25),
+                time=time(20, 0),
+                guests=2,
+                table_number=2,
+            )
+            with self.assertRaises(ValidationError):
+                web_res.clean()
+
+        # Model clean(): manager_phone requires at least phone or email
+        no_contact_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="No Contact Guest",
             email="",
+            phone="   ",
             date=date(2026, 12, 25),
             time=time(20, 0),
             guests=2,
             table_number=2,
         )
         with self.assertRaises(ValidationError):
-            web_res.clean()
+            no_contact_res.clean()
 
         phone_res = Reservation(
             source=Reservation.Source.MANAGER_PHONE,
@@ -996,3 +1074,15 @@ class Iteration3ModelValidationTests(TestCase):
         )
         phone_res.clean()
         self.assertIsNone(phone_res.email_verified_at)
+
+        email_only_manager_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="Email Manager Guest",
+            email="mgr@example.com",
+            phone="",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        email_only_manager_res.clean()
