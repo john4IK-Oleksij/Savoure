@@ -79,9 +79,10 @@ def _is_superadmin_user(user: Any) -> bool:
     if user is None or not getattr(user, "is_authenticated", True):
         return False
     profile = getattr(user, "profile", None)
-    if profile is not None:
-        return bool(profile.role == UserProfile.Role.SUPERADMIN)
-    return bool(getattr(user, "is_superuser", False))
+    return bool(
+        (profile is not None and profile.role == UserProfile.Role.SUPERADMIN)
+        or getattr(user, "is_superuser", False)
+    )
 
 
 def _has_backstage_access(request: HttpRequest) -> bool:
@@ -90,8 +91,18 @@ def _has_backstage_access(request: HttpRequest) -> bool:
         return False
     profile = getattr(user, "profile", None)
     if profile is None:
-        return bool(user.is_superuser)
+        return False
     return bool(not profile.is_blocked and profile.role in UserProfile.BACKSTAGE_ROLES)
+
+
+def _revoke_user_sessions(user_id: int) -> None:
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    target_id = str(user_id)
+    for session in Session.objects.filter(expire_date__gte=timezone.now()):
+        if session.get_decoded().get("_auth_user_id") == target_id:
+            session.delete()
 
 
 admin.site.has_permission = _has_backstage_access  # type: ignore[method-assign]
@@ -219,6 +230,21 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
             return None
         return django_delete_selected(self, request, queryset)
 
+    def changeform_view(
+        self,
+        request: HttpRequest,
+        object_id: str | None = None,
+        form_url: str = "",
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponse:
+        with transaction.atomic():
+            return super().changeform_view(
+                request,
+                object_id=object_id,
+                form_url=form_url,
+                extra_context=extra_context,
+            )
+
     def save_model(
         self,
         request: HttpRequest,
@@ -251,7 +277,10 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
             user_obj = form.instance
             profile: UserProfile | None = getattr(user_obj, "profile", None)
             if profile is None:
-                return
+                profile = UserProfile.objects.create(
+                    user=user_obj,
+                    role=UserProfile.Role.GUEST,
+                )
 
             prev_state: dict[str, Any] = getattr(request, "_savoure_prev_user_state", {})
             prev_role: str = prev_state.get("role", UserProfile.Role.GUEST)
@@ -319,19 +348,23 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
                     level=messages.ERROR,
                 )
 
-            # Enforce single active Superadmin invariant via normal role form
+            # Enforce single active Superadmin invariant (including profile-less superusers)
             if (
                 profile.role == UserProfile.Role.SUPERADMIN
                 and user_obj.is_active
                 and not profile.is_blocked
             ):
                 other_superadmin_exists = (
-                    UserProfile.objects.filter(
-                        role=UserProfile.Role.SUPERADMIN,
-                        is_blocked=False,
-                        user__is_active=True,
+                    User.objects.select_for_update()
+                    .filter(is_active=True)
+                    .filter(
+                        Q(is_superuser=True)
+                        | Q(
+                            profile__role=UserProfile.Role.SUPERADMIN,
+                            profile__is_blocked=False,
+                        )
                     )
-                    .exclude(user_id=user_obj.pk)
+                    .exclude(pk=user_obj.pk)
                     .exists()
                 )
                 if other_superadmin_exists:
@@ -372,11 +405,25 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
             if needs_user_save:
                 user_obj.save(update_fields=["is_staff", "is_superuser", "is_active"])
 
-            # Grant explicit allow-list permissions to Tech-Admin
+            # Grant explicit allow-list permissions to Tech-Admin and clear Django Groups
             if profile.role == UserProfile.Role.TECH_ADMIN:
+                user_obj.groups.clear()
                 user_obj.user_permissions.set(_get_tech_admin_permissions())
             elif profile.role not in UserProfile.BACKSTAGE_ROLES:
+                user_obj.groups.clear()
                 user_obj.user_permissions.clear()
+
+            # Revoke existing sessions on privilege / block / active state changes
+            privilege_changed = (
+                change
+                and (
+                    prev_role != profile.role
+                    or prev_blocked != profile.is_blocked
+                    or prev_active != user_obj.is_active
+                )
+            )
+            if privilege_changed and user_obj.pk != request.user.pk:
+                _revoke_user_sessions(user_obj.pk)
 
             # Audit privileged role / active / block state changes
             if (
