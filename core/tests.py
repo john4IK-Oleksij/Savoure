@@ -851,3 +851,238 @@ class Iteration2BackstageRBACTests(TestCase):
                 target_model="auth.User",
             ).exists()
         )
+
+
+class Iteration3ModelValidationTests(TestCase):
+    def _make_image_file(
+        self,
+        *,
+        name: str,
+        fmt: str = "PNG",
+        size: tuple[int, int] = (20, 20),
+    ) -> object:
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", size, color=(200, 150, 50)).save(buf, format=fmt)
+        return SimpleUploadedFile(name, buf.getvalue(), content_type="application/octet-stream")
+
+    def test_validate_image_file_accepts_valid_and_rejects_spoofed_oversized_or_corrupt(
+        self,
+    ) -> None:
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from core.validators import MAX_IMAGE_SIZE_BYTES, validate_image_file
+
+        # Valid JPEG, PNG, WEBP pass
+        validate_image_file(self._make_image_file(name="dish.jpg", fmt="JPEG"))
+        validate_image_file(self._make_image_file(name="dish.png", fmt="PNG"))
+        validate_image_file(self._make_image_file(name="dish.webp", fmt="WEBP"))
+
+        # Spoofed extension (PNG bytes named .jpg) rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(self._make_image_file(name="spoofed.jpg", fmt="PNG"))
+
+        # Disallowed extension (.svg) rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(
+                SimpleUploadedFile("evil.svg", b"<svg></svg>", content_type="image/svg+xml")
+            )
+
+        # Corrupt bytes with .png extension rejected
+        with self.assertRaises(ValidationError):
+            validate_image_file(
+                SimpleUploadedFile("broken.png", b"not-a-real-image", content_type="image/png")
+            )
+
+        # Oversized (>5 MB) rejected
+        oversized = SimpleUploadedFile(
+            "huge.jpg",
+            b"\x00" * (MAX_IMAGE_SIZE_BYTES + 1),
+            content_type="image/jpeg",
+        )
+        with self.assertRaises(ValidationError):
+            validate_image_file(oversized)
+
+        # Excessive pixel resolution (> MAX_IMAGE_PIXELS) rejected
+        from unittest.mock import patch
+
+        with (
+            patch("core.validators.MAX_IMAGE_PIXELS", 100),
+            self.assertRaises(ValidationError),
+        ):
+            validate_image_file(self._make_image_file(name="big.png", fmt="PNG", size=(20, 20)))
+
+        # Closed/unreadable file raises ValidationError cleanly (not unhandled ValueError/OSError)
+        closed_file = self._make_image_file(name="closed.png", fmt="PNG")
+        closed_file.close()
+        with self.assertRaises(ValidationError):
+            validate_image_file(closed_file)
+
+    def test_validate_hex_color(self) -> None:
+        from django.core.exceptions import ValidationError
+
+        from core.validators import validate_hex_color
+
+        validate_hex_color("#f4c73f")
+        for bad in ("#fff", "red", "f4c73f", "#12345g", "javascript:alert(1)", " #f4c73f "):
+            with self.assertRaises(ValidationError):
+                validate_hex_color(bad)
+
+    def test_dish_db_check_constraints(self) -> None:
+        from decimal import Decimal
+
+        from django.db import IntegrityError, transaction
+
+        from menu.models import Dish
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Dish.objects.create(
+                title="Zero Price",
+                slug="zero-price-test",
+                price=Decimal("0.00"),
+                weight_grams=200,
+            )
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Dish.objects.create(
+                title="Zero Weight",
+                slug="zero-weight-test",
+                price=Decimal("10.00"),
+                weight_grams=0,
+            )
+
+    def test_reservation_constraints_clean_and_email_verified_at(self) -> None:
+        from datetime import date, time
+
+        from django.core.exceptions import ValidationError
+        from django.db import IntegrityError, transaction
+
+        from reservations.models import Reservation
+
+        # DB CheckConstraint: guests out of 1..8 (both lower and upper bounds)
+        for bad_guests in (0, 9):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Reservation.objects.create(
+                    name="Bad Guests",
+                    email="many@example.com",
+                    date=date(2026, 12, 25),
+                    time=time(19, 0),
+                    guests=bad_guests,
+                    table_number=1,
+                )
+
+        # DB CheckConstraint: table_number out of 1..12 (both lower and upper bounds)
+        for bad_table in (0, 13):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Reservation.objects.create(
+                    name="Bad Table",
+                    email="table@example.com",
+                    date=date(2026, 12, 25),
+                    time=time(19, 0),
+                    guests=2,
+                    table_number=bad_table,
+                )
+
+        # table_number=None is allowed
+        no_table_res = Reservation.objects.create(
+            name="No Table Yet",
+            email="notable@example.com",
+            date=date(2026, 12, 25),
+            time=time(18, 0),
+            guests=2,
+            table_number=None,
+        )
+        self.assertIsNone(no_table_res.table_number)
+
+        # Partial UniqueConstraint: unique_active_table_slot
+        first = Reservation.objects.create(
+            name="First Guest",
+            email="first@example.com",
+            date=date(2026, 12, 26),
+            time=time(19, 0),
+            guests=2,
+            table_number=3,
+            status=Reservation.Status.CONFIRMED,
+        )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reservation.objects.create(
+                name="Duplicate Guest",
+                email="dup@example.com",
+                date=date(2026, 12, 26),
+                time=time(19, 0),
+                guests=2,
+                table_number=3,
+                status=Reservation.Status.PENDING,
+            )
+
+        # Reusing the slot is allowed once the previous reservation is cancelled
+        first.status = Reservation.Status.CANCELLED
+        first.save(update_fields=["status"])
+        reused = Reservation.objects.create(
+            name="Second Guest",
+            email="second@example.com",
+            date=date(2026, 12, 26),
+            time=time(19, 0),
+            guests=2,
+            table_number=3,
+            status=Reservation.Status.PENDING,
+        )
+        self.assertEqual(reused.table_number, 3)
+
+        # Model clean(): website_guest requires non-blank email
+        for empty_email in ("", "   "):
+            web_res = Reservation(
+                source=Reservation.Source.WEBSITE_GUEST,
+                name="No Email Guest",
+                email=empty_email,
+                date=date(2026, 12, 25),
+                time=time(20, 0),
+                guests=2,
+                table_number=2,
+            )
+            with self.assertRaises(ValidationError):
+                web_res.clean()
+
+        # Model clean(): manager_phone requires at least phone or email
+        no_contact_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="No Contact Guest",
+            email="",
+            phone="   ",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        with self.assertRaises(ValidationError):
+            no_contact_res.clean()
+
+        phone_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="Phone Guest",
+            email="",
+            phone="+380991112233",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        phone_res.clean()
+        self.assertIsNone(phone_res.email_verified_at)
+
+        email_only_manager_res = Reservation(
+            source=Reservation.Source.MANAGER_PHONE,
+            name="Email Manager Guest",
+            email="mgr@example.com",
+            phone="",
+            date=date(2026, 12, 25),
+            time=time(20, 0),
+            guests=2,
+            table_number=2,
+        )
+        email_only_manager_res.clean()
