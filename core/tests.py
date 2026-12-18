@@ -1855,3 +1855,58 @@ class ReservationFormAndRegisterFixTests(TestCase):
                 path="/broken-test-path/",
             ).exists()
         )
+
+
+class SecurityHardeningAuditTests(TestCase):
+    def setUp(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def tearDown(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_open_redirect_blocked_on_contact_and_newsletter_referer(self) -> None:
+        evil_referer = "https://evil.example/phish"
+        contact_resp = self.client.post(
+            "/reservations/contact/",
+            {
+                "name": "Guest",
+                "email": "guest@example.com",
+                "message": "Hello",
+            },
+            HTTP_REFERER=evil_referer,
+        )
+        self.assertEqual(contact_resp.status_code, 302)
+        self.assertEqual(contact_resp["Location"], "/")
+
+        news_resp = self.client.post(
+            "/reservations/newsletter/",
+            {"email": "safe@example.com"},
+            HTTP_REFERER=evil_referer,
+        )
+        self.assertEqual(news_resp.status_code, 302)
+        self.assertEqual(news_resp["Location"], "/")
+
+    def test_backstage_login_rate_limited_and_csp_header_present(self) -> None:
+        home_resp = self.client.get("/")
+        self.assertIn("Content-Security-Policy", home_resp)
+        self.assertIn("frame-ancestors 'none'", home_resp["Content-Security-Policy"])
+        self.assertIn("base-uri 'self'", home_resp["Content-Security-Policy"])
+
+        for _ in range(5):
+            resp = self.client.post(
+                "/backstage/login/",
+                {"username": "admin_brute", "password": "wrong"},
+            )
+            self.assertIn(resp.status_code, (200, 302))
+
+        blocked = self.client.post(
+            "/backstage/login/",
+            {"username": "admin_brute", "password": "wrong"},
+        )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked["Retry-After"], "60")
+        self.assertIn("Content-Security-Policy", blocked)

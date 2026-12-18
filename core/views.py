@@ -195,7 +195,13 @@ def csrf_failure_view(request: HttpRequest, reason: str = "") -> HttpResponse:
         request,
         "Сесія сторінки застаріла (оновлення безпеки). Будь ласка, надішліть форму ще раз.",
     )
+    from django.utils.http import url_has_allowed_host_and_scheme
+
     referer = request.META.get("HTTP_REFERER")
-    if referer and referer.startswith(request.build_absolute_uri("/")):
+    if referer and url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
         return redirect(referer)
     return redirect("core:home")

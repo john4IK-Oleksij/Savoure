@@ -1354,6 +1354,7 @@ def content_post_delete(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @require_POST
+@rate_limit("staff_translate", limit=20, window_seconds=60)
 @role_required(
     UserProfile.Role.SUPERADMIN,
     UserProfile.Role.TECH_ADMIN,
