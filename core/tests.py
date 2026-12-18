@@ -1280,3 +1280,76 @@ class Iteration6ManagerWorkspaceTests(TestCase):
                 action="privilege_escalation_attempt",
             ).exists()
         )
+
+
+class Iteration7KitchenWorkspaceTests(TestCase):
+    def setUp(self) -> None:
+        self.chef = User.objects.create_user(
+            username="iter7_chef",
+            email="chef7@savoure.example",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.chef, role=UserProfile.Role.CHEF)
+
+        self.sous_chef = User.objects.create_user(
+            username="iter7_sous",
+            email="sous7@savoure.example",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.sous_chef, role=UserProfile.Role.SOUS_CHEF)
+
+    def test_kitchen_dashboard_hides_guest_pii_and_special_requests(self) -> None:
+        from datetime import date, time
+
+        from reservations.models import Reservation
+
+        Reservation.objects.create(
+            name="Secret VIP Guest",
+            email="secret.vip@example.com",
+            phone="+380991234567",
+            date=date(2026, 12, 30),
+            time=time(19, 30),
+            guests=6,
+            table_number=8,
+            occasion=Reservation.Occasion.BIRTHDAY,
+            special_request="Private allergy note do not leak",
+            status=Reservation.Status.CONFIRMED,
+        )
+
+        for staff_user in (self.chef, self.sous_chef):
+            self.client.force_login(staff_user)
+            resp = self.client.get("/staff/kitchen/")
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "№8")
+            self.assertNotContains(resp, "Secret VIP Guest")
+            self.assertNotContains(resp, "secret.vip@example.com")
+            self.assertNotContains(resp, "+380991234567")
+            self.assertNotContains(resp, "Private allergy note do not leak")
+
+    def test_chef_appoint_sous_chef_validates_email_and_denies_sous_chef(self) -> None:
+        # Sous-Chef cannot appoint another Sous-Chef
+        self.client.force_login(self.sous_chef)
+        self.client.post(
+            "/staff/kitchen/sous-chef/appoint/",
+            {"username": "unauthorized_sous", "email": "unauth@savoure.example"},
+        )
+        self.assertFalse(User.objects.filter(username="unauthorized_sous").exists())
+
+        # Chef cannot appoint with malformed email
+        self.client.force_login(self.chef)
+        self.client.post(
+            "/staff/kitchen/sous-chef/appoint/",
+            {"username": "bad_email_sous", "email": "not-an-email"},
+        )
+        self.assertFalse(User.objects.filter(username="bad_email_sous").exists())
+
+        # Chef appoints valid Sous-Chef
+        self.client.post(
+            "/staff/kitchen/sous-chef/appoint/",
+            {"username": "valid_sous", "email": "valid.sous@savoure.example"},
+        )
+        appointed = User.objects.get(username="valid_sous")
+        self.assertFalse(appointed.is_staff)
+        self.assertFalse(appointed.is_superuser)
+        self.assertEqual(appointed.profile.role, UserProfile.Role.SOUS_CHEF)
+        self.assertEqual(appointed.profile.appointed_by, self.chef)

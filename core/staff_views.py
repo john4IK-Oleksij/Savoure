@@ -549,6 +549,7 @@ def manager_staff_toggle_block(request: HttpRequest, profile_id: int) -> HttpRes
 def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
     from menu.models import Category, Dish
 
+    expire_stale_reservations()
     profile: UserProfile = request.user.profile
     is_chef_or_higher = profile.role != UserProfile.Role.SOUS_CHEF
 
@@ -557,7 +558,7 @@ def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
     )
     categories = Category.objects.all()
 
-    # Read-Only upcoming reservations for kitchen planning (no private email/phone exposed)
+    # Read-Only upcoming reservations for kitchen planning (no guest PII or special requests)
     upcoming_reservations = (
         Reservation.objects.filter(
             status__in=(
@@ -566,6 +567,7 @@ def kitchen_dashboard(request: HttpRequest) -> HttpResponse:
                 Reservation.Status.AWAITING_CONFIRMATION,
             )
         )
+        .only("id", "date", "time", "guests", "occasion", "table_number", "status")
         .order_by("date", "time")[:50]
     )
     total_upcoming_guests = sum(r.guests for r in upcoming_reservations)
@@ -738,6 +740,14 @@ def chef_appoint_sous_chef(request: HttpRequest) -> HttpResponse:
 
     if not username or not email:
         messages.error(request, "Вкажіть логін та email для нового Су-шефа.")
+        return redirect("core:kitchen_dashboard")
+
+    from django.core.validators import validate_email
+
+    try:
+        validate_email(email)
+    except ValidationError:
+        messages.error(request, "Вкажіть коректну адресу електронної пошти.")
         return redirect("core:kitchen_dashboard")
 
     if User.objects.filter(username=username).exists():
