@@ -119,6 +119,9 @@ class ReservationServicesTests(TestCase):
 
 class ReservationViewTests(TestCase):
     def setUp(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
         self.visit_date = date.today() + timedelta(days=30)
         self.data = {
             "name": "Guest",

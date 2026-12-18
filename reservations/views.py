@@ -7,11 +7,13 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from core.ratelimit import rate_limit
 from reservations.forms import ContactForm, NewsletterForm, ReservationForm
 from reservations.models import NewsletterSubscriber
 from reservations.services import create_guest_reservation
 
 
+@rate_limit("reservation_submit", limit=5, window_seconds=60)
 def reserve(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = ReservationForm(request.POST)
@@ -68,6 +70,7 @@ def reserve(request: HttpRequest) -> HttpResponse:
     )
 
 
+@rate_limit("contact_submit", limit=5, window_seconds=60)
 def contact_submit(request: HttpRequest) -> HttpResponseRedirect:
     if request.method == "POST":
         form = ContactForm(request.POST)
@@ -90,6 +93,7 @@ def contact_submit(request: HttpRequest) -> HttpResponseRedirect:
 
 
 @require_POST
+@rate_limit("newsletter_subscribe", limit=5, window_seconds=60)
 def newsletter_subscribe(request: HttpRequest) -> HttpResponse:
     is_ajax = (
         request.headers.get("x-requested-with") == "XMLHttpRequest"

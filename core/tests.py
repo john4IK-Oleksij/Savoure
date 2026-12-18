@@ -1599,6 +1599,53 @@ class Iteration10CrossProjectSecurityAuditTests(TestCase):
             self.assertEqual(guest_resp.status_code, 302, f"Guest should be denied on {url}")
 
 
+class RateLimitSecurityTests(TestCase):
+    def setUp(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def tearDown(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_staff_login_rate_limited_after_five_attempts(self) -> None:
+        for _ in range(5):
+            resp = self.client.post(
+                "/staff/login/",
+                {"username": "nonexistent", "password": "wrong"},
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        blocked = self.client.post(
+            "/staff/login/",
+            {"username": "nonexistent", "password": "wrong"},
+        )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked["Retry-After"], "60")
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(action="rate_limit_exceeded").exists()
+        )
+
+    def test_newsletter_ajax_rate_limited_returns_json_429(self) -> None:
+        for i in range(5):
+            resp = self.client.post(
+                "/reservations/newsletter/",
+                {"email": f"rl{i}@example.com"},
+                HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+            )
+            self.assertIn(resp.status_code, (200, 400))
+
+        blocked = self.client.post(
+            "/reservations/newsletter/",
+            {"email": "rl_extra@example.com"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["status"], "error")
+
+
 class SuperadminHandoverTests(TestCase):
     def setUp(self) -> None:
         self.owner = User.objects.create_superuser(

@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from core.decorators import role_required
 from core.models import SecurityAuditLog, UserProfile
+from core.ratelimit import rate_limit
 from reservations.models import ContactMessage, Reservation
 from reservations.services import expire_stale_reservations
 
@@ -40,6 +41,7 @@ def _redirect_for_role(role: str) -> HttpResponse:
     return redirect("core:home")
 
 
+@rate_limit("staff_login", limit=5, window_seconds=60)
 def staff_login_view(request: HttpRequest) -> HttpResponse:
     if request.user.is_authenticated:
         profile = getattr(request.user, "profile", None)
@@ -941,6 +943,7 @@ def content_about_update(request: HttpRequest) -> HttpResponse:
     return redirect("core:content_dashboard")
 
 
+@rate_limit("guest_register", limit=5, window_seconds=60)
 def guest_register_view(request: HttpRequest) -> HttpResponse:
     """Optional registration for restaurant guests (role strictly fixed to GUEST)."""
     if request.user.is_authenticated:
