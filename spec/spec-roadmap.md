@@ -30,7 +30,7 @@
   - Add a read-only kitchen view of reservation guest counts by date/time and occasion labels.
 - [x] **Iteration 8. Content Manager workspace, blog, About page, and optional Guest account**
   - Manage news/blog posts with structured sections, add the Blog header item, manage the bilingual About page/photos and subscribers, and provide optional guest registration/sign-in for viewing one's own reservations.
-- [ ] **Iteration 9. Internal staff chat and notification bell (`🔔`)**
+- [x] **Iteration 9. Internal staff chat and notification bell (`🔔`)**
   - Add `StaffMessage` and `StaffMessageRead`, direct messages and staff-wide announcements, and an unread counter in the Staff workspace header.
 
 ## Block 4: Tests, Audit, and Railway Deployment

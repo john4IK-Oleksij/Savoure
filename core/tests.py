@@ -1456,3 +1456,93 @@ class Iteration8ContentAndGuestTests(TestCase):
         self.assertEqual(cab_resp.status_code, 200)
         self.assertContains(cab_resp, "№1")
         self.assertNotContains(cab_resp, "Other Secret Booking")
+
+
+class Iteration9StaffChatSecurityTests(TestCase):
+    def setUp(self) -> None:
+        self.manager = User.objects.create_user(
+            username="iter9_mgr",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.manager, role=UserProfile.Role.MANAGER)
+
+        self.chef = User.objects.create_user(
+            username="iter9_chef",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.chef, role=UserProfile.Role.CHEF)
+
+        self.content = User.objects.create_user(
+            username="iter9_content",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(
+            user=self.content,
+            role=UserProfile.Role.CONTENT_MANAGER,
+        )
+
+        self.guest = User.objects.create_user(
+            username="iter9_guest",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.guest, role=UserProfile.Role.GUEST)
+
+    def test_unread_api_denies_anonymous_guest_and_blocked_staff(self) -> None:
+        # Anonymous -> 403
+        self.assertEqual(self.client.get("/staff/chat/unread-count/").status_code, 403)
+
+        # Guest -> 403
+        self.client.force_login(self.guest)
+        self.assertEqual(self.client.get("/staff/chat/unread-count/").status_code, 403)
+
+        # Blocked staff -> 403
+        self.chef.profile.is_blocked = True
+        self.chef.profile.save(update_fields=["is_blocked"])
+        self.client.force_login(self.chef)
+        self.assertEqual(self.client.get("/staff/chat/unread-count/").status_code, 403)
+
+        # Active staff -> 200 JSON
+        self.client.force_login(self.manager)
+        resp = self.client.get("/staff/chat/unread-count/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"unread": 0})
+
+    def test_chat_rejects_malformed_recipient_self_dm_and_oversized_body(self) -> None:
+        from core.models import StaffMessage
+
+        self.client.force_login(self.manager)
+
+        # Non-integer recipient must not 500
+        resp_bad = self.client.post("/staff/chat/", {"recipient": "not-an-id", "body": "Hi"})
+        self.assertEqual(resp_bad.status_code, 302)
+        self.assertEqual(StaffMessage.objects.count(), 0)
+
+        # Self-DM rejected
+        self.client.post("/staff/chat/", {"recipient": str(self.manager.pk), "body": "Self"})
+        self.assertEqual(StaffMessage.objects.count(), 0)
+
+        # Guest recipient rejected
+        self.client.post("/staff/chat/", {"recipient": str(self.guest.pk), "body": "To guest"})
+        self.assertEqual(StaffMessage.objects.count(), 0)
+
+        # Oversized body (>4000 chars) rejected
+        self.client.post("/staff/chat/", {"body": "A" * 4001})
+        self.assertEqual(StaffMessage.objects.count(), 0)
+
+    def test_direct_message_privacy_between_staff(self) -> None:
+        # Manager sends DM strictly to Chef
+        self.client.force_login(self.manager)
+        self.client.post(
+            "/staff/chat/",
+            {"recipient": str(self.chef.pk), "subject": "Private DM", "body": "Secret menu note"},
+        )
+
+        # Chef sees 1 unread
+        self.client.force_login(self.chef)
+        self.assertEqual(self.client.get("/staff/chat/unread-count/").json(), {"unread": 1})
+
+        # Content Manager sees 0 unread and cannot see the DM in chat
+        self.client.force_login(self.content)
+        self.assertEqual(self.client.get("/staff/chat/unread-count/").json(), {"unread": 0})
+        chat_resp = self.client.get("/staff/chat/")
+        self.assertNotContains(chat_resp, "Secret menu note")

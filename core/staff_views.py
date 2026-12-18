@@ -1117,11 +1117,24 @@ def staff_chat_view(request: HttpRequest) -> HttpResponse:
             messages.error(request, "Повідомлення не може бути порожнім.")
             return redirect("core:staff_chat")
 
+        if len(body) > 4000:
+            messages.error(request, "Повідомлення занадто довге (максимум 4000 символів).")
+            return redirect("core:staff_chat")
+
         recipient_user = None
         if recipient_id:
+            try:
+                recipient_pk = int(recipient_id)
+            except ValueError:
+                messages.error(request, "Некоректний ідентифікатор отримувача.")
+                return redirect("core:staff_chat")
+            if recipient_pk == request.user.pk:
+                messages.error(request, "Не можна надсилати особисте повідомлення самому собі.")
+                return redirect("core:staff_chat")
             recipient_user = (
                 User.objects.filter(
-                    pk=recipient_id,
+                    pk=recipient_pk,
+                    is_active=True,
                     profile__role__in=ALL_STAFF_ROLES,
                     profile__is_blocked=False,
                 ).first()
@@ -1168,7 +1181,7 @@ def staff_chat_view(request: HttpRequest) -> HttpResponse:
 
     colleagues = (
         UserProfile.objects.select_related("user")
-        .filter(role__in=ALL_STAFF_ROLES, is_blocked=False)
+        .filter(role__in=ALL_STAFF_ROLES, is_blocked=False, user__is_active=True)
         .exclude(user=request.user)
     )
 
@@ -1185,9 +1198,20 @@ def staff_chat_view(request: HttpRequest) -> HttpResponse:
 def staff_unread_api(request: HttpRequest) -> HttpResponse:
     from django.http import JsonResponse
 
-    from core.context_processors import get_unread_staff_count
+    from core.context_processors import ALL_STAFF_ROLES, get_unread_staff_count
 
-    return JsonResponse({"unread": get_unread_staff_count(request.user)})
+    user = request.user
+    profile: UserProfile | None = getattr(user, "profile", None) if user.is_authenticated else None
+    if (
+        not user.is_authenticated
+        or not user.is_active
+        or profile is None
+        or profile.is_blocked
+        or profile.role not in ALL_STAFF_ROLES
+    ):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+
+    return JsonResponse({"unread": get_unread_staff_count(user)})
 
 
 @require_POST
