@@ -83,6 +83,8 @@ uv run python manage.py check
 uv run python manage.py check --deploy
 ```
 
+Перед кожним PR агент/розробник зобов'язаний пройти **Adversarial / Red-Team Self-Review** (див. `AGENTS.md` §9 та `spec/spec-security-infra.md` §6): перевірити міжфайлові обходи RBAC/прапорців (`is_staff`, `is_superuser`, `Group`), відкликання сесій, гонки й БД-констрейнти, відсутність `|safe`/`innerHTML`/inline `style="..."`/нативних `alert()`/`confirm()`, rate-limiting та TOTP MFA.
+
 ### 5. Перевірка перед комітом і перегляд змін
 
 Після встановлення залежностей перевірте `git config --get core.hooksPath` і

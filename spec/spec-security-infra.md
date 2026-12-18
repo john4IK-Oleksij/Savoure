@@ -76,3 +76,14 @@ Before a security-sensitive release, verify at minimum:
 - backup restoration and retention procedures have been reviewed for the affected data.
 
 The later full-project security audit must compare the running code, tests, and deployment settings against this file and `spec-security-threat-model.md`. This checklist is not itself proof of a pass.
+
+## 6. Mandatory Pre-PR Adversarial / Red-Team Checklist (Django / Python)
+
+Before opening or merging any security-sensitive PR, the author or agent must perform an adversarial pass across the diff and interacting modules:
+
+1. **Cross-file RBAC & flag consistency:** verify `UserProfile.role`, `is_staff`, `is_superuser`, `is_active`, `is_blocked`, and Django `Group` membership cannot disagree or bypass `/backstage/` or `/staff/` gates (including `/staff/login/` and API endpoints).
+2. **Session lifecycle:** verify password changes, role changes, account blocking, deactivation, and Superadmin handover immediately revoke affected sessions.
+3. **Concurrency & DB invariants:** verify `transaction.atomic()`, `select_for_update()`, partial `UniqueConstraint`s, `CheckConstraint`s, and idempotency keys hold under concurrent/retried requests (and test on PostgreSQL in CI).
+4. **Input, upload, and template safety:** verify server-side validation for all IDs/dates/emails/ranges, Pillow format+pixel+size validation on uploads, zero raw `|safe` or `innerHTML` with untrusted data, zero inline `style="..."` (except floor-plan coordinates), zero native `alert()`/`confirm()`/`prompt()`, and `rel="noopener noreferrer"` on every `target="_blank"`.
+5. **Abuse & privileged flows:** verify per-IP rate limiting (`429` + `Retry-After` + audit) on auth/public POST routes, signed single-purpose tokens for anonymous management, and TOTP MFA enforcement on `/backstage/` and Superadmin handover once the MFA module is implemented.
+6. **Deployment check:** verify `manage.py check --deploy` passes with `0` warnings/errors under simulated production env (`DEBUG=False`, PostgreSQL, real `SECRET_KEY`).

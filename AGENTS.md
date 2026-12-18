@@ -173,13 +173,19 @@ file; call out missing decisions that materially affect the design.
 
 ## 9. Iteration, verification, and STOP gate
 
-Treat each explicitly scoped implementation iteration as a complete unit of work. At the end of every iteration:
+Treat each explicitly scoped implementation iteration as a complete unit of work. Before every PR and at the end of every iteration:
 
-1. Review the diff against every acceptance criterion.
-2. Run the project test suite: `uv run python manage.py test`.
-3. Run Ruff: `uv run ruff check .`.
-4. Report the exact result of both commands. If a command cannot run or fails, report that without claiming success and explain the blocker or failure.
-5. Stop and provide a concise summary for the user's review.
+1. **Pre-PR Adversarial / Red-Team Self-Review:** actively try to break your own diff across adjacent files and entry points:
+   - Check cross-file auth/RBAC bypasses (e.g., `/staff/login/`, `/backstage/`, API endpoints, `is_superuser`/`is_staff` desync, Django Groups, profile-less users, blocked/inactive accounts).
+   - Check object-level authorization (IDOR), forged POST/bulk-action payloads, invalid state transitions, and missing session revocation on role/password/block changes.
+   - Check concurrency and data integrity (`transaction.atomic()`, `select_for_update()`, DB `CheckConstraint`/`UniqueConstraint`, idempotency races, backward-safe migrations).
+   - Check frontend/template hygiene (no raw `|safe` or `innerHTML` with untrusted data, no inline `style="..."` outside dynamic floor-plan coordinates, no native `alert()`/`confirm()`/`prompt()`, `rel="noopener noreferrer"` on every `target="_blank"`).
+   - Check rate-limiting, TOTP MFA boundaries (where implemented), secret-free audit/error logs, and `manage.py check --deploy` under production env settings.
+2. Review the diff against every acceptance criterion.
+3. Run the project test suite: `uv run python manage.py test`.
+4. Run Ruff: `uv run ruff check .`.
+5. Report the exact result of both commands and any holes found & fixed during the adversarial self-review. If a command cannot run or fails, report that without claiming success and explain the blocker or failure.
+6. Stop and provide a concise summary for the user's review.
 
 Do not commit, push, or proceed to the next iteration until the user explicitly approves those actions. User approval to continue authorizes only the scope they approved; it does not authorize unrelated changes.
 
