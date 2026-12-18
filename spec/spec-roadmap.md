@@ -40,4 +40,17 @@
 - [x] **Iteration 11. Final audit and deployment** (Railway + PostgreSQL + Volume + Cron)
   - Run Ruff, `uv run python manage.py check --deploy`, migrate preserved content to Railway PostgreSQL, configure `/media/` from Volume and Cron jobs (`expire_reservations`, `process_emails`), and perform a smoke test on `savoure.up.railway.app`.
 
+## Block 5: Post-Baseline Security Hardening & Adversarial Verification
+
+> Every iteration in Block 5 (and any future change) must pass the **Mandatory Pre-PR Adversarial / Red-Team Checklist** in `AGENTS.md` §9 and `spec/spec-security-infra.md` §6 before opening a PR.
+
+- [x] **Iteration 12. Superadmin Handover** (`spec-admin.md` §3.5)
+  - Implement `SuperadminHandover` model + migration, 3-step atomic ownership transfer (`/staff/superadmin/handover/`), password re-authentication, explicit recipient acceptance, session revocation, clean BEM CSS, and audit logs.
+- [x] **Iteration 13. Anonymous Reservation Management** (`spec-reservations.md` §4 & §7)
+  - Implement signed management links (`/reservations/manage/<public_id>/<token>/`), accessible custom confirmation modal (clean BEM CSS, no native `confirm()`), atomic idempotent cancellation, and `EmailOutbox` cancellation notices.
+- [x] **Iteration 14. Per-IP Rate-Limiting** (`spec-security-infra.md`)
+  - Implement cache-backed per-IP rate limiting (`429 Too Many Requests` + `Retry-After` + `SecurityAuditLog`) on `/staff/login/`, `/guest/register/`, `/reservations/`, `/reservations/contact/`, and `/reservations/newsletter/`.
+- [ ] **Iteration 15. TOTP MFA for `/backstage/` and Superadmin Handover** (`spec-authentication.md`, `spec-admin.md` §3.7)
+  - Enforce TOTP MFA on every `/backstage/` route and sensitive administrative action (including Superadmin handover initiation and confirmation), with recovery codes stored hashed and full adversarial bypass tests.
+
 > Do not treat the `[x]` entries as a current implementation report. Revisit them only after the modular specifications are complete, then verify the actual application and update the roadmap based on evidence.
