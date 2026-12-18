@@ -185,3 +185,61 @@ class StaffMessageRead(models.Model):
                 name="unique_staff_message_read",
             ),
         )
+
+
+class SuperadminHandover(models.Model):
+    """
+    Auditable, multi-step ownership transfer from the current Superadmin to an eligible recipient.
+    Enforces explicit recipient acceptance, password re-authentication, and atomic role swap.
+    """
+
+    class Status(models.TextChoices):
+        PENDING_ACCEPTANCE = "pending_acceptance", "Очікує згоди отримувача"
+        ACCEPTED = "accepted", "Прийнято отримувачем (очікує фінального підтвердження)"
+        COMPLETED = "completed", "Завершено"
+        CANCELLED = "cancelled", "Скасовано"
+        EXPIRED = "expired", "Прострочено"
+
+    OUTGOING_ROLE_CHOICES: tuple[tuple[str, str], ...] = (
+        (UserProfile.Role.TECH_ADMIN, UserProfile.Role.TECH_ADMIN.label),
+        (UserProfile.Role.MANAGER, UserProfile.Role.MANAGER.label),
+        (UserProfile.Role.GUEST, UserProfile.Role.GUEST.label),
+    )
+
+    initiator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="initiated_handovers",
+        verbose_name="Поточний Superadmin",
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="received_handovers",
+        verbose_name="Отримувач прав",
+    )
+    outgoing_role = models.CharField(
+        "Нова роль попереднього власника",
+        max_length=32,
+        choices=OUTGOING_ROLE_CHOICES,
+        default=UserProfile.Role.TECH_ADMIN,
+    )
+    status = models.CharField(
+        "Статус передачі",
+        max_length=32,
+        choices=Status.choices,
+        default=Status.PENDING_ACCEPTANCE,
+        db_index=True,
+    )
+    expires_at = models.DateTimeField("Дійсно до")
+    accepted_at = models.DateTimeField("Прийнято о", null=True, blank=True)
+    completed_at = models.DateTimeField("Завершено о", null=True, blank=True)
+    created_at = models.DateTimeField("Створено", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "передача прав Superadmin"
+        verbose_name_plural = "передачі прав Superadmin"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"Handover {self.initiator} → {self.recipient} ({self.get_status_display()})"
