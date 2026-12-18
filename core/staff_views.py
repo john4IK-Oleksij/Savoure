@@ -122,13 +122,21 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     status_filter = request.GET.get("status", "").strip()
     source_filter = request.GET.get("source", "").strip()
 
+    parsed_date: date | None = None
+    if date_filter:
+        try:
+            parsed_date = date.fromisoformat(date_filter)
+        except ValueError:
+            messages.warning(request, "Некоректний формат дати фільтра. Показано всі дати.")
+            date_filter = ""
+
     reservations_qs = Reservation.objects.all()
     if q:
         reservations_qs = reservations_qs.filter(
             Q(name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q)
         )
-    if date_filter:
-        reservations_qs = reservations_qs.filter(date=date_filter)
+    if parsed_date is not None:
+        reservations_qs = reservations_qs.filter(date=parsed_date)
     if status_filter:
         reservations_qs = reservations_qs.filter(status=status_filter)
     if source_filter:
@@ -143,7 +151,7 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     )
     contacts = ContactMessage.objects.all()[:30]
 
-    plan_date = date.fromisoformat(date_filter) if date_filter else date.today()
+    plan_date = parsed_date if parsed_date is not None else date.today()
     confirmed_tables = list(
         Reservation.objects.filter(
             date=plan_date,
@@ -198,22 +206,42 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
     UserProfile.Role.TECH_ADMIN,
 )
 def manager_reservation_action(request: HttpRequest, pk: int) -> HttpResponse:
-    reservation = get_object_or_404(Reservation, pk=pk)
     new_status = request.POST.get("status", "").strip()
-    allowed = {
-        Reservation.Status.CONFIRMED,
-        Reservation.Status.CANCELLED,
-        Reservation.Status.COMPLETED,
+    allowed_transitions: dict[str, set[str]] = {
+        Reservation.Status.HOLD: {
+            Reservation.Status.CONFIRMED,
+            Reservation.Status.CANCELLED,
+        },
+        Reservation.Status.AWAITING_CONFIRMATION: {
+            Reservation.Status.CONFIRMED,
+            Reservation.Status.CANCELLED,
+        },
+        Reservation.Status.PENDING: {
+            Reservation.Status.CONFIRMED,
+            Reservation.Status.CANCELLED,
+        },
+        Reservation.Status.CONFIRMED: {
+            Reservation.Status.CANCELLED,
+            Reservation.Status.COMPLETED,
+        },
     }
-    if new_status not in allowed:
-        messages.error(request, "Недопустимий статус бронювання.")
-        return redirect("core:manager_dashboard")
 
-    reservation.status = new_status
-    if new_status == Reservation.Status.CONFIRMED:
-        reservation.confirmed_at = datetime.now(dt_timezone.utc)
-        reservation.expires_at = None
-    reservation.save(update_fields=["status", "confirmed_at", "expires_at", "updated_at"])
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        previous_status = reservation.status
+        if new_status not in allowed_transitions.get(previous_status, set()):
+            messages.error(
+                request,
+                "Недопустимий перехід статусу бронювання "
+                f"({previous_status} → {new_status or '—'}).",
+            )
+            return redirect("core:manager_dashboard")
+
+        reservation.status = new_status
+        if new_status == Reservation.Status.CONFIRMED:
+            reservation.confirmed_at = datetime.now(dt_timezone.utc)
+            reservation.expires_at = None
+        reservation.save(update_fields=["status", "confirmed_at", "expires_at", "updated_at"])
 
     SecurityAuditLog.objects.create(
         actor=request.user,
@@ -221,7 +249,7 @@ def manager_reservation_action(request: HttpRequest, pk: int) -> HttpResponse:
         target_model="Reservation",
         target_id=str(reservation.pk),
         ip_address=request.META.get("REMOTE_ADDR"),
-        details={"new_status": new_status},
+        details={"previous_status": previous_status, "new_status": new_status},
     )
     status_label = reservation.get_status_display()
     messages.success(
@@ -264,6 +292,20 @@ def manager_create_phone_reservation(request: HttpRequest) -> HttpResponse:
     if not (1 <= guests <= 8):
         messages.error(request, "Кількість гостей має бути від 1 до 8.")
         return redirect("core:manager_dashboard")
+
+    if table_number is not None and not (1 <= table_number <= 12):
+        messages.error(request, "Номер столика має бути від 1 до 12.")
+        return redirect("core:manager_dashboard")
+
+    if email:
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.core.validators import validate_email
+
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            messages.error(request, "Вкажіть коректну адресу електронної пошти.")
+            return redirect("core:manager_dashboard")
 
     try:
         with transaction.atomic():
@@ -357,6 +399,14 @@ def manager_staff_create(request: HttpRequest) -> HttpResponse:
     role = request.POST.get("role", "").strip()
 
     if role not in MANAGER_SUBORDINATE_ROLES:
+        SecurityAuditLog.objects.create(
+            actor=request.user,
+            action="privilege_escalation_attempt",
+            target_model="UserProfile",
+            target_id=username[:64],
+            ip_address=request.META.get("REMOTE_ADDR"),
+            details={"attempted_role": role},
+        )
         messages.error(request, "Можна призначати лише ролі Chef, Sous-Chef або Content Manager.")
         return redirect("core:manager_dashboard")
 
@@ -366,6 +416,17 @@ def manager_staff_create(request: HttpRequest) -> HttpResponse:
 
     existing_user = User.objects.filter(username=username).first()
     if existing_user is not None:
+        if existing_user.is_superuser or existing_user.is_staff:
+            SecurityAuditLog.objects.create(
+                actor=request.user,
+                action="privilege_escalation_attempt",
+                target_model="User",
+                target_id=str(existing_user.pk),
+                ip_address=request.META.get("REMOTE_ADDR"),
+                details={"reason": "cannot_reassign_privileged_account"},
+            )
+            messages.error(request, f"Користувач «{username}» має керівну роль.")
+            return redirect("core:manager_dashboard")
         existing_profile = getattr(existing_user, "profile", None)
         if existing_profile is None or existing_profile.role == UserProfile.Role.GUEST:
             with transaction.atomic():
@@ -953,6 +1014,10 @@ def manager_reservation_edit(request: HttpRequest, pk: int) -> HttpResponse:
 
     if not (1 <= guests <= 8):
         messages.error(request, "Кількість гостей має бути від 1 до 8.")
+        return redirect("core:manager_dashboard")
+
+    if table_number is not None and not (1 <= table_number <= 12):
+        messages.error(request, "Номер столика має бути від 1 до 12.")
         return redirect("core:manager_dashboard")
 
     try:

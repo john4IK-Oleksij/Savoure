@@ -1136,3 +1136,147 @@ class Iteration4I18nAndPopupTests(TestCase):
         dockerfile = (base_dir / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("gettext", dockerfile)
         self.assertIn("compilemessages", dockerfile)
+
+
+class Iteration6ManagerWorkspaceTests(TestCase):
+    def setUp(self) -> None:
+        self.manager = User.objects.create_user(
+            username="iter6_manager",
+            email="mgr6@savoure.example",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=self.manager, role=UserProfile.Role.MANAGER)
+
+    def test_manager_dashboard_handles_invalid_date_and_filters_safely(self) -> None:
+        self.client.force_login(self.manager)
+        resp = self.client.get("/staff/manager/?date=not-a-date&q=test")
+        self.assertEqual(resp.status_code, 200)
+
+    def test_manager_reservation_action_enforces_valid_state_transitions(self) -> None:
+        from datetime import date, time
+
+        from reservations.models import Reservation
+
+        res = Reservation.objects.create(
+            name="Transition Guest",
+            email="trans@example.com",
+            date=date(2026, 12, 28),
+            time=time(19, 0),
+            guests=2,
+            table_number=7,
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+        )
+        self.client.force_login(self.manager)
+
+        # Invalid: AWAITING_CONFIRMATION -> COMPLETED
+        self.client.post(
+            f"/staff/manager/reservations/{res.pk}/status/",
+            {"status": Reservation.Status.COMPLETED},
+        )
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.AWAITING_CONFIRMATION)
+
+        # Valid: AWAITING_CONFIRMATION -> CONFIRMED -> COMPLETED
+        self.client.post(
+            f"/staff/manager/reservations/{res.pk}/status/",
+            {"status": Reservation.Status.CONFIRMED},
+        )
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.CONFIRMED)
+        self.assertIsNotNone(res.confirmed_at)
+
+        self.client.post(
+            f"/staff/manager/reservations/{res.pk}/status/",
+            {"status": Reservation.Status.COMPLETED},
+        )
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.COMPLETED)
+
+        # Invalid: COMPLETED -> CONFIRMED (terminal state)
+        self.client.post(
+            f"/staff/manager/reservations/{res.pk}/status/",
+            {"status": Reservation.Status.CONFIRMED},
+        )
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.COMPLETED)
+
+    def test_manager_phone_reservation_validates_table_and_email(self) -> None:
+        from reservations.models import Reservation
+
+        self.client.force_login(self.manager)
+        # Out-of-range table rejected
+        self.client.post(
+            "/staff/manager/reservations/phone/",
+            {
+                "name": "Bad Table",
+                "phone": "+380991112233",
+                "date": "2026-12-29",
+                "time": "19:00",
+                "guests": "2",
+                "table_number": "15",
+            },
+        )
+        self.assertFalse(Reservation.objects.filter(name="Bad Table").exists())
+
+        # Malformed email rejected
+        self.client.post(
+            "/staff/manager/reservations/phone/",
+            {
+                "name": "Bad Email",
+                "email": "not-an-email",
+                "date": "2026-12-29",
+                "time": "19:00",
+                "guests": "2",
+                "table_number": "3",
+            },
+        )
+        self.assertFalse(Reservation.objects.filter(name="Bad Email").exists())
+
+        # Valid phone reservation without email succeeds as CONFIRMED
+        self.client.post(
+            "/staff/manager/reservations/phone/",
+            {
+                "name": "Phone VIP",
+                "phone": "+380991112233",
+                "date": "2026-12-29",
+                "time": "19:00",
+                "guests": "4",
+                "table_number": "3",
+            },
+        )
+        created = Reservation.objects.get(name="Phone VIP")
+        self.assertEqual(created.status, Reservation.Status.CONFIRMED)
+        self.assertEqual(created.source, Reservation.Source.MANAGER_PHONE)
+        self.assertEqual(created.created_by, self.manager)
+
+    def test_manager_cannot_escalate_roles_or_reassign_superuser(self) -> None:
+        orphan_su = User.objects.create_superuser(
+            username="iter6_orphan_su",
+            email="su6@savoure.example",
+            password="StrongPassword123!",
+        )
+        self.client.force_login(self.manager)
+
+        # Cannot appoint Superadmin
+        self.client.post(
+            "/staff/manager/staff/create/",
+            {
+                "username": "new_boss",
+                "email": "boss@example.com",
+                "role": UserProfile.Role.SUPERADMIN,
+            },
+        )
+        self.assertFalse(User.objects.filter(username="new_boss").exists())
+
+        # Cannot reassign profile-less superuser to Chef
+        self.client.post(
+            "/staff/manager/staff/create/",
+            {"username": orphan_su.username, "role": UserProfile.Role.CHEF},
+        )
+        self.assertFalse(UserProfile.objects.filter(user=orphan_su).exists())
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                actor=self.manager,
+                action="privilege_escalation_attempt",
+            ).exists()
+        )
