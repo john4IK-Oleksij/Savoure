@@ -213,3 +213,87 @@ class ReservationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Reservation.objects.exists())
         self.assertFalse(EmailOutbox.objects.exists())
+
+
+class Iteration5ReservationOutboxTests(TestCase):
+    def test_confirm_by_token_sets_email_verified_at_and_rejects_hold(self) -> None:
+        from datetime import date, time, timedelta
+        from datetime import timezone as dt_timezone
+
+        from reservations.services import (
+            confirm_reservation_by_token,
+            generate_confirmation_token,
+        )
+
+        # 1. HOLD reservation cannot be confirmed by token
+        hold_res = Reservation.objects.create(
+            name="Hold Guest",
+            email="hold@example.com",
+            date=date(2026, 12, 28),
+            time=time(19, 0),
+            guests=2,
+            table_number=4,
+            status=Reservation.Status.HOLD,
+            expires_at=datetime.now(dt_timezone.utc) + timedelta(minutes=5),
+        )
+        ok_hold, _ = confirm_reservation_by_token(
+            hold_res.public_id,
+            generate_confirmation_token(hold_res.public_id),
+        )
+        self.assertFalse(ok_hold)
+        hold_res.refresh_from_db()
+        self.assertEqual(hold_res.status, Reservation.Status.HOLD)
+
+        # 2. AWAITING_CONFIRMATION sets both confirmed_at and email_verified_at
+        awaiting = Reservation.objects.create(
+            name="Verify Guest",
+            email="verify@example.com",
+            date=date(2026, 12, 28),
+            time=time(20, 0),
+            guests=2,
+            table_number=5,
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+            expires_at=datetime.now(dt_timezone.utc) + timedelta(hours=12),
+        )
+        ok, _ = confirm_reservation_by_token(
+            awaiting.public_id,
+            generate_confirmation_token(awaiting.public_id),
+        )
+        self.assertTrue(ok)
+        awaiting.refresh_from_db()
+        self.assertEqual(awaiting.status, Reservation.Status.CONFIRMED)
+        self.assertIsNotNone(awaiting.confirmed_at)
+        self.assertIsNotNone(awaiting.email_verified_at)
+
+    def test_transient_initial_email_failure_stays_pending_for_outbox_retry(self) -> None:
+        from datetime import date, time
+        from unittest.mock import patch
+
+        from reservations.services import create_guest_reservation, process_email_outbox
+
+        with patch(
+            "reservations.services.send_email_with_status",
+            return_value=(False, "Temporary SMTP timeout"),
+        ):
+            res = create_guest_reservation(
+                name="Retry Guest",
+                email="retry@example.com",
+                phone="",
+                visit_date=date(2026, 12, 29),
+                visit_time=time(19, 0),
+                guests=2,
+                table_number=6,
+                idempotency_key="iter5-retry-key-1",
+            )
+
+        self.assertEqual(res.status, Reservation.Status.AWAITING_CONFIRMATION)
+        outbox = EmailOutbox.objects.get(recipient_email="retry@example.com")
+        self.assertEqual(outbox.status, EmailOutbox.Status.PENDING)
+        self.assertEqual(outbox.attempts, 1)
+
+        # Retrying via process_email_outbox succeeds (using Django test locmem backend)
+        stats = process_email_outbox()
+        self.assertEqual(stats["accepted"], 1)
+        outbox.refresh_from_db()
+        self.assertEqual(outbox.status, EmailOutbox.Status.ACCEPTED)
+        self.assertEqual(outbox.attempts, 2)
