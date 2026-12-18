@@ -350,11 +350,11 @@
 
 
 ----------------------------------------------------------------------------------------------------
-[x] ІТЕРАЦІЯ 9: ХАРДЕНІНГ ПРОДАКШНУ ТА ПОВНИЙ АУДИТ БЕЗПЕКИ (CHECK --DEPLOY 100%)
+[ ] ІТЕРАЦІЯ 9: ХАРДЕНІНГ ПРОДАКШНУ ТА ПОВНИЙ АУДИТ БЕЗПЕКИ (CHECK --DEPLOY 100%)
 ----------------------------------------------------------------------------------------------------
-[x] Крок 9.1: Захист кук: SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE, SESSION_COOKIE_HTTPONLY.
-[x] Крок 9.2: Суворий HTTPS-транспорт: SECURE_SSL_REDIRECT, SECURE_HSTS_SECONDS (1 рік), SECURE_HSTS_PRELOAD.
-[x] Крок 9.3: Аудит деплою: 100% відповідність Django Security Checklist (0 warnings, 0 errors).
+[ ] Крок 9.1: Захист кук: SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE, SESSION_COOKIE_HTTPONLY.
+[ ] Крок 9.2: Суворий HTTPS-транспорт: SECURE_SSL_REDIRECT, SECURE_HSTS_SECONDS (1 рік), SECURE_HSTS_PRELOAD.
+[ ] Крок 9.3: Аудит деплою: 100% відповідність Django Security Checklist (0 warnings, 0 errors).
 
 * Файли, що створені / змінені:
   - config/settings.py (додано повний комплекс безпеки для продакшну)
