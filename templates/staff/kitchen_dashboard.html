@@ -134,9 +134,10 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
         <p style="font-size:13px;color:#94a3b8;margin-top:0;">Схема залу на сьогодні ({{ plan_date|date:"d.m.Y" }}): зайнято {{ today_booked_tables|length }}/12</p>
         {% include "reservations/_floor_plan_svg.html" %}
     </div>
+    {{ today_booked_tables|json_script:"kitchen-booked-tables-data" }}
     <script>
     (function () {
-        const booked = new Set({{ today_booked_tables|safe }});
+        const booked = new Set(JSON.parse(document.getElementById("kitchen-booked-tables-data").textContent));
         const plan = document.getElementById("kitchen-floor-plan");
         if (plan) {
             plan.querySelectorAll("[data-table]").forEach((el) => {
