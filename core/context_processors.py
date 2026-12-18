@@ -13,7 +13,11 @@ CONTACT_HANDLER_ROLES: frozenset[str] = frozenset(
 
 
 def get_unread_staff_count(user: Any) -> int:
-    if not user or not getattr(user, "is_authenticated", False):
+    if (
+        not user
+        or not getattr(user, "is_authenticated", False)
+        or not getattr(user, "is_active", False)
+    ):
         return 0
     profile: UserProfile | None = getattr(user, "profile", None)
     if profile is None or profile.is_blocked or profile.role not in ALL_STAFF_ROLES:
@@ -27,7 +31,11 @@ def get_unread_staff_count(user: Any) -> int:
 
 
 def get_unprocessed_contacts_count(user: Any) -> int:
-    if not user or not getattr(user, "is_authenticated", False):
+    if (
+        not user
+        or not getattr(user, "is_authenticated", False)
+        or not getattr(user, "is_active", False)
+    ):
         return 0
     profile: UserProfile | None = getattr(user, "profile", None)
     if profile is None or profile.is_blocked or profile.role not in CONTACT_HANDLER_ROLES:
