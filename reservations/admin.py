@@ -4,7 +4,7 @@ from django.http import HttpRequest
 from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
 
-from reservations.models import ContactMessage, NewsletterSubscriber, Reservation
+from reservations.models import ContactMessage, EmailOutbox, NewsletterSubscriber, Reservation
 
 _EIFFEL_ICON_SVG = mark_safe(
     '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" '
@@ -244,3 +244,46 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin[NewsletterSubscriber]):
             '</span>',
             _EIFFEL_ICON_SVG,
         )
+
+
+@admin.register(EmailOutbox)
+class EmailOutboxAdmin(admin.ModelAdmin[EmailOutbox]):
+    list_display = (
+        "created_at",
+        "status",
+        "recipient_email",
+        "subject",
+        "attempts",
+        "sent_at",
+    )
+    list_filter = ("status", "created_at")
+    search_fields = ("recipient_email", "subject", "last_error")
+    readonly_fields = (
+        "recipient_email",
+        "subject",
+        "body_text",
+        "body_html",
+        "status",
+        "attempts",
+        "last_error",
+        "created_at",
+        "sent_at",
+    )
+    ordering = ("-created_at",)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(
+        self,
+        request: HttpRequest,
+        obj: EmailOutbox | None = None,
+    ) -> bool:
+        return False
+
+    def has_delete_permission(
+        self,
+        request: HttpRequest,
+        obj: EmailOutbox | None = None,
+    ) -> bool:
+        return False

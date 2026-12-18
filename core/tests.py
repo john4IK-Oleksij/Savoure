@@ -1783,6 +1783,80 @@ class SuperadminHandoverTests(TestCase):
         self.assertEqual(self.owner.profile.role, UserProfile.Role.SUPERADMIN)
 
 
+class ReservationFormAndRegisterFixTests(TestCase):
+    def test_reservation_form_phone_optional_and_guests_max_eight(self) -> None:
+        from datetime import date, timedelta
+
+        from reservations.forms import ReservationForm
+
+        future_date = (date.today() + timedelta(days=20)).isoformat()
+        form_no_phone = ReservationForm(
+            data={
+                "name": "Oleksii Boiko",
+                "email": "guest@example.com",
+                "phone": "",
+                "date": future_date,
+                "time": "19:00",
+                "guests": "2",
+                "table_number": "1",
+            }
+        )
+        self.assertTrue(form_no_phone.is_valid(), form_no_phone.errors)
+        self.assertNotIn("required", form_no_phone.fields["phone"].widget.attrs)
+
+        form_too_many = ReservationForm(
+            data={
+                "name": "Big Party",
+                "email": "party@example.com",
+                "phone": "",
+                "date": future_date,
+                "time": "19:00",
+                "guests": "9",
+                "table_number": "1",
+            }
+        )
+        self.assertFalse(form_too_many.is_valid())
+        self.assertIn("guests", form_too_many.errors)
+
+    def test_guest_register_accepts_first_and_last_name_with_space(self) -> None:
+        from django.core.cache import cache
+
+        cache.clear()
+        resp = self.client.post(
+            "/guest/register/",
+            {
+                "username": "Oleksii Boiko",
+                "email": "oleksii@savoure.example",
+                "password": "VeryStrongPassword987!",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        user = User.objects.get(username="Oleksii_Boiko")
+        self.assertEqual(user.first_name, "Oleksii")
+        self.assertEqual(user.last_name, "Boiko")
+        self.assertEqual(user.profile.role, UserProfile.Role.GUEST)
+
+    def test_email_outbox_registered_readonly_and_500_logs_system_error(self) -> None:
+        from django.contrib.auth.models import AnonymousUser
+
+        from config.urls import custom_server_error
+        from reservations.models import EmailOutbox
+
+        self.assertTrue(admin.site.is_registered(EmailOutbox))
+
+        factory = RequestFactory()
+        req = factory.get("/broken-test-path/")
+        req.user = AnonymousUser()
+        resp = custom_server_error(req)
+        self.assertEqual(resp.status_code, 500)
+        self.assertTrue(
+            SystemErrorLog.objects.filter(
+                error_code="500",
+                path="/broken-test-path/",
+            ).exists()
+        )
+
+
 class SecurityHardeningAuditTests(TestCase):
     def setUp(self) -> None:
         from django.core.cache import cache

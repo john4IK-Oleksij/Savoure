@@ -32,7 +32,14 @@ def custom_server_error(request: HttpRequest) -> HttpResponse:
 
     # Record incident in SystemErrorLog for Tech-Admin
     try:
+        from django.db import connection
+
         from core.models import SystemErrorLog
+
+        if connection.in_atomic_block and connection.needs_rollback:
+            connection.set_rollback(False)
+        elif connection.connection is not None and not connection.is_usable():
+            connection.close()
 
         user = getattr(request, "user", None)
         is_auth = bool(user and getattr(user, "is_authenticated", False))
