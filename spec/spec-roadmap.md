@@ -37,7 +37,7 @@
 
 - [x] **Iteration 10. Automated security and business-logic tests**
   - Cover RBAC, `/backstage/` isolation, Sous-Chef restrictions, read-only kitchen view, race conditions, five-minute holds/12-hour expiry, `EmailOutbox`, manager search, staff chat, localization, and image validation.
-- [ ] **Iteration 11. Final audit and deployment** (Railway + PostgreSQL + Volume + Cron)
+- [x] **Iteration 11. Final audit and deployment** (Railway + PostgreSQL + Volume + Cron)
   - Run Ruff, `uv run python manage.py check --deploy`, migrate preserved content to Railway PostgreSQL, configure `/media/` from Volume and Cron jobs (`expire_reservations`, `process_emails`), and perform a smoke test on `savoure.up.railway.app`.
 
 > Do not treat the `[x]` entries as a current implementation report. Revisit them only after the modular specifications are complete, then verify the actual application and update the roadmap based on evidence.
