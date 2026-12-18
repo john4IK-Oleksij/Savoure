@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Manage Reservation" %} — Savoure{% endblock %}
+
+{% block content %}
+<section style="max-width:680px;margin:120px auto 80px;padding:32px;background:#0f172a;color:#e2e8f0;border:1px solid rgba(244,199,63,0.35);border-radius:16px;">
+    <h1 style="color:#f4c73f;margin-top:0;">{% trans "Your Savoure Reservation" %}</h1>
+    <div style="display:grid;gap:10px;margin:20px 0;">
+        <p><strong>{% trans "Guest" %}:</strong> {{ reservation.name }}</p>
+        <p><strong>{% trans "Date & Time" %}:</strong> {{ reservation.date|date:"d.m.Y" }} {{ reservation.time|time:"H:i" }}</p>
+        <p><strong>{% trans "Guests" %}:</strong> {{ reservation.guests }}</p>
+        {% if reservation.table_number %}
+            <p><strong>{% trans "Table" %}:</strong> №{{ reservation.table_number }}</p>
+        {% endif %}
+        <p><strong>{% trans "Status" %}:</strong> {{ reservation.get_status_display }}</p>
+    </div>
+
+    {% if can_cancel %}
+        <button
+            type="button"
+            id="open-cancel-modal"
+            style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:12px 20px;cursor:pointer;font-weight:600;"
+        >
+            {% trans "Cancel reservation" %}
+        </button>
+
+        <div
+            id="cancel-confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-modal-title"
+            hidden
+            style="position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;"
+        >
+            <div style="background:#1e293b;color:#f8fafc;max-width:460px;width:100%;padding:24px;border-radius:12px;border:1px solid rgba(244,199,63,0.4);">
+                <h2 id="cancel-modal-title" style="margin-top:0;color:#f4c73f;">
+                    {% trans "Cancel reservation?" %}
+                </h2>
+                <p>
+                    {% blocktrans with visit_dt=reservation.date|date:"d.m.Y" visit_tm=reservation.time|time:"H:i" guest_count=reservation.guests %}
+                        Cancel this reservation for {{ visit_dt }} {{ visit_tm }} for {{ guest_count }} guests? Cancelling releases your table.
+                    {% endblocktrans %}
+                </p>
+                <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px;">
+                    <button
+                        type="button"
+                        id="keep-reservation-btn"
+                        style="background:#334155;color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;"
+                    >
+                        {% trans "Keep reservation" %}
+                    </button>
+                    <form method="post" action="{% url 'reservations:cancel_reservation' reservation.public_id token %}" id="cancel-reservation-form">
+                        {% csrf_token %}
+                        <button
+                            type="submit"
+                            id="confirm-cancel-btn"
+                            style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600;"
+                        >
+                            {% trans "Cancel reservation" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function () {
+            const openBtn = document.getElementById("open-cancel-modal");
+            const modal = document.getElementById("cancel-confirm-modal");
+            const keepBtn = document.getElementById("keep-reservation-btn");
+            const form = document.getElementById("cancel-reservation-form");
+            const confirmBtn = document.getElementById("confirm-cancel-btn");
+
+            function openModal() {
+                if (!modal) return;
+                modal.hidden = false;
+                modal.style.display = "flex";
+                if (keepBtn) keepBtn.focus();
+            }
+
+            function closeModal() {
+                if (!modal) return;
+                modal.hidden = true;
+                modal.style.display = "none";
+                if (openBtn) openBtn.focus();
+            }
+
+            if (openBtn) openBtn.addEventListener("click", openModal);
+            if (keepBtn) keepBtn.addEventListener("click", closeModal);
+            if (modal) {
+                modal.addEventListener("click", (e) => {
+                    if (e.target === modal) closeModal();
+                });
+            }
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && modal && !modal.hidden) closeModal();
+            });
+            if (form && confirmBtn) {
+                form.addEventListener("submit", () => {
+                    confirmBtn.disabled = true;
+                });
+            }
+        })();
+        </script>
+    {% endif %}
+</section>
+{% endblock %}
