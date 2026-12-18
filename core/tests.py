@@ -1644,3 +1644,140 @@ class RateLimitSecurityTests(TestCase):
         )
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.json()["status"], "error")
+
+
+class SuperadminHandoverTests(TestCase):
+    def setUp(self) -> None:
+        self.owner = User.objects.create_superuser(
+            username="handover_owner",
+            email="owner@savoure.example",
+            password="OwnerPassword123!",
+        )
+        UserProfile.objects.create(user=self.owner, role=UserProfile.Role.SUPERADMIN)
+
+        self.tech = User.objects.create_user(
+            username="handover_tech",
+            email="tech@savoure.example",
+            password="TechPassword123!",
+            is_staff=True,
+            is_superuser=False,
+        )
+        UserProfile.objects.create(user=self.tech, role=UserProfile.Role.TECH_ADMIN)
+
+        self.manager = User.objects.create_user(
+            username="handover_mgr",
+            email="mgr@savoure.example",
+            password="MgrPassword123!",
+            is_staff=False,
+        )
+        UserProfile.objects.create(user=self.manager, role=UserProfile.Role.MANAGER)
+
+    def test_full_three_step_atomic_handover_happy_path(self) -> None:
+        from core.models import SuperadminHandover
+
+        # Step 1: Owner initiates handover to Tech-Admin, choosing outgoing_role=TECH_ADMIN
+        self.client.force_login(self.owner)
+        resp_init = self.client.post(
+            "/staff/superadmin/handover/initiate/",
+            {
+                "recipient_id": str(self.tech.pk),
+                "outgoing_role": UserProfile.Role.TECH_ADMIN,
+                "current_password": "OwnerPassword123!",
+            },
+        )
+        self.assertEqual(resp_init.status_code, 302)
+        handover = SuperadminHandover.objects.get(initiator=self.owner, recipient=self.tech)
+        self.assertEqual(handover.status, SuperadminHandover.Status.PENDING_ACCEPTANCE)
+
+        # Cannot confirm before recipient accepts
+        self.client.post(
+            f"/staff/superadmin/handover/{handover.pk}/confirm/",
+            {"current_password": "OwnerPassword123!", "confirm_transfer": "yes"},
+        )
+        handover.refresh_from_db()
+        self.assertEqual(handover.status, SuperadminHandover.Status.PENDING_ACCEPTANCE)
+
+        # Step 2: Recipient explicitly accepts with password re-authentication
+        self.client.force_login(self.tech)
+        resp_accept = self.client.post(
+            f"/staff/superadmin/handover/{handover.pk}/accept/",
+            {"current_password": "TechPassword123!"},
+        )
+        self.assertEqual(resp_accept.status_code, 302)
+        handover.refresh_from_db()
+        self.assertEqual(handover.status, SuperadminHandover.Status.ACCEPTED)
+
+        # Step 3: Owner confirms atomically with password re-authentication
+        self.client.force_login(self.owner)
+        resp_confirm = self.client.post(
+            f"/staff/superadmin/handover/{handover.pk}/confirm/",
+            {"current_password": "OwnerPassword123!", "confirm_transfer": "yes"},
+        )
+        self.assertEqual(resp_confirm.status_code, 302)
+
+        handover.refresh_from_db()
+        self.owner.refresh_from_db()
+        self.tech.refresh_from_db()
+        self.assertEqual(handover.status, SuperadminHandover.Status.COMPLETED)
+        self.assertEqual(self.owner.profile.role, UserProfile.Role.TECH_ADMIN)
+        self.assertFalse(self.owner.is_superuser)
+        self.assertTrue(self.owner.is_staff)
+        self.assertEqual(self.tech.profile.role, UserProfile.Role.SUPERADMIN)
+        self.assertTrue(self.tech.is_superuser)
+        self.assertTrue(self.tech.is_staff)
+        self.assertEqual(
+            UserProfile.objects.filter(role=UserProfile.Role.SUPERADMIN, is_blocked=False).count(),
+            1,
+        )
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(action="superadmin_handover_completed").exists()
+        )
+
+    def test_tech_admin_cannot_initiate_or_bypass_handover(self) -> None:
+        from core.models import SuperadminHandover
+
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get("/staff/superadmin/handover/").status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/staff/superadmin/handover/initiate/",
+                {
+                    "recipient_id": str(self.manager.pk),
+                    "outgoing_role": UserProfile.Role.GUEST,
+                    "current_password": "TechPassword123!",
+                },
+            ).status_code,
+            403,
+        )
+        self.assertFalse(SuperadminHandover.objects.exists())
+
+    def test_wrong_password_and_cancel_leave_ownership_unchanged(self) -> None:
+        from core.models import SuperadminHandover
+
+        self.client.force_login(self.owner)
+        # Wrong password rejected
+        self.client.post(
+            "/staff/superadmin/handover/initiate/",
+            {
+                "recipient_id": str(self.tech.pk),
+                "outgoing_role": UserProfile.Role.TECH_ADMIN,
+                "current_password": "WrongPassword!",
+            },
+        )
+        self.assertFalse(SuperadminHandover.objects.exists())
+
+        # Valid initiate then cancel
+        self.client.post(
+            "/staff/superadmin/handover/initiate/",
+            {
+                "recipient_id": str(self.tech.pk),
+                "outgoing_role": UserProfile.Role.TECH_ADMIN,
+                "current_password": "OwnerPassword123!",
+            },
+        )
+        handover = SuperadminHandover.objects.get()
+        self.client.post(f"/staff/superadmin/handover/{handover.pk}/cancel/")
+        handover.refresh_from_db()
+        self.assertEqual(handover.status, SuperadminHandover.Status.CANCELLED)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.profile.role, UserProfile.Role.SUPERADMIN)

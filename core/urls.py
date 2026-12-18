@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic.base import RedirectView
 
-from core import staff_views, views
+from core import handover_views, staff_views, views
 
 app_name = "core"
 
@@ -96,6 +96,32 @@ urlpatterns = [
     path("staff/chat/", staff_views.staff_chat_view, name="staff_chat"),
     path("staff/chat/unread-count/", staff_views.staff_unread_api, name="staff_unread_api"),
     path("staff/api/translate/", staff_views.staff_translate_api, name="staff_translate_api"),
+    # Superadmin Handover (dedicated 3-step ownership transfer)
+    path(
+        "staff/superadmin/handover/",
+        handover_views.superadmin_handover_dashboard,
+        name="superadmin_handover",
+    ),
+    path(
+        "staff/superadmin/handover/initiate/",
+        handover_views.superadmin_handover_initiate,
+        name="superadmin_handover_initiate",
+    ),
+    path(
+        "staff/superadmin/handover/<int:pk>/accept/",
+        handover_views.superadmin_handover_accept,
+        name="superadmin_handover_accept",
+    ),
+    path(
+        "staff/superadmin/handover/<int:pk>/confirm/",
+        handover_views.superadmin_handover_confirm,
+        name="superadmin_handover_confirm",
+    ),
+    path(
+        "staff/superadmin/handover/<int:pk>/cancel/",
+        handover_views.superadmin_handover_cancel,
+        name="superadmin_handover_cancel",
+    ),
     # Optional Guest Registration & Cabinet
     path("guest/register/", staff_views.guest_register_view, name="guest_register"),
     path("guest/cabinet/", staff_views.guest_cabinet, name="guest_cabinet"),

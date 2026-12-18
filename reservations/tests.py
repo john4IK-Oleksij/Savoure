@@ -300,3 +300,115 @@ class Iteration5ReservationOutboxTests(TestCase):
         outbox.refresh_from_db()
         self.assertEqual(outbox.status, EmailOutbox.Status.ACCEPTED)
         self.assertEqual(outbox.attempts, 2)
+
+
+class AnonymousReservationManagementTests(TestCase):
+    def test_valid_signed_link_views_and_cancels_idempotently(self) -> None:
+        from datetime import date, time
+
+        from reservations.services import generate_management_token
+
+        res = Reservation.objects.create(
+            name="Anon Guest",
+            email="anon@example.com",
+            date=date(2026, 12, 30),
+            time=time(19, 0),
+            guests=2,
+            table_number=9,
+            status=Reservation.Status.CONFIRMED,
+        )
+        token = generate_management_token(res.public_id)
+        manage_url = reverse(
+            "reservations:manage_reservation",
+            kwargs={"public_id": res.public_id, "token": token},
+        )
+        cancel_url = reverse(
+            "reservations:cancel_reservation",
+            kwargs={"public_id": res.public_id, "token": token},
+        )
+
+        # GET manage page succeeds
+        resp = self.client.get(manage_url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Anon Guest")
+        self.assertContains(resp, "cancel-confirm-modal")
+
+        # POST cancel atomically cancels and enqueues cancellation email
+        cancel_resp = self.client.post(cancel_url)
+        self.assertEqual(cancel_resp.status_code, 302)
+        res.refresh_from_db()
+        self.assertEqual(res.status, Reservation.Status.CANCELLED)
+        self.assertEqual(
+            EmailOutbox.objects.filter(
+                recipient_email="anon@example.com",
+                subject__icontains="cancelled",
+            ).count(),
+            1,
+        )
+
+        # Repeated POST is idempotent (no duplicate cancellation email)
+        repeat_resp = self.client.post(cancel_url)
+        self.assertEqual(repeat_resp.status_code, 302)
+        self.assertEqual(
+            EmailOutbox.objects.filter(
+                recipient_email="anon@example.com",
+                subject__icontains="cancelled",
+            ).count(),
+            1,
+        )
+
+    def test_tampered_or_mismatched_token_denied_with_403(self) -> None:
+        from datetime import date, time
+
+        from reservations.services import generate_management_token
+
+        res1 = Reservation.objects.create(
+            name="Guest One",
+            email="one@example.com",
+            date=date(2026, 12, 30),
+            time=time(19, 0),
+            guests=2,
+            table_number=10,
+            status=Reservation.Status.CONFIRMED,
+        )
+        res2 = Reservation.objects.create(
+            name="Guest Two",
+            email="two@example.com",
+            date=date(2026, 12, 30),
+            time=time(20, 0),
+            guests=2,
+            table_number=11,
+            status=Reservation.Status.CONFIRMED,
+        )
+        token_for_res1 = generate_management_token(res1.public_id)
+
+        # Using res1's token on res2's public_id -> 403
+        bad_manage = reverse(
+            "reservations:manage_reservation",
+            kwargs={"public_id": res2.public_id, "token": token_for_res1},
+        )
+        bad_cancel = reverse(
+            "reservations:cancel_reservation",
+            kwargs={"public_id": res2.public_id, "token": token_for_res1},
+        )
+        self.assertEqual(self.client.get(bad_manage).status_code, 403)
+        self.assertEqual(self.client.post(bad_cancel).status_code, 403)
+        res2.refresh_from_db()
+        self.assertEqual(res2.status, Reservation.Status.CONFIRMED)
+
+    def test_confirmation_email_includes_signed_management_link(self) -> None:
+        from datetime import date, time
+
+        from reservations.services import create_guest_reservation
+
+        res = create_guest_reservation(
+            name="Link Guest",
+            email="link@example.com",
+            phone="",
+            visit_date=date(2026, 12, 31),
+            visit_time=time(19, 0),
+            guests=2,
+            table_number=12,
+        )
+        outbox = EmailOutbox.objects.get(recipient_email="link@example.com")
+        self.assertIn(f"/reservations/manage/{res.public_id}/", outbox.body_text)

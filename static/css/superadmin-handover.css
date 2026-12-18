@@ -1,0 +1,45 @@
+.handover-lead {
+    color: #94a3b8;
+    margin-bottom: 16px;
+}
+
+.handover-active {
+    border: 1px solid #f4c73f;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    background: rgba(244, 199, 63, 0.06);
+}
+
+.handover-active__title {
+    margin-top: 0;
+    color: #f4c73f;
+}
+
+.handover-warning {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid #ef4444;
+}
+
+.handover-warning__list {
+    margin: 8px 0 0 18px;
+}
+
+.handover-form {
+    margin-top: 16px;
+    display: grid;
+    gap: 10px;
+    max-width: 460px;
+}
+
+.handover-cancel {
+    margin-top: 12px;
+}
+
+.handover-btn--danger {
+    background: #ef4444;
+    color: #fff;
+}
