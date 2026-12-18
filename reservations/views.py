@@ -144,3 +144,61 @@ def confirm_reservation(request: HttpRequest, public_id: object, token: str) -> 
     else:
         messages.error(request, msg)
     return redirect("reservations:reserve")
+
+
+def manage_reservation(request: HttpRequest, public_id: object, token: str) -> HttpResponse:
+    """Allow an anonymous guest to view and cancel their own reservation via a signed link."""
+    import uuid
+
+    from django.core.exceptions import PermissionDenied
+
+    from reservations.models import Reservation
+    from reservations.services import verify_management_token
+
+    uid = public_id if isinstance(public_id, uuid.UUID) else uuid.UUID(str(public_id))
+    if not verify_management_token(uid, token):
+        raise PermissionDenied("Недійсне або прострочене посилання керування бронюванням.")
+
+    reservation = Reservation.objects.filter(public_id=uid).first()
+    if reservation is None:
+        raise PermissionDenied("Бронювання не знайдено.")
+
+    can_cancel = reservation.status in Reservation.ACTIVE_STATUSES
+    return render(
+        request,
+        "reservations/manage.html",
+        {
+            "reservation": reservation,
+            "token": token,
+            "can_cancel": can_cancel,
+        },
+    )
+
+
+@require_POST
+def cancel_reservation(request: HttpRequest, public_id: object, token: str) -> HttpResponse:
+    """Atomically cancel an anonymous guest's reservation after explicit modal confirmation."""
+    import uuid
+
+    from django.core.exceptions import PermissionDenied
+
+    from reservations.services import (
+        cancel_reservation_by_management_token,
+        verify_management_token,
+    )
+
+    uid = public_id if isinstance(public_id, uuid.UUID) else uuid.UUID(str(public_id))
+    if not verify_management_token(uid, token):
+        raise PermissionDenied("Недійсне або прострочене посилання керування бронюванням.")
+
+    ok, msg = cancel_reservation_by_management_token(uid, token)
+    if ok:
+        messages.success(request, msg)
+    else:
+        messages.error(request, msg)
+    return redirect(
+        reverse(
+            "reservations:manage_reservation",
+            kwargs={"public_id": uid, "token": token},
+        )
+    )

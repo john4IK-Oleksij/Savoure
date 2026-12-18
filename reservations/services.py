@@ -22,6 +22,7 @@ error_logger = logging.getLogger("savoure.errors")
 HOLD_DURATION = timedelta(minutes=5)
 CONFIRMATION_DURATION = timedelta(hours=12)
 CONFIRMATION_MAX_AGE_SECONDS = int(CONFIRMATION_DURATION.total_seconds())
+MANAGEMENT_MAX_AGE_SECONDS = int(timedelta(days=30).total_seconds())
 MAX_EMAIL_ATTEMPTS = 3
 
 
@@ -33,6 +34,20 @@ def clean_email_subject(subject: str) -> str:
 def generate_confirmation_token(public_id: uuid.UUID) -> str:
     signer = TimestampSigner(salt="savoure-reservation-confirm")
     return signer.sign(str(public_id))
+
+
+def generate_management_token(public_id: uuid.UUID) -> str:
+    signer = TimestampSigner(salt="savoure-reservation-manage")
+    return signer.sign(str(public_id))
+
+
+def verify_management_token(public_id: uuid.UUID, token: str) -> bool:
+    signer = TimestampSigner(salt="savoure-reservation-manage")
+    try:
+        unsigned_value = signer.unsign(token, max_age=MANAGEMENT_MAX_AGE_SECONDS)
+    except (SignatureExpired, BadSignature):
+        return False
+    return unsigned_value == str(public_id)
 
 
 def pick_random_free_table(visit_date: date, visit_time: time) -> int | None:
@@ -156,6 +171,13 @@ def create_guest_reservation(
         )
         confirm_url = f"{base_url.rstrip('/')}{confirm_path}" if base_url else confirm_path
 
+        manage_token = generate_management_token(reservation.public_id)
+        manage_path = reverse(
+            "reservations:manage_reservation",
+            kwargs={"public_id": reservation.public_id, "token": manage_token},
+        )
+        manage_url = f"{base_url.rstrip('/')}{manage_path}" if base_url else manage_path
+
         subject = clean_email_subject(
             f"Savoure — Confirm your table reservation ({visit_date:%d.%m.%Y} {visit_time:%H:%M})"
         )
@@ -165,7 +187,8 @@ def create_guest_reservation(
             f"Date: {visit_date:%d.%m.%Y} at {visit_time:%H:%M}\n"
             f"Table: №{reservation.table_number}\n"
             f"Guests: {guests}\n"
-            f"Confirmation link: {confirm_url}\n\n"
+            f"Confirmation link: {confirm_url}\n"
+            f"Manage or cancel reservation: {manage_url}\n\n"
             f"If not confirmed within 12 hours, the reservation will be automatically cancelled."
         )
 
@@ -192,6 +215,7 @@ def create_guest_reservation(
             "table_number": reservation.table_number,
             "guests": guests,
             "confirm_url": confirm_url,
+            "manage_url": manage_url,
             "reservation_number": reservation_number,
             "contact_url": contact_url,
         },
@@ -266,6 +290,55 @@ def confirm_reservation_by_token(public_id: uuid.UUID, token: str) -> tuple[bool
             ]
         )
         return True, "Дякуємо! Ваше бронювання столика у Savoure успішно підтверджено."
+
+
+def cancel_reservation_by_management_token(
+    public_id: uuid.UUID,
+    token: str,
+) -> tuple[bool, str]:
+    """
+    Verify signed management token and cancel an eligible reservation atomically.
+    Idempotent on already-cancelled reservations; enqueues cancellation notice email.
+    """
+    if not verify_management_token(public_id, token):
+        return False, "Недійсне або прострочене посилання керування бронюванням."
+
+    with transaction.atomic():
+        reservation = Reservation.objects.select_for_update().filter(public_id=public_id).first()
+        if reservation is None:
+            return False, "Бронювання не знайдено."
+
+        if reservation.status == Reservation.Status.CANCELLED:
+            return True, "Це бронювання вже скасовано."
+
+        if reservation.status in (
+            Reservation.Status.EXPIRED,
+            Reservation.Status.COMPLETED,
+        ):
+            return False, "Це бронювання вже не можна скасувати онлайн."
+
+        reservation.status = Reservation.Status.CANCELLED
+        reservation.expires_at = None
+        reservation.save(update_fields=["status", "expires_at", "updated_at"])
+
+        if reservation.email:
+            EmailOutbox.objects.create(
+                recipient_email=reservation.email,
+                subject=clean_email_subject(
+                    f"Savoure — Reservation cancelled "
+                    f"({reservation.date:%d.%m.%Y} {reservation.time:%H:%M})"
+                ),
+                body_text=(
+                    f"Hello {reservation.name},\n\n"
+                    f"Your reservation for {reservation.date:%d.%m.%Y} at "
+                    f"{reservation.time:%H:%M} ({reservation.guests} guests) has been cancelled "
+                    f"and your table has been released.\n\n"
+                    f"We hope to welcome you another time at Savoure."
+                ),
+                status=EmailOutbox.Status.PENDING,
+            )
+
+    return True, "Ваше бронювання успішно скасовано. Столик звільнено."
 
 
 def process_email_outbox(batch_size: int = 20) -> dict[str, int]:

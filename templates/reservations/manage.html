@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block title %}{% trans "Manage Reservation" %} — Savoure{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/reservation-manage.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="res-manage">
+    <h1 class="res-manage__title">{% trans "Your Savoure Reservation" %}</h1>
+    <div class="res-manage__details">
+        <p><strong>{% trans "Guest" %}:</strong> {{ reservation.name }}</p>
+        <p><strong>{% trans "Date & Time" %}:</strong> {{ reservation.date|date:"d.m.Y" }} {{ reservation.time|time:"H:i" }}</p>
+        <p><strong>{% trans "Guests" %}:</strong> {{ reservation.guests }}</p>
+        {% if reservation.table_number %}
+            <p><strong>{% trans "Table" %}:</strong> №{{ reservation.table_number }}</p>
+        {% endif %}
+        <p><strong>{% trans "Status" %}:</strong> {{ reservation.get_status_display }}</p>
+    </div>
+
+    {% if can_cancel %}
+        <button
+            type="button"
+            id="open-cancel-modal"
+            class="res-manage__btn res-manage__btn--danger"
+        >
+            {% trans "Cancel reservation" %}
+        </button>
+
+        <div
+            id="cancel-confirm-modal"
+            class="res-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-modal-title"
+            hidden
+        >
+            <div class="res-modal__panel">
+                <h2 id="cancel-modal-title" class="res-modal__title">
+                    {% trans "Cancel reservation?" %}
+                </h2>
+                <p>
+                    {% blocktrans with visit_dt=reservation.date|date:"d.m.Y" visit_tm=reservation.time|time:"H:i" guest_count=reservation.guests %}
+                        Cancel this reservation for {{ visit_dt }} {{ visit_tm }} for {{ guest_count }} guests? Cancelling releases your table.
+                    {% endblocktrans %}
+                </p>
+                <div class="res-modal__actions">
+                    <button
+                        type="button"
+                        id="keep-reservation-btn"
+                        class="res-manage__btn res-manage__btn--secondary"
+                    >
+                        {% trans "Keep reservation" %}
+                    </button>
+                    <form method="post" action="{% url 'reservations:cancel_reservation' reservation.public_id token %}" id="cancel-reservation-form">
+                        {% csrf_token %}
+                        <button
+                            type="submit"
+                            id="confirm-cancel-btn"
+                            class="res-manage__btn res-manage__btn--danger"
+                        >
+                            {% trans "Cancel reservation" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function () {
+            const openBtn = document.getElementById("open-cancel-modal");
+            const modal = document.getElementById("cancel-confirm-modal");
+            const keepBtn = document.getElementById("keep-reservation-btn");
+            const form = document.getElementById("cancel-reservation-form");
+            const confirmBtn = document.getElementById("confirm-cancel-btn");
+
+            function openModal() {
+                if (!modal) return;
+                modal.hidden = false;
+                modal.classList.add("res-modal--open");
+                if (keepBtn) keepBtn.focus();
+            }
+
+            function closeModal() {
+                if (!modal) return;
+                modal.hidden = true;
+                modal.classList.remove("res-modal--open");
+                if (openBtn) openBtn.focus();
+            }
+
+            if (openBtn) openBtn.addEventListener("click", openModal);
+            if (keepBtn) keepBtn.addEventListener("click", closeModal);
+            if (modal) {
+                modal.addEventListener("click", (e) => {
+                    if (e.target === modal) closeModal();
+                });
+            }
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && modal && !modal.hidden) closeModal();
+            });
+            if (form && confirmBtn) {
+                form.addEventListener("submit", () => {
+                    confirmBtn.disabled = true;
+                });
+            }
+        })();
+        </script>
+    {% endif %}
+</section>
+{% endblock %}
