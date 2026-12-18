@@ -1546,3 +1546,54 @@ class Iteration9StaffChatSecurityTests(TestCase):
         self.assertEqual(self.client.get("/staff/chat/unread-count/").json(), {"unread": 0})
         chat_resp = self.client.get("/staff/chat/")
         self.assertNotContains(chat_resp, "Secret menu note")
+
+
+class Iteration10CrossProjectSecurityAuditTests(TestCase):
+    def test_no_raw_safe_filter_and_all_target_blank_have_noopener(self) -> None:
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        templates_dir = Path(settings.BASE_DIR) / "templates"
+        target_blank_re = re.compile(r'<a\b[^>]*target="_blank"[^>]*>', re.IGNORECASE | re.DOTALL)
+
+        for html_file in templates_dir.rglob("*.html"):
+            content = html_file.read_text(encoding="utf-8", errors="ignore")
+            rel_path = html_file.relative_to(settings.BASE_DIR)
+            self.assertNotIn(
+                "|safe",
+                content,
+                f"Avoid raw |safe filter in {rel_path}; use json_script or autoescaping.",
+            )
+            for match in target_blank_re.finditer(content):
+                tag = match.group(0).lower()
+                self.assertIn(
+                    "noopener",
+                    tag,
+                    f"Missing rel='noopener noreferrer' on target=_blank in {rel_path}",
+                )
+                self.assertIn(
+                    "noreferrer",
+                    tag,
+                    f"Missing rel='noopener noreferrer' on target=_blank in {rel_path}",
+                )
+
+    def test_all_staff_endpoints_deny_anonymous_and_guest(self) -> None:
+        guest = User.objects.create_user(username="iter10_guest", password="StrongPassword123!")
+        UserProfile.objects.create(user=guest, role=UserProfile.Role.GUEST)
+
+        staff_get_urls = (
+            "/staff/manager/",
+            "/staff/kitchen/",
+            "/staff/content/",
+            "/staff/chat/",
+        )
+        for url in staff_get_urls:
+            anon_resp = self.client.get(url)
+            self.assertEqual(anon_resp.status_code, 302, f"Anonymous should be redirected on {url}")
+
+        self.client.force_login(guest)
+        for url in staff_get_urls:
+            guest_resp = self.client.get(url)
+            self.assertEqual(guest_resp.status_code, 302, f"Guest should be denied on {url}")

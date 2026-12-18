@@ -232,6 +232,8 @@
     </div>
 </div>
 
+{{ confirmed_tables|json_script:"manager-confirmed-tables-data" }}
+{{ pending_tables|json_script:"manager-pending-tables-data" }}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const replyModal = document.getElementById("reply-contact-modal");
@@ -281,8 +283,10 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    const confirmed = new Set({{ confirmed_tables|safe }});
-    const pending = new Set({{ pending_tables|safe }});
+    const confirmedEl = document.getElementById("manager-confirmed-tables-data");
+    const pendingEl = document.getElementById("manager-pending-tables-data");
+    const confirmed = new Set(confirmedEl ? JSON.parse(confirmedEl.textContent) : []);
+    const pending = new Set(pendingEl ? JSON.parse(pendingEl.textContent) : []);
     const plan = document.getElementById("manager-floor-plan");
     const tableSelect = document.getElementById("phone-table-select");
     const phoneDateInput = document.getElementById("phone-date-input");
