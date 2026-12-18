@@ -48,8 +48,9 @@
   - Implement `SuperadminHandover` model + migration, 3-step atomic ownership transfer (`/staff/superadmin/handover/`), password re-authentication, explicit recipient acceptance, session revocation, clean BEM CSS, and audit logs.
 - [x] **Iteration 13. Anonymous Reservation Management** (`spec-reservations.md` §4 & §7)
   - Implement signed management links (`/reservations/manage/<public_id>/<token>/`), accessible custom confirmation modal (clean BEM CSS, no native `confirm()`), atomic idempotent cancellation, and `EmailOutbox` cancellation notices.
-- [x] **Iteration 14. Per-IP Rate-Limiting** (`spec-security-infra.md`)
-  - Implement cache-backed per-IP rate limiting (`429 Too Many Requests` + `Retry-After` + `SecurityAuditLog`) on `/staff/login/`, `/guest/register/`, `/reservations/`, `/reservations/contact/`, and `/reservations/newsletter/`.
+- [x] **Iteration 14. Per-IP Rate-Limiting, Open-Redirect Guard & CSP** (`spec-security-infra.md`)
+  - Implement cache-backed per-IP rate limiting (`429 Too Many Requests` + `Retry-After` + `SecurityAuditLog`, proxy-aware IP option) on `/staff/login/`, `/backstage/login/`, `/guest/register/`, `/reservations/`, `/reservations/contact/`, `/reservations/newsletter/`, and `/staff/api/translate/`.
+  - Validate `HTTP_REFERER` with `url_has_allowed_host_and_scheme` on all redirect-back handlers (preventing Open Redirect) and emit `Content-Security-Policy` headers via `SecurityHardeningMiddleware`.
 - [ ] **Iteration 15. TOTP MFA for `/backstage/` and Superadmin Handover** (`spec-authentication.md`, `spec-admin.md` §3.7)
   - Enforce TOTP MFA on every `/backstage/` route and sensitive administrative action (including Superadmin handover initiation and confirmation), with recovery codes stored hashed and full adversarial bypass tests.
 
