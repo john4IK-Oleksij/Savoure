@@ -1353,3 +1353,106 @@ class Iteration7KitchenWorkspaceTests(TestCase):
         self.assertFalse(appointed.is_superuser)
         self.assertEqual(appointed.profile.role, UserProfile.Role.SOUS_CHEF)
         self.assertEqual(appointed.profile.appointed_by, self.chef)
+
+
+class Iteration8ContentAndGuestTests(TestCase):
+    def setUp(self) -> None:
+        self.content_mgr = User.objects.create_user(
+            username="iter8_content",
+            email="content8@savoure.example",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(
+            user=self.content_mgr,
+            role=UserProfile.Role.CONTENT_MANAGER,
+        )
+
+    def test_content_manager_creates_and_deletes_post_with_audit(self) -> None:
+        from blog.models import BlogPost
+
+        self.client.force_login(self.content_mgr)
+        self.client.post(
+            "/staff/content/post/create/",
+            {
+                "title_en": "Autumn Truffle Season",
+                "title_uk": "Сезон осінніх трюфелів",
+                "category": BlogPost.Category.NEWS,
+                "description_en": "Fresh white truffles.",
+                "section_subtitle_en[]": ["Harvest"],
+                "section_body_en[]": ["Arriving daily from Alba."],
+            },
+        )
+        post = BlogPost.objects.get(title_en="Autumn Truffle Season")
+        self.assertEqual(post.sections.count(), 1)
+
+        self.client.post(f"/staff/content/post/{post.pk}/delete/")
+        self.assertFalse(BlogPost.objects.filter(pk=post.pk).exists())
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                actor=self.content_mgr,
+                action="content_post_deleted",
+                target_model="BlogPost",
+            ).exists()
+        )
+
+    def test_guest_register_validates_email_and_cabinet_isolates_reservations(self) -> None:
+        from datetime import date, time
+
+        from reservations.models import Reservation
+
+        # Malformed email rejected
+        self.client.post(
+            "/guest/register/",
+            {
+                "username": "bad_email_guest",
+                "email": "not-an-email",
+                "password": "VeryStrongPassword987!",
+            },
+        )
+        self.assertFalse(User.objects.filter(username="bad_email_guest").exists())
+
+        # Valid registration creates GUEST with is_staff=False
+        resp = self.client.post(
+            "/guest/register/",
+            {
+                "username": "iter8_guest",
+                "email": "guest8@savoure.example",
+                "password": "VeryStrongPassword987!",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        guest = User.objects.get(username="iter8_guest")
+        self.assertFalse(guest.is_staff)
+        self.assertEqual(guest.profile.role, UserProfile.Role.GUEST)
+
+        # Cabinet shows only own reservations (strict IDOR isolation)
+        other_user = User.objects.create_user(
+            username="other_guest8",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.create(user=other_user, role=UserProfile.Role.GUEST)
+        Reservation.objects.create(
+            user=guest,
+            name="My Booking",
+            email="guest8@savoure.example",
+            date=date(2026, 12, 30),
+            time=time(19, 0),
+            guests=2,
+            table_number=1,
+            status=Reservation.Status.CONFIRMED,
+        )
+        Reservation.objects.create(
+            user=other_user,
+            name="Other Secret Booking",
+            email="other8@savoure.example",
+            date=date(2026, 12, 30),
+            time=time(20, 0),
+            guests=4,
+            table_number=2,
+            status=Reservation.Status.CONFIRMED,
+        )
+
+        cab_resp = self.client.get("/guest/cabinet/")
+        self.assertEqual(cab_resp.status_code, 200)
+        self.assertContains(cab_resp, "№1")
+        self.assertNotContains(cab_resp, "Other Secret Booking")

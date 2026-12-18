@@ -956,8 +956,16 @@ def guest_register_view(request: HttpRequest) -> HttpResponse:
             messages.error(request, "Заповніть логін, email та пароль.")
             return render(request, "staff/guest_register.html", ctx)
 
+        from django.core.validators import validate_email
+
         try:
-            validate_password(password)
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Вкажіть коректну адресу електронної пошти.")
+            return render(request, "staff/guest_register.html", ctx)
+
+        try:
+            validate_password(password, user=User(username=username, email=email))
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
             return render(request, "staff/guest_register.html", ctx)
@@ -1277,8 +1285,17 @@ def content_post_delete(request: HttpRequest, pk: int) -> HttpResponse:
     from blog.models import BlogPost
 
     post = get_object_or_404(BlogPost, pk=pk)
+    post_id = post.pk
     title = post.title
     post.delete()
+    SecurityAuditLog.objects.create(
+        actor=request.user,
+        action="content_post_deleted",
+        target_model="BlogPost",
+        target_id=str(post_id),
+        ip_address=request.META.get("REMOTE_ADDR"),
+        details={"title": title[:200]},
+    )
     messages.success(request, f"Статтю «{title}» видалено.")
     return redirect("core:content_dashboard")
 
