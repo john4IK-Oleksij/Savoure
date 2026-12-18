@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core.ratelimit import rate_limit
@@ -87,7 +88,11 @@ def contact_submit(request: HttpRequest) -> HttpResponseRedirect:
             )
 
     referer = request.META.get("HTTP_REFERER")
-    if referer:
+    if referer and url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
         return HttpResponseRedirect(referer)
     return redirect("core:home")
 
@@ -130,7 +135,11 @@ def newsletter_subscribe(request: HttpRequest) -> HttpResponse:
             messages.error(request, msg)
 
     referer = request.META.get("HTTP_REFERER")
-    if referer:
+    if referer and url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
         return HttpResponseRedirect(referer)
     return redirect(reverse("core:home"))
 
