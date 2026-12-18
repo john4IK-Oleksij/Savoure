@@ -38,7 +38,6 @@ class ReservationForm(forms.ModelForm):
                 attrs={
                     "class": "form__input",
                     "placeholder": "+1 234 567 890",
-                    "required": "required",
                 }
             ),
             "date": forms.DateInput(
@@ -59,7 +58,7 @@ class ReservationForm(forms.ModelForm):
                 attrs={
                     "class": "form__input",
                     "min": "1",
-                    "max": "20",
+                    "max": "8",
                     "value": "2",
                     "required": "required",
                 }
@@ -98,9 +97,9 @@ class ReservationForm(forms.ModelForm):
         guests: Any = self.cleaned_data.get("guests")
         if not guests or int(guests) < 1:
             raise forms.ValidationError("Кількість гостей повинна бути не менше 1.")
-        if int(guests) > 20:
+        if int(guests) > 8:
             raise forms.ValidationError(
-                "Для бронювання понад 20 гостей, будь ласка, зателефонуйте нам напряму."
+                "Для бронювання понад 8 гостей, будь ласка, зателефонуйте нам напряму."
             )
         return int(guests)
 

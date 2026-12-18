@@ -950,16 +950,33 @@ def guest_register_view(request: HttpRequest) -> HttpResponse:
         return redirect("core:guest_cabinet")
 
     if request.method == "POST":
-        username = request.POST.get("username", "").strip()
+        raw_name = request.POST.get("username", "").strip()
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
 
-        ctx = {"username": username, "email": email}
-        if not username or not email or not password:
-            messages.error(request, "Заповніть логін, email та пароль.")
+        ctx = {"username": raw_name, "email": email}
+        if not raw_name or not email or not password:
+            messages.error(request, "Заповніть ім'я/логін, email та пароль.")
             return render(request, "staff/guest_register.html", ctx)
 
+        import re
+
+        from django.contrib.auth.validators import UnicodeUsernameValidator
         from django.core.validators import validate_email
+
+        name_parts = raw_name.split(None, 1)
+        first_name = name_parts[0][:150]
+        last_name = name_parts[1][:150] if len(name_parts) > 1 else ""
+        username = re.sub(r"\s+", "_", raw_name)[:150]
+
+        try:
+            UnicodeUsernameValidator()(username)
+        except ValidationError:
+            messages.error(
+                request,
+                "Ім'я/логін може містити лише літери, цифри, пробіли та символи @/./+/-/_.",
+            )
+            return render(request, "staff/guest_register.html", ctx)
 
         try:
             validate_email(email)
@@ -977,18 +994,27 @@ def guest_register_view(request: HttpRequest) -> HttpResponse:
             messages.error(request, f"Логін «{username}» вже зайнятий.")
             return render(request, "staff/guest_register.html", ctx)
 
-        with transaction.atomic():
-            new_user = User.objects.create_user(
-                username=username,
-                email=email,
-                password=password,
-                is_staff=False,
-                is_superuser=False,
-            )
-            UserProfile.objects.create(user=new_user, role=UserProfile.Role.GUEST)
+        try:
+            with transaction.atomic():
+                new_user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                    is_staff=False,
+                    is_superuser=False,
+                )
+                UserProfile.objects.create(user=new_user, role=UserProfile.Role.GUEST)
+        except IntegrityError:
+            messages.error(request, f"Логін «{username}» вже зайнятий.")
+            return render(request, "staff/guest_register.html", ctx)
 
         login(request, new_user)
-        messages.success(request, "Реєстрація успішна! Вітаємо у Savoure.")
+        messages.success(
+            request,
+            f"Реєстрація успішна! Ваш логін для входу: {username}. Вітаємо у Savoure.",
+        )
         return redirect("core:guest_cabinet")
 
     return render(request, "staff/guest_register.html")
