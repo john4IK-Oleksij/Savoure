@@ -1,18 +1,23 @@
 {% extends "staff/base_staff.html" %}
+{% load static %}
 
 {% block title %}Передача прав Superadmin — Savoure{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/superadmin-handover.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="staff-card">
     <h2>👑 Передача прав власника (Superadmin Handover)</h2>
-    <p style="color:#94a3b8;margin-bottom:16px;">
+    <p class="handover-lead">
         У системі може існувати лише один активний <strong>Superadmin</strong>. Передача прав відбувається атомарно у 3 кроки:
         ініціація чинним власником → явна згода отримувача → фінальне підтвердження власником із повторним введенням пароля.
     </p>
 
     {% if active_handover %}
-        <div style="border:1px solid #f4c73f;border-radius:10px;padding:16px;margin-bottom:20px;background:rgba(244,199,63,0.06);">
-            <h3 style="margin-top:0;color:#f4c73f;">Активний запит на передачу прав</h3>
+        <div class="handover-active">
+            <h3 class="handover-active__title">Активний запит на передачу прав</h3>
             <p><strong>Поточний власник:</strong> {{ active_handover.initiator.username }}</p>
             <p><strong>Отримувач:</strong> {{ active_handover.recipient.username }}</p>
             <p><strong>Нова роль попереднього власника:</strong> {{ active_handover.get_outgoing_role_display }}</p>
@@ -20,7 +25,7 @@
             <p><strong>Дійсно до:</strong> {{ active_handover.expires_at|date:"d.m.Y H:i" }} UTC</p>
 
             {% if request.user.pk == active_handover.recipient_id and active_handover.status == "pending_acceptance" %}
-                <form method="post" action="{% url 'core:superadmin_handover_accept' active_handover.pk %}" style="margin-top:16px;display:grid;gap:10px;max-width:420px;">
+                <form method="post" action="{% url 'core:superadmin_handover_accept' active_handover.pk %}" class="handover-form">
                     {% csrf_token %}
                     <label>Введіть ваш поточний пароль для підтвердження згоди:</label>
                     <input type="password" name="current_password" required autocomplete="current-password" class="staff-input">
@@ -29,23 +34,23 @@
             {% endif %}
 
             {% if is_superadmin and active_handover.status == "accepted" %}
-                <div style="margin-top:16px;padding:12px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid #ef4444;">
+                <div class="handover-warning">
                     <strong>Увага — наслідки фінального підтвердження:</strong>
-                    <ul style="margin:8px 0 0 18px;">
+                    <ul class="handover-warning__list">
                         <li>Користувач <strong>{{ active_handover.recipient.username }}</strong> отримає повні права <strong>Superadmin</strong>.</li>
                         <li>Ваш акаунт буде переведено на роль <strong>{{ active_handover.get_outgoing_role_display }}</strong>, а інші активні сесії буде завершено.</li>
                     </ul>
                 </div>
-                <form method="post" action="{% url 'core:superadmin_handover_confirm' active_handover.pk %}" style="margin-top:16px;display:grid;gap:10px;max-width:420px;">
+                <form method="post" action="{% url 'core:superadmin_handover_confirm' active_handover.pk %}" class="handover-form">
                     {% csrf_token %}
                     <input type="hidden" name="confirm_transfer" value="yes">
                     <label>Повторно введіть ваш пароль Superadmin:</label>
                     <input type="password" name="current_password" required autocomplete="current-password" class="staff-input">
-                    <button type="submit" class="staff-btn" style="background:#ef4444;color:#fff;">Підтвердити передачу прав</button>
+                    <button type="submit" class="staff-btn handover-btn--danger">Підтвердити передачу прав</button>
                 </form>
             {% endif %}
 
-            <form method="post" action="{% url 'core:superadmin_handover_cancel' active_handover.pk %}" style="margin-top:12px;">
+            <form method="post" action="{% url 'core:superadmin_handover_cancel' active_handover.pk %}" class="handover-cancel">
                 {% csrf_token %}
                 <button type="submit" class="staff-btn staff-btn--ghost">Скасувати запит</button>
             </form>
@@ -54,7 +59,7 @@
 
     {% if is_superadmin %}
         <h3>Ініціювати нову передачу прав</h3>
-        <form method="post" action="{% url 'core:superadmin_handover_initiate' %}" style="display:grid;gap:12px;max-width:460px;">
+        <form method="post" action="{% url 'core:superadmin_handover_initiate' %}" class="handover-form">
             {% csrf_token %}
             <label>Оберіть отримувача прав Superadmin:</label>
             <select name="recipient_id" required class="staff-input">
