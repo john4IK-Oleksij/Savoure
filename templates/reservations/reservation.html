@@ -37,8 +37,8 @@
                </div>
                <div class="contact__field contact__field--phone">
                   <div class="contact__phone">
-                     <input class="contact__input" type="tel" id="phone" name="phone" value="{{ form.phone.value|default_if_none:'' }}" placeholder="+1 234 567 890" required autocomplete="tel" />
-                     <label class="contact__label" for="phone">Phone Number</label>
+                     <input class="contact__input" type="tel" id="phone" name="phone" value="{{ form.phone.value|default_if_none:'' }}" placeholder="+1 234 567 890" autocomplete="tel" />
+                     <label class="contact__label" for="phone">Phone Number (optional)</label>
                   </div>
                </div>
             </div>
@@ -55,7 +55,7 @@
             </div>
 
             <div class="contact__field">
-               <input class="contact__input" type="number" id="guests" name="guests" min="1" max="20" value="{{ form.guests.value|default_if_none:'2' }}" required />
+               <input class="contact__input" type="number" id="guests" name="guests" min="1" max="8" value="{{ form.guests.value|default_if_none:'2' }}" required />
                <label class="contact__label" for="guests">Number of Guests</label>
             </div>
 

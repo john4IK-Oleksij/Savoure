@@ -1787,6 +1787,8 @@ class ReservationFormAndRegisterFixTests(TestCase):
     def test_reservation_form_phone_optional_and_guests_max_eight(self) -> None:
         from datetime import date, timedelta
 
+        from django.urls import reverse
+
         from reservations.forms import ReservationForm
 
         future_date = (date.today() + timedelta(days=20)).isoformat()
@@ -1803,6 +1805,15 @@ class ReservationFormAndRegisterFixTests(TestCase):
         )
         self.assertTrue(form_no_phone.is_valid(), form_no_phone.errors)
         self.assertNotIn("required", form_no_phone.fields["phone"].widget.attrs)
+
+        page_resp = self.client.get(reverse("reservations:reserve"))
+        self.assertEqual(page_resp.status_code, 200)
+        html = page_resp.content.decode()
+        self.assertIn('id="phone" name="phone"', html)
+        phone_tag = html.split('id="phone"')[1].split(">")[0]
+        self.assertNotIn("required", phone_tag)
+        guests_tag = html.split('id="guests"')[1].split(">")[0]
+        self.assertIn('max="8"', guests_tag)
 
         form_too_many = ReservationForm(
             data={
