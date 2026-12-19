@@ -1,10 +1,11 @@
 from django.contrib import admin
 from django.db.models import QuerySet
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
 
 from reservations.models import ContactMessage, EmailOutbox, NewsletterSubscriber, Reservation
+from reservations.services import expire_stale_reservations
 
 _EIFFEL_ICON_SVG = mark_safe(
     '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" '
@@ -150,6 +151,14 @@ class ReservationAdmin(admin.ModelAdmin[Reservation]):
             _EIFFEL_ICON_SVG,
             short_text,
         )
+
+    def changelist_view(
+        self,
+        request: HttpRequest,
+        extra_context: dict[str, object] | None = None,
+    ) -> HttpResponse:
+        expire_stale_reservations()
+        return super().changelist_view(request, extra_context=extra_context)
 
     @admin.action(description="Підтвердити обрані бронювання")
     def confirm_reservations(
