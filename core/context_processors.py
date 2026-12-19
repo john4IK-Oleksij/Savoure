@@ -5,6 +5,7 @@ from django.http import HttpRequest
 
 from core.models import StaffMessage, StaffMessageRead, SystemErrorLog, UserProfile
 from reservations.models import ContactMessage, Reservation
+from reservations.services import expire_stale_reservations
 
 ALL_STAFF_ROLES: frozenset[str] = UserProfile.BACKSTAGE_ROLES | UserProfile.STAFF_PORTAL_ROLES
 CONTACT_HANDLER_ROLES: frozenset[str] = frozenset(
@@ -57,6 +58,7 @@ def get_backstage_badges(request: HttpRequest) -> dict[str, int]:
     profile: UserProfile | None = getattr(user, "profile", None)
     if profile is None or profile.is_blocked or profile.role not in UserProfile.BACKSTAGE_ROLES:
         return {}
+    expire_stale_reservations()
     return {
         "/backstage/reservations/reservation/": Reservation.objects.filter(
             status__in=(

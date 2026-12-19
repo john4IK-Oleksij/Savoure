@@ -11,6 +11,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.urls import reverse
 
 from config.emails import send_email_with_status
@@ -70,10 +71,18 @@ def expire_stale_reservations() -> int:
     so tables are never permanently exhausted.
     """
     now = datetime.now(dt_timezone.utc)
+    fallback_cutoff = now - timedelta(hours=12)
     updated = Reservation.objects.filter(
-        status__in=(Reservation.Status.HOLD, Reservation.Status.AWAITING_CONFIRMATION),
-        expires_at__isnull=False,
-        expires_at__lte=now,
+        Q(
+            status__in=(Reservation.Status.HOLD, Reservation.Status.AWAITING_CONFIRMATION),
+            expires_at__isnull=False,
+            expires_at__lte=now,
+        )
+        | Q(
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+            expires_at__isnull=True,
+            created_at__lte=fallback_cutoff,
+        )
     ).update(status=Reservation.Status.EXPIRED, updated_at=now)
     if updated:
         logger.info("Expired %s stale reservations.", updated)

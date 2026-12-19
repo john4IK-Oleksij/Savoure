@@ -2116,6 +2116,31 @@ class Iteration17BackstageUxTests(TestCase):
         self.assertEqual(badges["/backstage/reservations/contactmessage/"], 1)
         self.assertEqual(badges["/backstage/core/systemerrorlog/"], 1)
 
+    def test_backstage_changelist_expires_stale_awaiting_confirmation_reservations(self) -> None:
+        from datetime import date, time, timedelta
+
+        from django.utils import timezone
+
+        from reservations.models import Reservation
+
+        stale = Reservation.objects.create(
+            name="Stale Guest",
+            email="stale@example.com",
+            date=date.today() + timedelta(days=10),
+            time=time(20, 0),
+            guests=2,
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+        )
+        Reservation.objects.filter(pk=stale.pk).update(
+            created_at=timezone.now() - timedelta(hours=13)
+        )
+
+        self.client.force_login(self.owner)
+        resp = self.client.get("/backstage/reservations/reservation/")
+        self.assertEqual(resp.status_code, 200)
+        stale.refresh_from_db()
+        self.assertEqual(stale.status, Reservation.Status.EXPIRED)
+
 
 class Iteration18BilingualI18nTests(TestCase):
     def test_public_pages_render_active_language_en_and_uk(self) -> None:
