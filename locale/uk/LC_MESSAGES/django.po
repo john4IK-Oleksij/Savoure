@@ -71,3 +71,115 @@ msgstr "Статус"
 
 msgid "You have no reservations yet."
 msgstr "У вас поки немає бронювань."
+
+
+msgid "A Symphony of Flavors in Every Bite"
+msgstr "Симфонія смаків у кожному шматочку"
+
+msgid "Contact Us"
+msgstr "Зв'яжіться з нами"
+
+msgid "Input text here"
+msgstr "Введіть текст"
+
+msgid "Full name"
+msgstr "Повне ім'я"
+
+msgid "Phone Number"
+msgstr "Номер телефону"
+
+msgid "Phone Number (optional)"
+msgstr "Номер телефону (необов'язково)"
+
+msgid "Email"
+msgstr "Електронна пошта"
+
+msgid "Special Request"
+msgstr "Особливі побажання"
+
+msgid "By checking the box you agree to our"
+msgstr "Поставляючи позначку, ви погоджуєтеся з нашими"
+
+msgid "Terms of Service"
+msgstr "Умовами використання"
+
+msgid "and"
+msgstr "та"
+
+msgid "Privacy Policy"
+msgstr "Політикою конфіденційності"
+
+msgid "Send Message"
+msgstr "Надіслати повідомлення"
+
+msgid "Craving Something Delicious?"
+msgstr "Бажаєте чогось вишуканого?"
+
+msgid "From savory bites to sweet delights, your cravings end here."
+msgstr "Від витончених закусок до ніжних десертів — ваші бажання починаються тут."
+
+msgid "Our Location"
+msgstr "Наша локація"
+
+msgid "Email Address"
+msgstr "Електронна пошта"
+
+msgid "Opening Hours"
+msgstr "Години роботи"
+
+msgid "Monday - Friday: 12:00 PM - 2:30 PM & 7:00 PM - 10:30 PM"
+msgstr "Понеділок – П'ятниця: 12:00 – 14:30 та 19:00 – 22:30"
+
+msgid "Find Us"
+msgstr "Як нас знайти"
+
+msgid "We’d Love to Hear From You"
+msgstr "Ми завжди раді вам"
+
+msgid "Whether you have a question, special request, or simply want to say hello, our team is here to help."
+msgstr "Якщо у вас є запитання, особливе побажання або ви просто хочете привітатися — наша команда завжди поруч."
+
+msgid "Our Restaurant Location"
+msgstr "Розташування нашого ресторану"
+
+msgid "An intimate haven of culinary indulgence in central Paris."
+msgstr "Затишний куточок гастрономічної насолоди в центрі Парижа."
+
+msgid "Route to restaurant"
+msgstr "Маршрут до ресторану"
+
+msgid "Reserve Your Table at Savoure"
+msgstr "Забронюйте столик у Savoure"
+
+msgid "We’re excited to host you! Kindly fill out the reservation form below to secure your table."
+msgstr "Ми раді вітати вас! Заповніть форму нижче, щоб забронювати столик."
+
+msgid "Table Reservation"
+msgstr "Бронювання столика"
+
+msgid "Enter your full name."
+msgstr "Введіть ваше ім'я."
+
+msgid "Confirmation will be sent here."
+msgstr "Сюди надійде лист підтвердження."
+
+msgid "Reservation Date"
+msgstr "Дата візиту"
+
+msgid "Time"
+msgstr "Час"
+
+msgid "Number of Guests"
+msgstr "Кількість гостей"
+
+msgid "Savoure Restaurant Floor Plan"
+msgstr "План зали ресторану Savoure"
+
+msgid "Our Menu"
+msgstr "Наше меню"
+
+msgid "Discover Our Curated Culinary Selection"
+msgstr "Відкрийте нашу авторську кухню"
+
+msgid "From timeless classics to signature creations, our menu is a celebration of fresh ingredients and refined craftsmanship."
+msgstr "Від незмінної класики до авторських шедеврів — наше меню створене зі свіжих інгредієнтів та майстерності шефа."

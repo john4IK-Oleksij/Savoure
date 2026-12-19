@@ -2085,3 +2085,47 @@ class Iteration17BackstageUxTests(TestCase):
         self.assertEqual(badges["/backstage/reservations/reservation/"], 2)
         self.assertEqual(badges["/backstage/reservations/contactmessage/"], 1)
         self.assertEqual(badges["/backstage/core/systemerrorlog/"], 1)
+
+
+class Iteration18BilingualI18nTests(TestCase):
+    def test_public_pages_render_active_language_en_and_uk(self) -> None:
+        en_home = self.client.get("/").content.decode()
+        self.assertIn("Contact Us", en_home)
+        self.assertIn("Opening Hours", en_home)
+
+        uk_home = self.client.get("/uk/").content.decode()
+        self.assertIn("Зв'яжіться з нами", uk_home)
+        self.assertIn("Години роботи", uk_home)
+
+        en_loc = self.client.get("/location/").content.decode()
+        self.assertIn("Our Restaurant Location", en_loc)
+        self.assertIn("Route to restaurant", en_loc)
+
+        uk_loc = self.client.get("/uk/location/").content.decode()
+        self.assertIn("Розташування нашого ресторану", uk_loc)
+        self.assertIn("Маршрут до ресторану", uk_loc)
+
+        en_res = self.client.get("/reservations/").content.decode()
+        self.assertIn("Savoure Restaurant Floor Plan", en_res)
+        self.assertNotIn("План зали ресторану Savoure", en_res)
+
+        uk_res = self.client.get("/uk/reservations/").content.decode()
+        self.assertIn("План зали ресторану Savoure", uk_res)
+        self.assertIn("Бронювання столика", uk_res)
+
+    def test_backstage_includes_language_switcher(self) -> None:
+        owner = User.objects.create_superuser(
+            username="owner_i18",
+            email="owner18@example.com",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.update_or_create(
+            user=owner,
+            defaults={"role": UserProfile.Role.SUPERADMIN, "is_blocked": False},
+        )
+        self.client.force_login(owner)
+        resp = self.client.get("/backstage/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+        self.assertIn('class="admin-lang-switch"', html)
+        self.assertIn('action="/i18n/setlang/"', html)

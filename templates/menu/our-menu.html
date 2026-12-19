@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static editorial_tags %}
+{% load static i18n editorial_tags %}
 
-{% block title %}{% if CURRENT_LANG == 'uk' %}Наше меню — SAVOURE{% else %}Our Menu — SAVOURE{% endif %}{% endblock %}
+{% block title %}{% trans "Our Menu" %} — SAVOURE{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/our-menu.min.css' %}">
@@ -11,9 +11,9 @@
 <section data-fls-hero class="page__hero hero">
    <img class="hero__bg" src="{% static 'uploads/hero-bg.jpg' %}" alt="Savoure Menu" aria-hidden="true">
    <div class="hero__body">
-      <h1 class="hero__title">Discover Our Curated Culinary Selection</h1>
+      <h1 class="hero__title">{% trans "Discover Our Curated Culinary Selection" %}</h1>
       <div class="hero__descr">
-         <p>From timeless classics to signature creations, our menu is a celebration of fresh ingredients and refined craftsmanship.</p>
+         <p>{% trans "From timeless classics to signature creations, our menu is a celebration of fresh ingredients and refined craftsmanship." %}</p>
       </div>
    </div>
 </section>
