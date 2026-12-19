@@ -3,37 +3,70 @@
    ========================================================================== */
 
 /* Subtle Rose/Pink Highlight for Unavailable Dishes (Stop-list) */
-#result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) {
-  background-color: rgba(244, 63, 94, 0.12) !important;
-  border-left: 3px solid #f43f5e !important;
+body #changelist #result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) {
+  background-color: rgba(244, 63, 94, 0.12);
+  border-left: 3px solid #f43f5e;
   transition: background-color 0.2s ease;
 }
 
-#result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)):hover {
-  background-color: rgba(244, 63, 94, 0.18) !important;
+body #changelist #result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)):hover {
+  background-color: rgba(244, 63, 94, 0.18);
 }
 
-#result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) th.field-title a,
-#result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) th a {
-  color: #fda4af !important;
+body #changelist #result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) th.field-title a,
+body #changelist #result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) th a {
+  color: #fda4af;
 }
 
-#result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) td {
-  border-bottom: 1px solid rgba(244, 63, 94, 0.2) !important;
+body #changelist #result_list tbody tr:has(.field-is_available input[type="checkbox"]:not(:checked)) td {
+  border-bottom: 1px solid rgba(244, 63, 94, 0.2);
 }
 
 /* Fallback class */
-#result_list tbody tr.dish-unavailable {
-  background-color: rgba(244, 63, 94, 0.12) !important;
-  border-left: 3px solid #f43f5e !important;
+body #changelist #result_list tbody tr.dish-unavailable {
+  background-color: rgba(244, 63, 94, 0.12);
+  border-left: 3px solid #f43f5e;
 }
 
-#result_list tbody tr.dish-unavailable:hover {
-  background-color: rgba(244, 63, 94, 0.18) !important;
+body #changelist #result_list tbody tr.dish-unavailable:hover {
+  background-color: rgba(244, 63, 94, 0.18);
 }
 
-#result_list tbody tr.dish-unavailable th a {
-  color: #fda4af !important;
+body #changelist #result_list tbody tr.dish-unavailable th a {
+  color: #fda4af;
+}
+
+.admin-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.floorplan-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.floorplan-date-filter__label {
+  font-size: 11px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.floorplan-date-filter__select {
+  background: transparent;
+  color: #f5d372;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
 }
 
 

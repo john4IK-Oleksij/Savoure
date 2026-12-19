@@ -10,9 +10,9 @@
         </div>
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <!-- Date Filter Dropdown for Floor Plan -->
-            <div style="display: flex; align-items: center; gap: 6px; background: rgba(15, 23, 42, 0.7); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Дата зали:</span>
-                <select id="admin-floorplan-date-select" data-today="{% now 'd.m.Y' %}" style="background: transparent; color: #f5d372; border: none; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;">
+            <div class="floorplan-date-filter">
+                <span class="floorplan-date-filter__label">Дата зали:</span>
+                <select id="admin-floorplan-date-select" data-today="{% now 'd.m.Y' %}" class="floorplan-date-filter__select">
                     <option value="all">Усі дати списку</option>
                 </select>
             </div>
