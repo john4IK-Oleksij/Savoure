@@ -3,6 +3,7 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class UserProfile(models.Model):
@@ -47,8 +48,8 @@ class UserProfile(models.Model):
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 
     class Meta:
-        verbose_name = "профіль ролі"
-        verbose_name_plural = "профілі ролей"
+        verbose_name = _("role profile")
+        verbose_name_plural = _("role profiles")
         ordering = ("role", "user__username")
         constraints = (
             models.UniqueConstraint(
@@ -101,8 +102,8 @@ class SystemErrorLog(models.Model):
     )
 
     class Meta:
-        verbose_name = "системна помилка"
-        verbose_name_plural = "журнал системних помилок"
+        verbose_name = _("system error")
+        verbose_name_plural = _("system error log")
         ordering = ("-timestamp",)
 
     def __str__(self) -> str:
@@ -126,8 +127,8 @@ class SecurityAuditLog(models.Model):
     details: Any = models.JSONField("Деталі", default=dict, blank=True)
 
     class Meta:
-        verbose_name = "запис аудиту безпеки"
-        verbose_name_plural = "журнал аудиту безпеки"
+        verbose_name = _("security audit entry")
+        verbose_name_plural = _("security audit log")
         ordering = ("-timestamp",)
 
     def __str__(self) -> str:
@@ -157,8 +158,8 @@ class StaffMessage(models.Model):
     created_at = models.DateTimeField("Надіслано", auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "повідомлення персоналу"
-        verbose_name_plural = "чат персоналу"
+        verbose_name = _("staff message")
+        verbose_name_plural = _("staff chat")
         ordering = ("-created_at",)
 
     def __str__(self) -> str:
@@ -238,8 +239,8 @@ class SuperadminHandover(models.Model):
     created_at = models.DateTimeField("Створено", auto_now_add=True)
 
     class Meta:
-        verbose_name = "передача прав Superadmin"
-        verbose_name_plural = "передачі прав Superadmin"
+        verbose_name = _("Superadmin handover")
+        verbose_name_plural = _("Superadmin handovers")
         ordering = ("-created_at",)
 
     def __str__(self) -> str:
@@ -249,26 +250,26 @@ class SuperadminHandover(models.Model):
 class ManagerUser(User):
     class Meta:
         proxy = True
-        verbose_name = "менеджер"
-        verbose_name_plural = "Менеджери"
+        verbose_name = _("manager")
+        verbose_name_plural = _("Managers")
 
 
 class ChefUser(User):
     class Meta:
         proxy = True
-        verbose_name = "шеф-кухар"
-        verbose_name_plural = "Шеф-кухарі"
+        verbose_name = _("chef")
+        verbose_name_plural = _("Chefs")
 
 
 class ContentManagerUser(User):
     class Meta:
         proxy = True
-        verbose_name = "контент-менеджер"
-        verbose_name_plural = "Контент-менеджери"
+        verbose_name = _("content manager")
+        verbose_name_plural = _("Content Managers")
 
 
 class GuestUser(User):
     class Meta:
         proxy = True
-        verbose_name = "гість"
-        verbose_name_plural = "Гості"
+        verbose_name = _("guest")
+        verbose_name_plural = _("Guests")

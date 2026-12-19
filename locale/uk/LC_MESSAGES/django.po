@@ -1032,3 +1032,115 @@ msgstr "Відповісти"
 
 msgid "No inquiries yet."
 msgstr "Звернень поки немає."
+
+
+msgid "role profile"
+msgstr "профіль ролі"
+
+msgid "role profiles"
+msgstr "профілі ролей"
+
+msgid "system error"
+msgstr "системна помилка"
+
+msgid "system error log"
+msgstr "журнал системних помилок"
+
+msgid "security audit entry"
+msgstr "запис аудиту безпеки"
+
+msgid "security audit log"
+msgstr "журнал аудиту безпеки"
+
+msgid "staff message"
+msgstr "повідомлення персоналу"
+
+msgid "staff chat"
+msgstr "чат персоналу"
+
+msgid "Superadmin handover"
+msgstr "передача прав Superadmin"
+
+msgid "Superadmin handovers"
+msgstr "передачі прав Superadmin"
+
+msgid "manager"
+msgstr "менеджер"
+
+msgid "Managers"
+msgstr "Менеджери"
+
+msgid "chef"
+msgstr "шеф-кухар"
+
+msgid "Chefs"
+msgstr "Шеф-кухарі"
+
+msgid "content manager"
+msgstr "контент-менеджер"
+
+msgid "Content Managers"
+msgstr "Контент-менеджери"
+
+msgid "guest"
+msgstr "гість"
+
+msgid "Guests"
+msgstr "Гості"
+
+msgid "blog post"
+msgstr "стаття блогу"
+
+msgid "blog posts"
+msgstr "статті блогу"
+
+msgid "About Us content"
+msgstr "контент «Про нас»"
+
+msgid "article section"
+msgstr "розділ статті"
+
+msgid "article sections"
+msgstr "розділи статті"
+
+msgid "category"
+msgstr "категорія"
+
+msgid "categories"
+msgstr "категорії"
+
+msgid "tag"
+msgstr "тег"
+
+msgid "tags"
+msgstr "теги"
+
+msgid "dish"
+msgstr "страва"
+
+msgid "dishes"
+msgstr "страви"
+
+msgid "reservation"
+msgstr "бронювання"
+
+msgid "reservations"
+msgstr "бронювання"
+
+msgid "queued email"
+msgstr "лист у черзі"
+
+msgid "email queue (EmailOutbox)"
+msgstr "черга листів (EmailOutbox)"
+
+msgid "contact message"
+msgstr "контактне повідомлення"
+
+msgid "contact messages"
+msgstr "контактні повідомлення"
+
+msgid "newsletter subscriber"
+msgstr "підписник розсилки"
+
+msgid "newsletter subscribers"
+msgstr "підписники розсилки"

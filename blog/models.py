@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 from core.validators import validate_image_file
 
@@ -57,8 +58,8 @@ class BlogPost(models.Model):
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 
     class Meta:
-        verbose_name = "стаття блогу"
-        verbose_name_plural = "статті блогу"
+        verbose_name = _("blog post")
+        verbose_name_plural = _("blog posts")
         ordering = ("-published_at", "-created_at")
 
     def __str__(self) -> str:
@@ -90,8 +91,8 @@ class AboutPageContent(models.Model):
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 
     class Meta:
-        verbose_name = "контент «Про нас»"
-        verbose_name_plural = "контент «Про нас»"
+        verbose_name = _("About Us content")
+        verbose_name_plural = _("About Us content")
 
     def __str__(self) -> str:
         return self.title
@@ -111,8 +112,8 @@ class BlogSection(models.Model):
     order = models.PositiveSmallIntegerField("Порядок", default=0)
 
     class Meta:
-        verbose_name = "розділ статті"
-        verbose_name_plural = "розділи статті"
+        verbose_name = _("article section")
+        verbose_name_plural = _("article sections")
         ordering = ("order", "pk")
 
     def __str__(self) -> str:
