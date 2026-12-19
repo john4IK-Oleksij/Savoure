@@ -1,34 +1,34 @@
 {% extends "admin/change_list.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block content %}
 <details class="admin-floorplan-panel" id="admin-floorplan-details" open>
     <summary class="admin-floorplan-summary">
         <div class="admin-floorplan-title admin-floorplan-title--wide">
             {% include "_eiffel_icon.html" with icon_size="17px" icon_fill="#f5d372" %}
-            <span>Схема зали ресторану (12 столиків) — оперативне керування</span>
+            <span>{% trans "Restaurant Floor Plan (12 tables) — Operations" %}</span>
         </div>
         <div class="admin-floorplan-controls">
             <!-- Date Filter Dropdown for Floor Plan -->
             <div class="floorplan-date-filter">
-                <span class="floorplan-date-filter__label">Дата зали:</span>
+                <span class="floorplan-date-filter__label">{% trans "Hall date:" %}</span>
                 <select id="admin-floorplan-date-select" data-today="{% now 'd.m.Y' %}" class="floorplan-date-filter__select">
-                    <option value="all">Усі дати списку</option>
+                    <option value="all">{% trans "All list dates" %}</option>
                 </select>
             </div>
             <!-- Live Date-Specific Counters -->
             <div class="admin-floorplan-counters">
                 <span class="admin-floorplan-pill admin-floorplan-pill--free">
                     <span class="status-indicator-dot dot-free"></span>
-                    Вільні: <strong id="admin-map-count-free">12</strong>
+                    {% trans "Free:" %} <strong id="admin-map-count-free">12</strong>
                 </span>
                 <span class="admin-floorplan-pill admin-floorplan-pill--booked">
                     <span class="status-indicator-dot dot-booked"></span>
-                    Зайняті: <strong id="admin-map-count-booked">0</strong>
+                    {% trans "Booked:" %} <strong id="admin-map-count-booked">0</strong>
                 </span>
                 <span class="admin-floorplan-pill admin-floorplan-pill--unassigned">
                     <span class="status-indicator-dot dot-unassigned"></span>
-                    Без столика: <strong id="admin-map-count-unassigned">0</strong>
+                    {% trans "No table:" %} <strong id="admin-map-count-unassigned">0</strong>
                 </span>
             </div>
         </div>
@@ -39,15 +39,15 @@
         <div class="admin-floorplan-toolbar">
             <div class="admin-floorplan-target">
                 {% include "_eiffel_icon.html" with icon_size="13px" icon_fill="#f5d372" %}
-                <span class="admin-floorplan-target__caption">Цільове бронювання:</span>
-                <span id="admin-active-target-label" class="admin-floorplan-target__label">оберіть рядок гостя у таблиці нижче</span>
+                <span class="admin-floorplan-target__caption">{% trans "Target reservation:" %}</span>
+                <span id="admin-active-target-label" class="admin-floorplan-target__label">{% trans "select a guest row in the table below" %}</span>
                 <button type="button" id="btn-cancel-target-row" class="admin-floorplan-cancel-btn">
-                    Скасувати вибір
+                    {% trans "Clear selection" %}
                 </button>
             </div>
             <div class="admin-floorplan-toolbar-actions">
                 <button type="button" id="btn-reset-changes-top" class="admin-floorplan-reset-btn">
-                    Скасувати незбережені зміни
+                    {% trans "Discard unsaved changes" %}
                 </button>
                 <div id="admin-map-toast" class="admin-map-toast">
                 </div>
@@ -64,19 +64,19 @@
             <div class="admin-floorplan-legend__items">
                 <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-free"></span>
-                    Вільний на обрану дату
+                    {% trans "Free on selected date" %}
                 </span>
                 <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-booked"></span>
-                    Зайнятий на обрану дату
+                    {% trans "Booked on selected date" %}
                 </span>
                 <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-selected"></span>
-                    Обраний столик
+                    {% trans "Selected table" %}
                 </span>
             </div>
             <div>
-                Після призначення столика натисніть кнопку <strong>«Зберегти»</strong> внизу таблиці.
+                {% trans "After assigning a table, click <strong>Save</strong> at the bottom of the table." %}
             </div>
         </div>
     </div>
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (!svg || !tableEl) return;
 
-    // Add a reset button next to the bottom "Зберегти" button if present
+    // Add a reset button next to the bottom Save button if present
     const paginatorEl = document.querySelector('.paginator');
     let btnResetBottom = null;
     if (paginatorEl) {
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function() {
         btnResetBottom.type = 'button';
         btnResetBottom.id = 'btn-reset-changes-bottom';
         btnResetBottom.className = 'admin-floorplan-reset-btn admin-floorplan-reset-btn--bottom';
-        btnResetBottom.textContent = 'Скасувати незбережені зміни';
+        btnResetBottom.textContent = "{% trans 'Discard unsaved changes' %}";
         paginatorEl.appendChild(btnResetBottom);
     }
 
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         setActiveRow(null);
         syncState();
-        showToast('Усі незбережені зміни скасовано');
+        showToast("{% trans 'All unsaved changes discarded' %}");
     }
 
     if (btnResetTop) btnResetTop.addEventListener('click', resetAllChanges);
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const todayCount = dateCounts.get(todayStr) || 0;
             const optToday = document.createElement('option');
             optToday.value = todayStr;
-            optToday.textContent = `Сьогодні — ${todayStr} (${todayCount} бр.)`;
+            optToday.textContent = `{% trans 'Today' %} — ${todayStr} (${todayCount} {% trans 'res.' %})`;
             dateSelect.appendChild(optToday);
         }
 
@@ -194,13 +194,13 @@ document.addEventListener('DOMContentLoaded', function() {
             if (d === todayStr) return;
             const opt = document.createElement('option');
             opt.value = d;
-            opt.textContent = `${d} (${count} бр.)`;
+            opt.textContent = `${d} (${count} {% trans 'res.' %})`;
             dateSelect.appendChild(opt);
         });
 
         const optAll = document.createElement('option');
         optAll.value = 'all';
-        optAll.textContent = 'Усі дати списку';
+        optAll.textContent = "{% trans 'All list dates' %}";
         dateSelect.appendChild(optAll);
 
         if (todayStr) {
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const select = tr.querySelector('select[name$="-table_number"]');
             const nameEl = tr.querySelector('.field-name a') || tr.querySelector('.field-name');
-            const name = nameEl ? nameEl.textContent.trim() : 'Гість';
+            const name = nameEl ? nameEl.textContent.trim() : "{% trans 'Guest' %}";
             const timeEl = tr.querySelector('.field-display_time');
             const dateTime = rowDate + (timeEl ? ' ' + timeEl.textContent.trim() : '');
             const guestsEl = tr.querySelector('.field-guests');
@@ -274,12 +274,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (isBooked && info) {
                 bookedCount++;
                 grp.classList.add('is-booked');
-                titleEl.textContent = `Стіл №${i} — Зайнято: ${info.name} (${info.dateTime}, ${info.guests} ос. [${info.status}])`;
+                titleEl.textContent = `{% trans 'Table #' %}${i} — {% trans 'Booked:' %} ${info.name} (${info.dateTime}, ${info.guests} {% trans 'guests' %} [${info.status}])`;
             } else {
                 freeCount++;
                 grp.classList.add('is-free');
-                const dateLabel = selectedDate !== 'all' ? ` на ${selectedDate}` : '';
-                titleEl.textContent = `Стіл №${i} — Вільно${dateLabel}. Клікніть, щоб призначити обраному гостю.`;
+                const dateLabel = selectedDate !== 'all' ? ` {% trans 'on' %} ${selectedDate}` : '';
+                titleEl.textContent = `{% trans 'Table #' %}${i} — {% trans 'Free' %}${dateLabel}. {% trans 'Click to assign to the selected guest.' %}`;
             }
 
             // If active row has this table selected, mark as is-selected
@@ -302,7 +302,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (tr) {
             tr.classList.add('active-assign-row');
             const nameEl = tr.querySelector('.field-name a') || tr.querySelector('.field-name');
-            const name = nameEl ? nameEl.textContent.trim() : 'Гість';
+            const name = nameEl ? nameEl.textContent.trim() : "{% trans 'Guest' %}";
             const dateEl = tr.querySelector('.field-display_date');
             const timeEl = tr.querySelector('.field-display_time');
             const dStr = dateEl ? dateEl.textContent.trim() : '';
@@ -316,12 +316,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             if (targetLabel) {
-                targetLabel.textContent = `${name} (${dStr} ${tStr}) — тепер клікніть столик на схемі`;
+                targetLabel.textContent = `${name} (${dStr} ${tStr}) — {% trans 'now click a table on the map' %}`;
             }
             if (btnCancelTarget) btnCancelTarget.classList.add('is-visible');
         } else {
             if (targetLabel) {
-                targetLabel.textContent = 'оберіть рядок гостя у таблиці нижче';
+                targetLabel.textContent = "{% trans 'select a guest row in the table below' %}";
             }
             if (btnCancelTarget) btnCancelTarget.classList.remove('is-visible');
         }
@@ -370,8 +370,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     const titleText = this.querySelector('title')?.textContent || '';
                     showToast(titleText, false);
                 } else {
-                    const dateInfo = selectedDate && selectedDate !== 'all' ? ` на ${selectedDate}` : '';
-                    showToast(`Стіл №${tableId} вільний${dateInfo}. Оберіть гостя у таблиці, щоб призначити йому цей столик.`, false);
+                    const dateInfo = selectedDate && selectedDate !== 'all' ? ` {% trans 'on' %} ${selectedDate}` : '';
+                    showToast(`{% trans 'Table #' %}${tableId} {% trans 'is free' %}${dateInfo}. {% trans 'Select a guest in the table to assign this table.' %}`, false);
                 }
                 return;
             }
@@ -383,13 +383,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 select.dispatchEvent(new Event('change', { bubbles: true }));
 
                 const nameEl = activeRow.querySelector('.field-name a') || activeRow.querySelector('.field-name');
-                const name = nameEl ? nameEl.textContent.trim() : 'гостя';
+                const name = nameEl ? nameEl.textContent.trim() : "{% trans 'guest' %}";
 
                 activeRow.classList.remove('row-just-assigned');
                 void activeRow.offsetWidth; // trigger reflow
                 activeRow.classList.add('row-just-assigned');
 
-                showToast(`Стіл №${tableId} призначено для ${name}. Натисніть «Зберегти»`);
+                showToast(`{% trans 'Table #' %}${tableId} {% trans 'assigned to' %} ${name}. {% trans 'Click Save' %}`);
                 syncState();
             }
         });

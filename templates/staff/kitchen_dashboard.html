@@ -5,29 +5,29 @@
 
 {% block content %}
 <div class="staff-card">
-    <h2>🍽️ Додати страву до меню (EN / UK + фото)</h2>
+    <h2>🍽️ {% trans "Add a dish to the menu (EN / UK + photo)" %}</h2>
     <form method="post" action="{% url 'core:kitchen_dish_create' %}" enctype="multipart/form-data" class="staff-stack">
         {% csrf_token %}
         <div class="staff-grid">
-            <input type="text" name="title_en" placeholder="Назва страви (EN) *" required class="staff-input">
-            <input type="text" name="title_uk" placeholder="Назва страви (UK)" class="staff-input">
+            <input type="text" name="title_en" placeholder="{% trans 'Dish name (EN) *' %}" required class="staff-input">
+            <input type="text" name="title_uk" placeholder="{% trans 'Dish name (UK)' %}" class="staff-input">
             <select name="category" class="staff-select">
-                <option value="">Без категорії</option>
+                <option value="">{% trans "No category" %}</option>
                 {% for cat in categories %}
                     <option value="{{ cat.pk }}">{{ cat.name }}</option>
                 {% endfor %}
             </select>
-            <input type="number" name="price" step="0.01" min="0.01" placeholder="Ціна ($) *" required class="staff-input">
-            <input type="number" name="weight_grams" min="1" value="250" placeholder="Вага (г)" class="staff-input">
+            <input type="number" name="price" step="0.01" min="0.01" placeholder="{% trans 'Price ($) *' %}" required class="staff-input">
+            <input type="number" name="weight_grams" min="1" value="250" placeholder="{% trans 'Weight (g)' %}" class="staff-input">
             <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" class="staff-input">
         </div>
         <div class="staff-grid">
-            <textarea name="description_en" rows="3" placeholder="Опис страви (EN)" class="staff-input"></textarea>
-            <textarea name="description_uk" rows="3" placeholder="Опис страви (UK)" class="staff-input"></textarea>
+            <textarea name="description_en" rows="3" placeholder="{% trans 'Dish description (EN)' %}" class="staff-input"></textarea>
+            <textarea name="description_uk" rows="3" placeholder="{% trans 'Dish description (UK)' %}" class="staff-input"></textarea>
         </div>
         <div class="staff-row staff-row--md">
-            <button type="button" id="dish-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
-            <button type="submit" class="staff-btn">Додати страву</button>
+            <button type="button" id="dish-translate-btn" class="staff-btn staff-btn--ghost">🌐 {% trans "Auto-translate EN → UK" %}</button>
+            <button type="submit" class="staff-btn">{% trans "Add dish" %}</button>
         </div>
     </form>
 </div>
@@ -42,7 +42,7 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
     if (!texts[0] && !texts[1]) return;
     this.disabled = true;
     const orig = this.textContent;
-    this.textContent = "Перекладаю...";
+    this.textContent = "{% trans 'Translating...' %}";
     try {
         const csrf = form.querySelector("[name='csrfmiddlewaretoken']").value;
         const resp = await fetch("{% url 'core:staff_translate_api' %}", {
@@ -54,9 +54,9 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
         if (resp.ok && data.translations) {
             if (texts[0]) tUk.value = data.translations[0] || "";
             if (texts[1]) dUk.value = data.translations[1] || "";
-            if (window.showToast) window.showToast("Переклад EN → UK виконано!", "success");
+            if (window.showToast) window.showToast("{% trans 'EN → UK translation complete!' %}", "success");
         } else if (window.showToast) {
-            window.showToast(data.error || "Помилка перекладу", "error");
+            window.showToast(data.error || "{% trans 'Translation error' %}", "error");
         }
     } finally {
         this.disabled = false;
@@ -66,16 +66,16 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
 </script>
 
 <div class="staff-card">
-    <h2>📋 Меню ресторану (Стоп-лист · Архів · Страва дня)</h2>
+    <h2>📋 {% trans "Restaurant Menu (Stop-list · Archive · Dish of the Day)" %}</h2>
     <div class="staff-scroll">
         <table class="staff-table">
             <thead>
                 <tr>
-                    <th>Страва</th>
-                    <th>Категорія</th>
-                    <th>Ціна</th>
-                    <th>Статус</th>
-                    <th>Дії</th>
+                    <th>{% trans "Dish" %}</th>
+                    <th>{% trans "Category" %}</th>
+                    <th>{% trans "Price" %}</th>
+                    <th>{% trans "Status" %}</th>
+                    <th>{% trans "Actions" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -83,44 +83,44 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
                 <tr>
                     <td>
                         <strong>{{ d.title }}</strong>
-                        {% if d.is_chef_special %}<span class="badge badge--warn">★ Страва дня</span>{% endif %}
+                        {% if d.is_chef_special %}<span class="badge badge--warn">★ {% trans "Dish of the Day" %}</span>{% endif %}
                     </td>
                     <td>{{ d.category.name|default:"—" }}</td>
                     <td>${{ d.price }}</td>
                     <td>
                         {% if d.is_archived %}
-                            <span class="badge badge--err">Знято з продажу</span>
+                            <span class="badge badge--err">{% trans "Discontinued" %}</span>
                         {% elif not d.is_available %}
-                            <span class="badge badge--err">Стоп-лист</span>
+                            <span class="badge badge--err">{% trans "Stop-list" %}</span>
                         {% else %}
-                            <span class="badge badge--ok">У наявності</span>
+                            <span class="badge badge--ok">{% trans "Available" %}</span>
                         {% endif %}
                     </td>
                     <td class="staff-row staff-row--sm">
                         <form method="post" action="{% url 'core:kitchen_toggle_special' d.pk %}">
                             {% csrf_token %}
                             <button type="submit" class="staff-btn staff-btn--sm {% if not d.is_chef_special %}staff-btn--ghost{% endif %}">
-                                {% if d.is_chef_special %}★ У «Страві дня»{% else %}☆ Страва дня{% endif %}
+                                {% if d.is_chef_special %}★ {% trans "In Dish of the Day" %}{% else %}☆ {% trans "Dish of the Day" %}{% endif %}
                             </button>
                         </form>
                         {% if is_chef_or_higher %}
                         <form method="post" action="{% url 'core:kitchen_toggle_available' d.pk %}">
                             {% csrf_token %}
                             <button type="submit" class="staff-btn staff-btn--sm {% if not d.is_available %}staff-btn--danger{% else %}staff-btn--ghost{% endif %}">
-                                {% if d.is_available %}Стоп-лист{% else %}Повернути в наявність{% endif %}
+                                {% if d.is_available %}{% trans "Stop-list" %}{% else %}{% trans "Restore availability" %}{% endif %}
                             </button>
                         </form>
                         <form method="post" action="{% url 'core:kitchen_toggle_archive' d.pk %}">
                             {% csrf_token %}
                             <button type="submit" class="staff-btn staff-btn--sm {% if d.is_archived %}staff-btn--danger{% else %}staff-btn--ghost{% endif %}">
-                                {% if d.is_archived %}Повернути в меню{% else %}Зняти з продажу{% endif %}
+                                {% if d.is_archived %}{% trans "Restore to menu" %}{% else %}{% trans "Discontinue" %}{% endif %}
                             </button>
                         </form>
                         {% endif %}
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5" class="staff-muted">Страв у меню ще немає.</td></tr>
+                <tr><td colspan="5" class="staff-muted">{% trans "No dishes in the menu yet." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -128,10 +128,10 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
 </div>
 
 <div class="staff-card">
-    <h2>📅 Бронювання для кухні (Read-Only · Загалом гостей: {{ total_upcoming_guests }})</h2>
+    <h2>📅 {% trans "Reservations for Kitchen (Read-Only · Total guests:" %} {{ total_upcoming_guests }})</h2>
     {% if is_chef_or_higher %}
     <div id="kitchen-floor-plan" class="staff-floorplan-box">
-        <p class="staff-muted--note">Схема залу на сьогодні ({{ plan_date|date:"d.m.Y" }}): зайнято {{ today_booked_tables|length }}/12</p>
+        <p class="staff-muted--note">{% trans "Floor plan for today" %} ({{ plan_date|date:"d.m.Y" }}): {% trans "booked" %} {{ today_booked_tables|length }}/12</p>
         {% include "reservations/_floor_plan_svg.html" %}
     </div>
     {{ today_booked_tables|json_script:"kitchen-booked-tables-data" }}
@@ -153,10 +153,10 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
         <table class="staff-table">
             <thead>
                 <tr>
-                    <th>Дата / Час</th>
-                    <th>Гостей</th>
-                    <th>Стіл</th>
-                    <th>Привід</th>
+                    <th>{% trans "Date / Time" %}</th>
+                    <th>{% trans "Guests" %}</th>
+                    <th>{% trans "Table" %}</th>
+                    <th>{% trans "Occasion" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -176,7 +176,7 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="4" class="staff-muted">Активних бронювань наразі немає.</td></tr>
+                <tr><td colspan="4" class="staff-muted">{% trans "No active reservations yet." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -185,19 +185,19 @@ document.getElementById("dish-translate-btn")?.addEventListener("click", async f
 
 {% if is_chef_or_higher %}
 <div class="staff-card">
-    <h2>👨‍🍳 Призначити помічника (Sous-Chef)</h2>
+    <h2>👨‍🍳 {% trans "Appoint Assistant (Sous-Chef)" %}</h2>
     <p class="staff-muted--note">
-        Працівник отримає запрошення на пошту (або пароль задасть Tech-Admin) — Шеф не має доступу до чужих паролів.
+        {% trans "The employee will receive an email invitation (or Tech-Admin will set a password) — the Chef has no access to others' passwords." %}
     </p>
     <form method="post" action="{% url 'core:chef_appoint_sous_chef' %}" autocomplete="off" class="staff-grid staff-mb-14">
         {% csrf_token %}
-        <input type="text" name="username" autocomplete="off" placeholder="Логін нового Су-шефа *" required class="staff-input">
-        <input type="email" name="email" autocomplete="off" placeholder="Email Су-шефа *" required class="staff-input">
-        <button type="submit" class="staff-btn">Призначити Су-шефа</button>
+        <input type="text" name="username" autocomplete="off" placeholder="{% trans 'New Sous-Chef username *' %}" required class="staff-input">
+        <input type="email" name="email" autocomplete="off" placeholder="{% trans 'Sous-Chef email *' %}" required class="staff-input">
+        <button type="submit" class="staff-btn">{% trans "Appoint Sous-Chef" %}</button>
     </form>
     {% if sous_chefs %}
     <p class="staff-muted--sm">
-        Поточні Су-шефи:
+        {% trans "Current Sous-Chefs:" %}
         {% for sc in sous_chefs %}<strong class="staff-text-bright">{{ sc.user.username }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}
     </p>
     {% endif %}
