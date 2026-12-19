@@ -34,9 +34,31 @@
                 }
             }
         });
+
+        var badgesEl = document.getElementById("backstage-badges-data");
+        if (badgesEl) {
+            try {
+                var badges = JSON.parse(badgesEl.textContent || "{}");
+                Object.keys(badges).forEach(function (href) {
+                    var count = parseInt(badges[href], 10);
+                    if (!count || count <= 0) return;
+                    document.querySelectorAll('#nav-sidebar a[href="' + href + '"], .app-list a[href="' + href + '"]').forEach(function (link) {
+                        if (link.querySelector(".admin-nav-badge")) return;
+                        var badge = document.createElement("span");
+                        badge.className = "admin-nav-badge";
+                        badge.textContent = String(count);
+                        link.appendChild(badge);
+                    });
+                });
+            } catch (_err) {
+                // Ignore malformed badge JSON
+            }
+        }
     });
     </script>
 {% endblock %}
+
+{% block nav-global %}{{ backstage_badges|json_script:"backstage-badges-data" }}{% endblock %}
 
 {% block branding %}
 <div id="site-name">
@@ -69,5 +91,3 @@
     </form>
     {% include "admin/color_theme_toggle.html" %}
 {% endblock %}
-
-{% block nav-global %}{% endblock %}

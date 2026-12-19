@@ -35,3 +35,99 @@
 #result_list tbody tr.dish-unavailable th a {
   color: #fda4af !important;
 }
+
+
+/* Color-coded occasion badges in Reservation changelist */
+.occasion-empty {
+    color: #64748b;
+}
+
+.occasion-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: help;
+    border: 1px solid transparent;
+}
+
+.occasion-badge__icon {
+    display: inline-block;
+    vertical-align: -1px;
+    margin-right: 4px;
+}
+
+.occasion-badge--romantic {
+    color: #fb7185;
+    background: rgba(251, 113, 133, 0.16);
+    border-color: rgba(251, 113, 133, 0.6);
+}
+
+.occasion-badge--anniversary {
+    color: #fb923c;
+    background: rgba(251, 146, 60, 0.16);
+    border-color: rgba(251, 146, 60, 0.6);
+}
+
+.occasion-badge--wedding {
+    color: #f5d372;
+    background: rgba(245, 211, 114, 0.16);
+    border-color: rgba(245, 211, 114, 0.6);
+}
+
+.occasion-badge--birthday {
+    color: #c084fc;
+    background: rgba(192, 132, 252, 0.16);
+    border-color: rgba(192, 132, 252, 0.6);
+}
+
+.occasion-badge--allergy {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.65);
+}
+
+.occasion-badge--business {
+    color: #818cf8;
+    background: rgba(129, 140, 248, 0.16);
+    border-color: rgba(129, 140, 248, 0.6);
+}
+
+.occasion-badge--family {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.16);
+    border-color: rgba(74, 222, 128, 0.55);
+}
+
+.occasion-badge--celebration {
+    color: #2dd4bf;
+    background: rgba(45, 212, 191, 0.16);
+    border-color: rgba(45, 212, 191, 0.55);
+}
+
+.occasion-badge--default {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+/* Numeric unread/pending notification badge in Backstage sidebar */
+.admin-nav-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+}
