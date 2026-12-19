@@ -1,6 +1,8 @@
 from collections.abc import Callable
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
+from django.utils import translation
 
 from core.ratelimit import check_rate_limit
 
@@ -30,6 +32,19 @@ class SecurityHardeningMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        # /backstage/ sits outside i18n_patterns(prefix_default_language=False),
+        # so Django's LocaleMiddleware defaults it to LANGUAGE_CODE ('en') even
+        # when the user explicitly switched language via /i18n/setlang/.
+        # Honour the django_language cookie on /backstage/ so EN/UK switching works.
+        backstage_lang: str | None = None
+        if request.path.startswith("/backstage/"):
+            cookie_lang = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME, "")
+            supported = {code for code, _ in settings.LANGUAGES}
+            if cookie_lang in supported:
+                backstage_lang = cookie_lang
+                translation.activate(backstage_lang)
+                request.LANGUAGE_CODE = backstage_lang
+
         if request.method == "POST" and request.path.startswith("/backstage/login/"):
             blocked = check_rate_limit(
                 request,
@@ -42,5 +57,7 @@ class SecurityHardeningMiddleware:
                 return blocked
 
         response = self.get_response(request)
+        if backstage_lang is not None:
+            response.headers["Content-Language"] = backstage_lang
         response.setdefault("Content-Security-Policy", SAVOURE_CSP_HEADER)
         return response

@@ -2185,6 +2185,16 @@ class Iteration18BilingualI18nTests(TestCase):
         self.assertIn('class="admin-lang-switch"', html)
         self.assertIn('action="/i18n/setlang/"', html)
 
+        # Switching to UK via /i18n/setlang/ must actually render /backstage/ in Ukrainian
+        set_uk = self.client.post("/i18n/setlang/", {"language": "uk", "next": "/backstage/"})
+        self.assertEqual(set_uk.status_code, 302)
+        uk_resp = self.client.get("/backstage/")
+        self.assertEqual(uk_resp.status_code, 200)
+        self.assertEqual(uk_resp.headers.get("Content-Language"), "uk")
+        uk_html = uk_resp.content.decode()
+        self.assertIn("Бронювання", uk_html)
+        self.assertIn("Гості", uk_html)
+
     def test_no_hardcoded_cyrillic_in_html_templates(self) -> None:
         import re
         from pathlib import Path
