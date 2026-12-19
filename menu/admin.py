@@ -21,11 +21,33 @@ class CategoryAdmin(admin.ModelAdmin[Category]):
     search_fields = ("name",)
 
 
+TAG_COLOR_CHOICES: tuple[tuple[str, Any], ...] = (
+    ("#f4c73f", _("Gold (#f4c73f)")),
+    ("#fb923c", _("Orange (#fb923c)")),
+    ("#ef4444", _("Red (#ef4444)")),
+    ("#fb7185", _("Rose (#fb7185)")),
+    ("#4ade80", _("Green (#4ade80)")),
+    ("#2dd4bf", _("Teal (#2dd4bf)")),
+    ("#38bdf8", _("Blue (#38bdf8)")),
+    ("#c084fc", _("Purple (#c084fc)")),
+)
+
+
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin[Tag]):
     list_display = ("name", "badge_color", "display_preview")
     list_editable = ("badge_color",)
     search_fields = ("name",)
+
+    def formfield_for_dbfield(
+        self,
+        db_field: models.Field[Any, Any],
+        request: HttpRequest,
+        **kwargs: Any,
+    ) -> forms.Field | None:
+        if db_field.name == "badge_color":
+            kwargs["widget"] = forms.Select(choices=TAG_COLOR_CHOICES)
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     @admin.display(description=_("Preview"))
     def display_preview(self, obj: Tag) -> SafeString:
