@@ -1,4 +1,4 @@
-/* Savoure — Staff Portal Stylesheet (Zero inline styles) */
+﻿/* Savoure — Staff Portal Stylesheet (Zero inline styles) */
 html {
     scrollbar-gutter: stable;
     scrollbar-width: none;
@@ -348,7 +348,7 @@ body {
 }
 
 .is-hidden {
-    display: none !important;
+    display: none;
 }
 
 /* Staff Chat */
