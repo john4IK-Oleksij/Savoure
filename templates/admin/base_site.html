@@ -89,5 +89,12 @@
         {% csrf_token %}
         <button type="submit">{% translate 'Log out' %}</button>
     </form>
+    <form method="post" action="{% url 'set_language' %}" class="admin-lang-switch">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% get_current_language as ADMIN_LANG %}
+        <button type="submit" name="language" value="en" class="admin-lang-btn{% if ADMIN_LANG == 'en' %} is-active{% endif %}">EN</button>
+        <button type="submit" name="language" value="uk" class="admin-lang-btn{% if ADMIN_LANG == 'uk' %} is-active{% endif %}">UK</button>
+    </form>
     {% include "admin/color_theme_toggle.html" %}
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Reserve a Seat — SAVOURE{% endblock %}
+{% block title %}{% trans "Reserve a Seat" %} — SAVOURE{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/reservation.min.css' %}">
@@ -11,9 +11,9 @@
 <section data-fls-hero class="page__hero hero">
    <img class="hero__bg" src="{% static 'uploads/hero-bg.jpg' %}" alt="Savoure Table Reservation" aria-hidden="true">
    <div class="hero__body">
-      <h1 class="hero__title">Reserve Your Table at Savoure</h1>
+      <h1 class="hero__title">{% trans "Reserve Your Table at Savoure" %}</h1>
       <div class="hero__descr">
-         <p>We’re excited to host you! Kindly fill out the reservation form below to secure your table.</p>
+         <p>{% trans "We’re excited to host you! Kindly fill out the reservation form below to secure your table." %}</p>
       </div>
    </div>
 </section>
@@ -23,22 +23,22 @@
       <div class="contact__box">
          <form id="reservation-form" class="contact__form" action="{% url 'reservations:reserve' %}" method="POST" autocomplete="on">
             {% csrf_token %}
-            <h2 class="contact__title">Table Reservation</h2>
+            <h2 class="contact__title">{% trans "Table Reservation" %}</h2>
             
             <div class="contact__field">
-               <input class="contact__input" type="text" id="name" name="name" value="{{ form.name.value|default_if_none:'' }}" placeholder="Enter your full name." required minlength="2" autocomplete="name" />
-               <label class="contact__label" for="name">Full name</label>
+               <input class="contact__input" type="text" id="name" name="name" value="{{ form.name.value|default_if_none:'' }}" placeholder="{% trans 'Enter your full name.' %}" required minlength="2" autocomplete="name" />
+               <label class="contact__label" for="name">{% trans "Full name" %}</label>
             </div>
             
             <div class="contact__phone-mail">
                <div class="contact__field">
-                  <input class="contact__input" type="email" id="email" name="email" value="{{ form.email.value|default_if_none:'' }}" placeholder="Confirmation will be sent here." required autocomplete="email" />
-                  <label class="contact__label" for="email">Email</label>
+                  <input class="contact__input" type="email" id="email" name="email" value="{{ form.email.value|default_if_none:'' }}" placeholder="{% trans 'Confirmation will be sent here.' %}" required autocomplete="email" />
+                  <label class="contact__label" for="email">{% trans "Email" %}</label>
                </div>
                <div class="contact__field contact__field--phone">
                   <div class="contact__phone">
                      <input class="contact__input" type="tel" id="phone" name="phone" value="{{ form.phone.value|default_if_none:'' }}" placeholder="+1 234 567 890" autocomplete="tel" />
-                     <label class="contact__label" for="phone">Phone Number (optional)</label>
+                     <label class="contact__label" for="phone">{% trans "Phone Number (optional)" %}</label>
                   </div>
                </div>
             </div>
@@ -46,17 +46,17 @@
             <div class="contact__date-time">
                <div class="contact__field">
                   <input class="contact__input" type="date" id="date" name="date" value="{{ form.date.value|default_if_none:'' }}" required />
-                  <label class="contact__label" for="date">Reservation Date</label>
+                  <label class="contact__label" for="date">{% trans "Reservation Date" %}</label>
                </div>
                <div class="contact__field">
                   <input class="contact__input" type="time" id="time" name="time" value="{{ form.time.value|default_if_none:'' }}" required />
-                  <label class="contact__label" for="time">Time</label>
+                  <label class="contact__label" for="time">{% trans "Time" %}</label>
                </div>
             </div>
 
             <div class="contact__field">
                <input class="contact__input" type="number" id="guests" name="guests" min="1" max="8" value="{{ form.guests.value|default_if_none:'2' }}" required />
-               <label class="contact__label" for="guests">Number of Guests</label>
+               <label class="contact__label" for="guests">{% trans "Number of Guests" %}</label>
             </div>
 
             <!-- Interactive Restaurant Floor Plan -->
@@ -64,7 +64,7 @@
                <div class="floorplan-header">
                   <div class="floorplan-title-box">
                      <span class="floorplan-icon">{% include "_eiffel_icon.html" with icon_size="24px" %}</span>
-                     <h3 class="floorplan-title">План зали ресторану Savoure</h3>
+                     <h3 class="floorplan-title">{% trans "Savoure Restaurant Floor Plan" %}</h3>
                   </div>
                   <div id="floorplan-status" class="floorplan-status">
                      <span class="status-dot"></span>
