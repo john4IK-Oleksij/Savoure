@@ -1,4 +1,5 @@
 {% load static i18n %}
+{% get_current_language as CURRENT_LANG %}
 <!doctype html>
 <html lang="{{ CURRENT_LANG|default:'en' }}">
 <head>
@@ -15,10 +16,10 @@
         <nav class="staff-nav">
             {% if request.user.is_authenticated %}
                 <a href="{% url 'core:staff_chat' %}" class="staff-nav__chat-link">
-                    Чат
+                    {% trans "Chat" %}
                     <span id="staff-unread-badge" class="staff-unread-badge {% if not staff_unread_count %}staff-unread-badge--hidden{% endif %}">{{ staff_unread_count|default:0 }}</span>
                 </a>
-                <a href="{% url 'core:staff_login' %}" class="staff-nav__user-link" title="Мій кабінет">{{ request.user.username }}</a>
+                <a href="{% url 'core:staff_login' %}" class="staff-nav__user-link" title="{% trans 'My Cabinet' %}">{{ request.user.username }}</a>
                 <a href="{% url 'core:home' %}">{% trans "Website" %}</a>
                 <form method="post" action="{% url 'core:staff_logout' %}" class="staff-nav__logout-form">
                     {% csrf_token %}
