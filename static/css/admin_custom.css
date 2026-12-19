@@ -625,3 +625,34 @@ body #changelist #result_list tbody tr.dish-unavailable th a {
 .row-just-assigned {
     animation: flashAssignedRow 1.2s ease-out;
 }
+
+
+/* Compact Table dropdown in Reservation changelist */
+#result_list td.field-table_number select {
+    min-width: 64px;
+    max-width: 80px;
+}
+
+/* Role sub-links under Users in Backstage left sidebar */
+.admin-users-roles {
+    list-style: none;
+    margin: 4px 0 6px 0;
+    padding: 0 0 0 14px;
+}
+
+.admin-users-roles li {
+    margin: 2px 0;
+}
+
+.admin-users-roles a {
+    font-size: 12px;
+    opacity: 0.85;
+    display: inline-block;
+    padding: 2px 4px;
+}
+
+.admin-users-roles a:hover,
+.admin-users-roles a.is-active {
+    opacity: 1;
+    color: #f5d372;
+}

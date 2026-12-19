@@ -1059,8 +1059,7 @@ class Iteration3ModelValidationTests(TestCase):
             guests=2,
             table_number=2,
         )
-        with self.assertRaises(ValidationError):
-            no_contact_res.clean()
+        no_contact_res.clean()
 
         phone_res = Reservation(
             source=Reservation.Source.MANAGER_PHONE,
@@ -2043,20 +2042,20 @@ class Iteration17BackstageUxTests(TestCase):
     def test_role_proxy_admin_changelists_filter_users_by_role(self) -> None:
         self.client.force_login(self.owner)
 
-        mgr_resp = self.client.get("/backstage/core/manageruser/")
+        mgr_resp = self.client.get("/backstage/auth/user/?profile__role__exact=manager")
         self.assertEqual(mgr_resp.status_code, 200)
         mgr_html = mgr_resp.content.decode()
         self.assertIn("mgr_i17", mgr_html)
         self.assertNotIn("chef_i17", mgr_html)
         self.assertNotIn("guest_i17", mgr_html)
 
-        chef_resp = self.client.get("/backstage/core/chefuser/")
+        chef_resp = self.client.get("/backstage/auth/user/?profile__role__exact=chef")
         self.assertEqual(chef_resp.status_code, 200)
         chef_html = chef_resp.content.decode()
         self.assertIn("chef_i17", chef_html)
         self.assertNotIn("mgr_i17", chef_html)
 
-        guest_resp = self.client.get("/backstage/core/guestuser/")
+        guest_resp = self.client.get("/backstage/auth/user/?profile__role__exact=guest")
         self.assertEqual(guest_resp.status_code, 200)
         guest_html = guest_resp.content.decode()
         self.assertIn("guest_i17", guest_html)
@@ -2140,6 +2139,40 @@ class Iteration17BackstageUxTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         stale.refresh_from_db()
         self.assertEqual(stale.status, Reservation.Status.EXPIRED)
+
+    def test_backstage_list_editable_save_without_contact(self) -> None:
+        from datetime import date, time, timedelta
+
+        from reservations.models import Reservation
+
+        walkin = Reservation.objects.create(
+            name="Walkin Taras",
+            source=Reservation.Source.MANAGER_PHONE,
+            email="",
+            phone="",
+            date=date.today() + timedelta(days=7),
+            time=time(18, 0),
+            guests=2,
+            status=Reservation.Status.PENDING,
+        )
+        self.client.force_login(self.owner)
+        post_resp = self.client.post(
+            "/backstage/reservations/reservation/",
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "1",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "1000",
+                "form-0-id": str(walkin.pk),
+                "form-0-table_number": "3",
+                "form-0-status": Reservation.Status.CONFIRMED,
+                "_save": "Save",
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        walkin.refresh_from_db()
+        self.assertEqual(walkin.status, Reservation.Status.CONFIRMED)
+        self.assertEqual(walkin.table_number, 3)
 
 
 class Iteration18BilingualI18nTests(TestCase):

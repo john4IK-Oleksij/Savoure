@@ -1226,3 +1226,22 @@ msgstr "Теги"
 
 msgid "Thumbnail"
 msgstr "Мініатюра"
+
+
+msgid "Email is required for self-service website reservations."
+msgstr "Для самостійного бронювання через сайт Email є обов'язковим."
+
+msgid "tel"
+msgstr "тел."
+
+msgid "email"
+msgstr "email"
+
+msgid "Superadmin"
+msgstr "Власник"
+
+msgid "Tech-Admin"
+msgstr "Техадмін"
+
+msgid "Sous-Chefs"
+msgstr "Су-шефи"

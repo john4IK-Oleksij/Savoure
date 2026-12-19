@@ -55,6 +55,38 @@
                 // Ignore malformed badge JSON
             }
         }
+
+        var usersLink = document.querySelector('#nav-sidebar a[href="/backstage/auth/user/"]');
+        if (usersLink) {
+            var usersRow = usersLink.closest("tr");
+            if (usersRow && !usersRow.querySelector(".admin-users-roles")) {
+                var roleItems = [
+                    { code: "superadmin", label: "{% trans 'Superadmin' %}" },
+                    { code: "tech_admin", label: "{% trans 'Tech-Admin' %}" },
+                    { code: "manager", label: "{% trans 'Managers' %}" },
+                    { code: "content_manager", label: "{% trans 'Content Managers' %}" },
+                    { code: "chef", label: "{% trans 'Chefs' %}" },
+                    { code: "sous_chef", label: "{% trans 'Sous-Chefs' %}" },
+                    { code: "guest", label: "{% trans 'Guests' %}" }
+                ];
+                var ul = document.createElement("ul");
+                ul.className = "admin-users-roles";
+                var currentSearch = window.location.search || "";
+                roleItems.forEach(function (item) {
+                    var li = document.createElement("li");
+                    var a = document.createElement("a");
+                    a.href = "/backstage/auth/user/?profile__role__exact=" + item.code;
+                    a.textContent = "• " + item.label;
+                    if (currentSearch.indexOf("profile__role__exact=" + item.code) !== -1) {
+                        a.className = "is-active";
+                    }
+                    li.appendChild(a);
+                    ul.appendChild(li);
+                });
+                var scopeCell = usersLink.closest("th, td");
+                if (scopeCell) scopeCell.appendChild(ul);
+            }
+        }
     });
     </script>
 {% endblock %}
