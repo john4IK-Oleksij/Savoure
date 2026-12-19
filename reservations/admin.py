@@ -3,6 +3,7 @@ from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
+from django.utils.translation import gettext_lazy as _
 
 from reservations.models import ContactMessage, EmailOutbox, NewsletterSubscriber, Reservation
 from reservations.services import expire_stale_reservations
@@ -92,31 +93,31 @@ class ReservationAdmin(admin.ModelAdmin[Reservation]):
     )
 
     fieldsets = (
-        ("Гість та контакти", {"fields": ("name", "phone", "email")}),
+        (_("Guest & Contacts"), {"fields": ("name", "phone", "email")}),
         (
-            "Деталі візиту",
+            _("Visit Details"),
             {"fields": ("date", "time", "guests", "table_number")},
         ),
-        ("Статус та побажання", {"fields": ("status", "special_request")}),
+        (_("Status & Requests"), {"fields": ("status", "special_request")}),
         (
-            "Службова інформація",
+            _("System Info"),
             {"fields": ("created_at", "updated_at"), "classes": ("collapse",)},
         ),
     )
 
-    @admin.display(ordering="date", description="Дата")
+    @admin.display(ordering="date", description=_("Date"))
     def display_date(self, obj: Reservation) -> str:
         return obj.date.strftime("%d.%m.%Y")
 
-    @admin.display(ordering="time", description="Час")
+    @admin.display(ordering="time", description=_("Time"))
     def display_time(self, obj: Reservation) -> str:
         return obj.time.strftime("%H:%M")
 
-    @admin.display(ordering="created_at", description="Створено")
+    @admin.display(ordering="created_at", description=_("Created"))
     def display_created_at(self, obj: Reservation) -> str:
         return obj.created_at.strftime("%d.%m.%Y %H:%M")
 
-    @admin.display(description="Побажання / Подія")
+    @admin.display(description=_("Request / Occasion"))
     def display_special_request(self, obj: Reservation) -> SafeString:
         if not obj.special_request or not obj.special_request.strip():
             return mark_safe('<span class="occasion-empty">—</span>')
@@ -160,32 +161,32 @@ class ReservationAdmin(admin.ModelAdmin[Reservation]):
         expire_stale_reservations()
         return super().changelist_view(request, extra_context=extra_context)
 
-    @admin.action(description="Підтвердити обрані бронювання")
+    @admin.action(description=_("Confirm selected reservations"))
     def confirm_reservations(
         self,
         request: HttpRequest,
         queryset: QuerySet[Reservation],
     ) -> None:
         count = queryset.update(status=Reservation.Status.CONFIRMED)
-        self.message_user(request, f"Підтверджено бронювань: {count}")
+        self.message_user(request, f"{_('Confirmed reservations:')} {count}")
 
-    @admin.action(description="Скасувати обрані бронювання")
+    @admin.action(description=_("Cancel selected reservations"))
     def cancel_reservations(
         self,
         request: HttpRequest,
         queryset: QuerySet[Reservation],
     ) -> None:
         count = queryset.update(status=Reservation.Status.CANCELLED)
-        self.message_user(request, f"Скасовано бронювань: {count}")
+        self.message_user(request, f"{_('Cancelled reservations:')} {count}")
 
-    @admin.action(description="Позначити як виконані (візит завершено)")
+    @admin.action(description=_("Mark as completed (visit finished)"))
     def complete_reservations(
         self,
         request: HttpRequest,
         queryset: QuerySet[Reservation],
     ) -> None:
         count = queryset.update(status=Reservation.Status.COMPLETED)
-        self.message_user(request, f"Позначено як виконані: {count}")
+        self.message_user(request, f"{_('Marked as completed:')} {count}")
 
 
 @admin.register(ContactMessage)
@@ -210,7 +211,7 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin[NewsletterSubscriber]):
     date_hierarchy = "subscribed_at"
     list_per_page = 25
 
-    @admin.display(description="Email підписника", ordering="email")
+    @admin.display(description=_("Subscriber email"), ordering="email")
     def display_email(self, obj: NewsletterSubscriber) -> SafeString:
         return format_html(
             '<a href="mailto:{0}" style="font-weight:600;color:#f5d372;text-decoration:none;'
@@ -226,19 +227,20 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin[NewsletterSubscriber]):
             obj.email,
         )
 
-    @admin.display(description="Дата та час підписки", ordering="subscribed_at")
+    @admin.display(description=_("Subscription date & time"), ordering="subscribed_at")
     def display_subscribed_at(self, obj: NewsletterSubscriber) -> str:
         return f"{obj.subscribed_at.strftime('%d.%m.%Y')}, {obj.subscribed_at.strftime('%H:%M')}"
 
-    @admin.display(description="Статус")
+    @admin.display(description=_("Status"))
     def display_status(self, obj: NewsletterSubscriber) -> SafeString:
         return format_html(
             '<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;'
             'border-radius:10px;background:rgba(91,208,102,0.14);color:#86efac;'
             'font-size:12px;font-weight:600;border:1px solid rgba(91,208,102,0.35);">'
-            '{0} Активна'
+            '{0} {1}'
             '</span>',
             _EIFFEL_ICON_SVG,
+            _("Active"),
         )
 
 

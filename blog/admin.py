@@ -1,6 +1,7 @@
 from django.contrib import admin, messages
 from django.db.models import QuerySet
 from django.http import HttpRequest
+from django.utils.translation import gettext_lazy as _
 
 from blog.models import AboutPageContent, BlogPost, BlogSection
 from core.translation_service import TranslationServiceError, translate_en_to_uk
@@ -31,13 +32,13 @@ class BlogPostAdmin(admin.ModelAdmin[BlogPost]):
     actions = ("translate_to_ukrainian", "mark_uk_verified_and_publish")
 
     fieldsets = (
-        ("Основне", {"fields": ("slug", "category", "image", "author", "published_at")}),
+        (_("General"), {"fields": ("slug", "category", "image", "author", "published_at")}),
         (
-            "English — Оригінал",
+            _("English — Original"),
             {"fields": ("title_en", "description_en", "content_en")},
         ),
         (
-            "Ukrainian — Переклад (перевірити)",
+            _("Ukrainian — Translation (review)"),
             {"fields": ("title_uk", "description_uk", "content_uk")},
         ),
         (
@@ -53,16 +54,16 @@ class BlogPostAdmin(admin.ModelAdmin[BlogPost]):
             },
         ),
         (
-            "Незалежна публікація та статус перекладу",
+            _("Independent publishing & translation status"),
             {"fields": ("is_published", "is_published_uk", "uk_translation_status")},
         ),
         (
-            "Службова інформація",
+            _("System Info"),
             {"fields": ("created_at", "updated_at"), "classes": ("collapse",)},
         ),
     )
 
-    @admin.action(description="🌐 Перекласти українською (Google Translate)")
+    @admin.action(description=_("🌐 Translate to Ukrainian (Google Translate)"))
     def translate_to_ukrainian(
         self,
         request: HttpRequest,
@@ -134,7 +135,7 @@ class BlogPostAdmin(admin.ModelAdmin[BlogPost]):
                 level=messages.WARNING,
             )
 
-    @admin.action(description="✅ Позначити UK переклад перевіреним і опублікувати")
+    @admin.action(description=_("✅ Mark UK translation verified and publish"))
     def mark_uk_verified_and_publish(
         self,
         request: HttpRequest,
