@@ -60,7 +60,8 @@ def custom_server_error(request: HttpRequest) -> HttpResponse:
 
     if settings.DEBUG:
         return HttpResponse(
-            f"<!DOCTYPE html><html><head><title>500 Error Details</title></head>"
+            "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+            "<title>500 Error Details</title></head>"
             f"<body style='background:#0f172a;color:#f87171;font-family:monospace;padding:24px;'>"
             f"<h2 style='color:#f5d372;'>SAVOURE — Server Error (500)</h2>"
             f"<p style='color:#cbd5e1;'>Path: {request.path}</p>"
@@ -68,11 +69,11 @@ def custom_server_error(request: HttpRequest) -> HttpResponse:
             f"overflow:auto;color:#fca5a5;'>{tb_text}</pre>"
             f"</body></html>",
             status=500,
-            content_type="text/html",
+            content_type="text/html; charset=utf-8",
         )
 
     return HttpResponse(
-        "<!DOCTYPE html><html><head><title>500 — Savoure</title></head>"
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>500 — Savoure</title></head>"
         "<body style='background:#0f172a;color:#e2e8f0;font-family:sans-serif;"
         "padding:48px;text-align:center;'>"
         "<h1 style='color:#f4c73f;'>Savoure</h1>"
@@ -80,7 +81,7 @@ def custom_server_error(request: HttpRequest) -> HttpResponse:
         "<a href='/' style='color:#f4c73f;'>Return to Homepage</a>"
         "</body></html>",
         status=500,
-        content_type="text/html",
+        content_type="text/html; charset=utf-8",
     )
 
 

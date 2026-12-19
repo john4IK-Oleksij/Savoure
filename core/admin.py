@@ -14,10 +14,6 @@ from django.http import HttpRequest, HttpResponse
 from django.utils.translation import gettext_lazy as _
 
 from core.models import (
-    ChefUser,
-    ContentManagerUser,
-    GuestUser,
-    ManagerUser,
     SecurityAuditLog,
     SystemErrorLog,
     UserProfile,
@@ -578,35 +574,3 @@ if admin.site.is_registered(User):
     admin.site.unregister(User)
 
 admin.site.register(User, SavoureUserAdmin)
-
-
-class _RoleFilteredUserAdmin(SavoureUserAdmin):
-    role_filter_values: tuple[str, ...] = ()
-
-    def get_queryset(self, request: HttpRequest) -> QuerySet[Any]:
-        return super().get_queryset(request).filter(
-            profile__role__in=self.role_filter_values
-        )
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-
-@admin.register(ManagerUser)
-class ManagerUserAdmin(_RoleFilteredUserAdmin):
-    role_filter_values = (UserProfile.Role.MANAGER,)
-
-
-@admin.register(ChefUser)
-class ChefUserAdmin(_RoleFilteredUserAdmin):
-    role_filter_values = (UserProfile.Role.CHEF, UserProfile.Role.SOUS_CHEF)
-
-
-@admin.register(ContentManagerUser)
-class ContentManagerUserAdmin(_RoleFilteredUserAdmin):
-    role_filter_values = (UserProfile.Role.CONTENT_MANAGER,)
-
-
-@admin.register(GuestUser)
-class GuestUserAdmin(_RoleFilteredUserAdmin):
-    role_filter_values = (UserProfile.Role.GUEST,)

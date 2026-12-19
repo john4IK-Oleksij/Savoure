@@ -115,7 +115,8 @@ class ReservationAdmin(admin.ModelAdmin[Reservation]):
 
     @admin.display(ordering="created_at", description=_("Created"))
     def display_created_at(self, obj: Reservation) -> str:
-        return obj.created_at.strftime("%d.%m.%Y %H:%M")
+        via = _("tel") if obj.source == Reservation.Source.MANAGER_PHONE else _("email")
+        return f"{obj.created_at.strftime('%d.%m.%Y %H:%M')} ({via})"
 
     @admin.display(description=_("Request / Occasion"))
     def display_special_request(self, obj: Reservation) -> SafeString:
