@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static editorial_tags %}
 
-{% block title %}Our Menu — SAVOURE{% endblock %}
+{% block title %}{% if CURRENT_LANG == 'uk' %}Наше меню — SAVOURE{% else %}Our Menu — SAVOURE{% endif %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/our-menu.min.css' %}">
@@ -21,11 +21,13 @@
 <section class="page__today today">
    <div class="today__container">
       <div data-fls-tabs class="today-tab">
-         <h2 class="today__title">Today Menu</h2>
+         <h2 class="today__title">{% if CURRENT_LANG == 'uk' %}Меню сьогодні{% else %}Today Menu{% endif %}</h2>
          <nav data-fls-tabs-titles class="today-tab__navigation">
-            <button data-tab="all" class="today-tab__title --tab-active" aria-label="Show all menu">All Menu</button>
+            <button data-tab="all" class="today-tab__title --tab-active" aria-label="{% if CURRENT_LANG == 'uk' %}Показати все меню{% else %}Show all menu{% endif %}">{% if CURRENT_LANG == 'uk' %}Все меню{% else %}All Menu{% endif %}</button>
             {% for category in categories %}
-               <button data-tab="{{ category.slug }}" class="today-tab__title" aria-label="Show {{ category.name }}">{{ category.name }}</button>
+               {% with cat_label=category.name|category_label:CURRENT_LANG %}
+               <button data-tab="{{ category.slug }}" class="today-tab__title" aria-label="{{ cat_label }}">{{ cat_label }}</button>
+               {% endwith %}
             {% endfor %}
          </nav>
          <div data-fls-tabs-body class="today-tab__content">

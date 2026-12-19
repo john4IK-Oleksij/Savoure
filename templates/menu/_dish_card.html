@@ -1,4 +1,4 @@
-{% load static %}
+{% load static editorial_tags %}
 <div class="dishcard">
    <div class="dishcard__image">
       {% if dish.image %}
@@ -11,14 +11,14 @@
    </div>
    <div class="dishcard__content">
       <div class="dishcard__labels">
-         <span class="dishcard__label">{{ dish.category.name }}</span>
+         <span class="dishcard__label">{{ dish.category.name|category_label:CURRENT_LANG }}</span>
          {% if dish.is_chef_special %}
-            <span class="dishcard__badge dishcard__badge--special">⭐ Chef's Choice</span>
+            <span class="dishcard__badge dishcard__badge--special">{% if CURRENT_LANG == 'uk' %}⭐ Вибір шефа{% else %}⭐ Chef's Choice{% endif %}</span>
          {% endif %}
          {% if dish.spiciness == 1 %}
-            <span class="dishcard__badge dishcard__badge--mild">🌶️ Mild</span>
+            <span class="dishcard__badge dishcard__badge--mild">{% if CURRENT_LANG == 'uk' %}🌶️ Пікантне{% else %}🌶️ Mild{% endif %}</span>
          {% elif dish.spiciness == 2 %}
-            <span class="dishcard__badge dishcard__badge--hot">🌶️🌶️ Hot</span>
+            <span class="dishcard__badge dishcard__badge--hot">{% if CURRENT_LANG == 'uk' %}🌶️🌶️ Гостре{% else %}🌶️🌶️ Hot{% endif %}</span>
          {% endif %}
          {% for tag in dish.tags.all %}
             <span class="dishcard__badge dishcard__badge--tag dishcard__badge--{{ tag.name|lower|slugify }}">{{ tag.name }}</span>
@@ -29,6 +29,6 @@
          <span class="dishcard__line"></span>
          <span class="dishcard__price">${{ dish.price|floatformat:0 }}</span>
       </div>
-      <p class="dishcard__description">{{ dish.description }}{% if dish.weight_grams %} (вага {{ dish.weight_grams }} г){% endif %}</p>
+      <p class="dishcard__description">{{ dish.description }}{% if dish.weight_grams %}{% if CURRENT_LANG == 'uk' %} (вага {{ dish.weight_grams }} г){% else %} ({{ dish.weight_grams }} g){% endif %}{% endif %}</p>
    </div>
 </div>
