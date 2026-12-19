@@ -374,3 +374,61 @@ msgstr "Особливі побажання"
 
 msgid "Confirm Reservation"
 msgstr "Підтвердити бронювання"
+
+
+msgid "Chat"
+msgstr "Чат"
+
+msgid "My Cabinet"
+msgstr "Мій кабінет"
+
+msgid "Staff Chat"
+msgstr "Чат персоналу"
+
+msgid "Send a message to staff"
+msgstr "Надіслати повідомлення персоналу"
+
+msgid "All staff (general announcement)"
+msgstr "Увесь персонал (загальне оголошення)"
+
+msgid "Subject (optional)"
+msgstr "Тема (необов'язково)"
+
+msgid "Message text..."
+msgstr "Текст повідомлення..."
+
+msgid "Send"
+msgstr "Надіслати"
+
+msgid "Message Feed"
+msgstr "Стрічка повідомлень"
+
+msgid "All staff"
+msgstr "Увесь персонал"
+
+msgid "No messages yet."
+msgstr "Повідомлень поки немає."
+
+msgid "PANORAMIC WINDOWS • VIEW OF PARIS"
+msgstr "ПАНОРАМНІ ВІКНА • VIEW OF PARIS"
+
+msgid "Piano"
+msgstr "Рояль"
+
+msgid "Sommelier / Bar"
+msgstr "Сомельє / Бар"
+
+msgid "MAIN ENTRANCE & RECEPTION"
+msgstr "ГОЛОВНИЙ ВХІД & RECEPTION"
+
+msgid "up to 4"
+msgstr "до 4 ос."
+
+msgid "up to 6"
+msgstr "до 6 ос."
+
+msgid "Free table"
+msgstr "Вільний столик"
+
+msgid "Selected table"
+msgstr "Обраний столик"
