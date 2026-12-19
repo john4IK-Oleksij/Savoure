@@ -1245,3 +1245,28 @@ msgstr "Техадмін"
 
 msgid "Sous-Chefs"
 msgstr "Су-шефи"
+
+
+msgid "Gold (#f4c73f)"
+msgstr "Золотий (#f4c73f)"
+
+msgid "Orange (#fb923c)"
+msgstr "Помаранчевий (#fb923c)"
+
+msgid "Red (#ef4444)"
+msgstr "Червоний (#ef4444)"
+
+msgid "Rose (#fb7185)"
+msgstr "Рожевий (#fb7185)"
+
+msgid "Green (#4ade80)"
+msgstr "Зелений (#4ade80)"
+
+msgid "Teal (#2dd4bf)"
+msgstr "Бірюзовий (#2dd4bf)"
+
+msgid "Blue (#38bdf8)"
+msgstr "Блакитний (#38bdf8)"
+
+msgid "Purple (#c084fc)"
+msgstr "Фіолетовий (#c084fc)"
