@@ -1969,3 +1969,119 @@ class Iteration16MapCspAndMenuLanguageTests(TestCase):
         self.assertIn("(вага 250 г)", uk_html)
         self.assertNotIn("Закуски (Appetizers)", uk_html)
         self.assertNotIn("(250 g)", uk_html)
+
+
+class Iteration17BackstageUxTests(TestCase):
+    def setUp(self) -> None:
+        self.owner = User.objects.create_superuser(
+            username="owner_i17",
+            email="owner17@example.com",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.update_or_create(
+            user=self.owner,
+            defaults={"role": UserProfile.Role.SUPERADMIN, "is_blocked": False},
+        )
+        self.manager = User.objects.create_user(
+            username="mgr_i17",
+            email="mgr17@example.com",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.update_or_create(
+            user=self.manager,
+            defaults={"role": UserProfile.Role.MANAGER, "is_blocked": False},
+        )
+        self.chef = User.objects.create_user(
+            username="chef_i17",
+            email="chef17@example.com",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.update_or_create(
+            user=self.chef,
+            defaults={"role": UserProfile.Role.CHEF, "is_blocked": False},
+        )
+        self.guest = User.objects.create_user(
+            username="guest_i17",
+            email="guest17@example.com",
+            password="StrongPassword123!",
+        )
+        UserProfile.objects.update_or_create(
+            user=self.guest,
+            defaults={"role": UserProfile.Role.GUEST, "is_blocked": False},
+        )
+
+    def test_role_proxy_admin_changelists_filter_users_by_role(self) -> None:
+        self.client.force_login(self.owner)
+
+        mgr_resp = self.client.get("/backstage/core/manageruser/")
+        self.assertEqual(mgr_resp.status_code, 200)
+        mgr_html = mgr_resp.content.decode()
+        self.assertIn("mgr_i17", mgr_html)
+        self.assertNotIn("chef_i17", mgr_html)
+        self.assertNotIn("guest_i17", mgr_html)
+
+        chef_resp = self.client.get("/backstage/core/chefuser/")
+        self.assertEqual(chef_resp.status_code, 200)
+        chef_html = chef_resp.content.decode()
+        self.assertIn("chef_i17", chef_html)
+        self.assertNotIn("mgr_i17", chef_html)
+
+        guest_resp = self.client.get("/backstage/core/guestuser/")
+        self.assertEqual(guest_resp.status_code, 200)
+        guest_html = guest_resp.content.decode()
+        self.assertIn("guest_i17", guest_html)
+        self.assertNotIn("mgr_i17", guest_html)
+
+    def test_floorplan_today_default_occasion_badges_and_sidebar_counters(self) -> None:
+        import json
+        from datetime import date, time, timedelta
+
+        from reservations.models import ContactMessage, Reservation
+
+        Reservation.objects.create(
+            name="Rom Guest",
+            email="rom@example.com",
+            date=date.today() + timedelta(days=5),
+            time=time(19, 0),
+            guests=2,
+            status=Reservation.Status.PENDING,
+            special_request="romantic dinner",
+        )
+        Reservation.objects.create(
+            name="Anniv Guest",
+            email="anniv@example.com",
+            date=date.today() + timedelta(days=6),
+            time=time(20, 0),
+            guests=2,
+            status=Reservation.Status.AWAITING_CONFIRMATION,
+            special_request="Заручини",
+        )
+        ContactMessage.objects.create(
+            name="New Contact",
+            email="c@example.com",
+            message="Hello",
+            is_processed=False,
+        )
+        SystemErrorLog.objects.create(
+            error_code="500",
+            path="/err/",
+            method="GET",
+            status=SystemErrorLog.Status.NEW,
+        )
+
+        self.client.force_login(self.owner)
+        resp = self.client.get("/backstage/reservations/reservation/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+
+        self.assertIn('id="admin-floorplan-date-select" data-today="', html)
+        self.assertIn("occasion-badge--romantic", html)
+        self.assertIn("occasion-badge--anniversary", html)
+
+        marker = '<script id="backstage-badges-data" type="application/json">'
+        self.assertIn(marker, html)
+        raw_json = html.split(marker)[1].split("</script>")[0]
+        badges = json.loads(raw_json)
+        self.assertEqual(badges["/backstage/reservations/reservation/"], 2)
+        self.assertEqual(badges["/backstage/reservations/contactmessage/"], 1)
+        self.assertEqual(badges["/backstage/core/systemerrorlog/"], 1)

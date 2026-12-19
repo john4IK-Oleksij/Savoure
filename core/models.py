@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import models
 
 
@@ -243,3 +244,31 @@ class SuperadminHandover(models.Model):
 
     def __str__(self) -> str:
         return f"Handover {self.initiator} → {self.recipient} ({self.get_status_display()})"
+
+
+class ManagerUser(User):
+    class Meta:
+        proxy = True
+        verbose_name = "менеджер"
+        verbose_name_plural = "Менеджери"
+
+
+class ChefUser(User):
+    class Meta:
+        proxy = True
+        verbose_name = "шеф-кухар"
+        verbose_name_plural = "Шеф-кухарі"
+
+
+class ContentManagerUser(User):
+    class Meta:
+        proxy = True
+        verbose_name = "контент-менеджер"
+        verbose_name_plural = "Контент-менеджери"
+
+
+class GuestUser(User):
+    class Meta:
+        proxy = True
+        verbose_name = "гість"
+        verbose_name_plural = "Гості"

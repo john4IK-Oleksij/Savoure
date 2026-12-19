@@ -8,8 +8,7 @@ from reservations.models import ContactMessage, EmailOutbox, NewsletterSubscribe
 
 _EIFFEL_ICON_SVG = mark_safe(
     '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" '
-    'viewBox="0 0 260 260" '
-    'style="display:inline-block;vertical-align:-1px;margin-right:4px;">'
+    'viewBox="0 0 260 260" class="occasion-badge__icon">'
     '<g fill="currentColor">'
     '<path d="M136.73 242.05 c-13 -0.51 -25.19 -1.60 -45.96 -4.11 -16.22 '
     '-1.98 -26.81 -3.12 -35.93 -3.88 -6.07 -0.51 -20.08 -0.43 -24.50 0.13 '
@@ -119,48 +118,36 @@ class ReservationAdmin(admin.ModelAdmin[Reservation]):
     @admin.display(description="Побажання / Подія")
     def display_special_request(self, obj: Reservation) -> SafeString:
         if not obj.special_request or not obj.special_request.strip():
-            return mark_safe('<span style="color:#64748b;">—</span>')
+            return mark_safe('<span class="occasion-empty">—</span>')
 
         req = obj.special_request.strip()
         req_lower = req.lower()
 
-        if any(w in req_lower for w in ["wedding", "весіл", "anniversary", "річниц"]):
-            icon = _EIFFEL_ICON_SVG
-            color = "#f5d372"
-            bg = "rgba(245, 211, 114, 0.16)"
-            border = "rgba(245, 211, 114, 0.6)"
+        if any(w in req_lower for w in ["allerg", "алерг"]):
+            variant = "allergy"
+        elif any(w in req_lower for w in ["romantic", "романтич", "побачен", "love"]):
+            variant = "romantic"
+        elif any(w in req_lower for w in ["anniversary", "річниц", "заручин", "engagement"]):
+            variant = "anniversary"
+        elif any(w in req_lower for w in ["wedding", "весіл"]):
+            variant = "wedding"
         elif any(w in req_lower for w in ["birthday", "народжен", "b-day"]):
-            icon = _EIFFEL_ICON_SVG
-            color = "#f472b6"
-            bg = "rgba(244, 114, 182, 0.16)"
-            border = "rgba(244, 114, 182, 0.6)"
-        elif any(w in req_lower for w in ["allerg", "алерг"]):
-            icon = _EIFFEL_ICON_SVG
-            color = "#ef4444"
-            bg = "rgba(239, 68, 68, 0.16)"
-            border = "rgba(239, 68, 68, 0.6)"
-        elif any(w in req_lower for w in ["romantic", "побачен", "love"]):
-            icon = _EIFFEL_ICON_SVG
-            color = "#fb7185"
-            bg = "rgba(251, 113, 133, 0.16)"
-            border = "rgba(251, 113, 133, 0.6)"
+            variant = "birthday"
+        elif any(w in req_lower for w in ["business", "ділов", "переговор"]):
+            variant = "business"
+        elif any(w in req_lower for w in ["family", "родин", "сімейн"]):
+            variant = "family"
+        elif any(w in req_lower for w in ["new year", "новий рік", "celebrat", "урочист", "свят"]):
+            variant = "celebration"
         else:
-            icon = _EIFFEL_ICON_SVG
-            color = "#38bdf8"
-            bg = "rgba(56, 189, 248, 0.14)"
-            border = "rgba(56, 189, 248, 0.5)"
+            variant = "default"
 
         short_text = req if len(req) <= 26 else f"{req[:23]}..."
         return format_html(
-            '<span title="{}" style="display:inline-flex;align-items:center;padding:2px 8px;'
-            'border-radius:10px;background:{};color:{};font-size:11px;font-weight:600;'
-            'border:1px solid {};white-space:nowrap;cursor:help;">{}{}'
-            '</span>',
+            '<span title="{}" class="occasion-badge occasion-badge--{}">{}{}</span>',
             req,
-            bg,
-            color,
-            border,
-            icon,
+            variant,
+            _EIFFEL_ICON_SVG,
             short_text,
         )
 

@@ -12,7 +12,7 @@
             <!-- Date Filter Dropdown for Floor Plan -->
             <div style="display: flex; align-items: center; gap: 6px; background: rgba(15, 23, 42, 0.7); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.1);">
                 <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Дата зали:</span>
-                <select id="admin-floorplan-date-select" style="background: transparent; color: #f5d372; border: none; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;">
+                <select id="admin-floorplan-date-select" data-today="{% now 'd.m.Y' %}" style="background: transparent; color: #f5d372; border: none; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;">
                     <option value="all">Усі дати списку</option>
                 </select>
             </div>
@@ -214,24 +214,33 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     if (dateSelect) {
-        // Clear and populate
+        // Default to today's date first, then other dates from the table, then All
+        const todayStr = dateSelect.dataset.today || '';
         dateSelect.innerHTML = '';
-        if (dateCounts.size > 0) {
-            dateCounts.forEach((count, d) => {
-                const opt = document.createElement('option');
-                opt.value = d;
-                opt.textContent = `${d} (${count} бр.)`;
-                dateSelect.appendChild(opt);
-            });
-            const optAll = document.createElement('option');
-            optAll.value = 'all';
-            optAll.textContent = 'Усі дати списку';
-            dateSelect.appendChild(optAll);
-        } else {
-            const optNone = document.createElement('option');
-            optNone.value = 'all';
-            optNone.textContent = 'Немає бронювань';
-            dateSelect.appendChild(optNone);
+
+        if (todayStr) {
+            const todayCount = dateCounts.get(todayStr) || 0;
+            const optToday = document.createElement('option');
+            optToday.value = todayStr;
+            optToday.textContent = `Сьогодні — ${todayStr} (${todayCount} бр.)`;
+            dateSelect.appendChild(optToday);
+        }
+
+        dateCounts.forEach((count, d) => {
+            if (d === todayStr) return;
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.textContent = `${d} (${count} бр.)`;
+            dateSelect.appendChild(opt);
+        });
+
+        const optAll = document.createElement('option');
+        optAll.value = 'all';
+        optAll.textContent = 'Усі дати списку';
+        dateSelect.appendChild(optAll);
+
+        if (todayStr) {
+            dateSelect.value = todayStr;
         }
 
         dateSelect.addEventListener('change', function() {
