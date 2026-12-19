@@ -2184,3 +2184,22 @@ class Iteration18BilingualI18nTests(TestCase):
         html = resp.content.decode()
         self.assertIn('class="admin-lang-switch"', html)
         self.assertIn('action="/i18n/setlang/"', html)
+
+    def test_no_hardcoded_cyrillic_in_html_templates(self) -> None:
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        cyrillic_re = re.compile(r"[А-Яа-яІіЇїЄєҐґ]")
+        templates_dir = Path(settings.BASE_DIR) / "templates"
+        offenders: list[str] = []
+        for html_file in sorted(templates_dir.rglob("*.html")):
+            text = html_file.read_text(encoding="utf-8")
+            if cyrillic_re.search(text):
+                offenders.append(str(html_file.relative_to(settings.BASE_DIR)))
+        self.assertEqual(
+            offenders,
+            [],
+            f"Hardcoded Cyrillic found in HTML templates (use i18n trans tags): {offenders}",
+        )

@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse
+from django.utils.translation import gettext_lazy as _
 
 from core.models import (
     ChefUser,
@@ -164,7 +165,7 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
     list_filter = ("profile__role", "profile__is_blocked", "is_active", "is_superuser")
     search_fields = ("username", "email", "first_name", "last_name", "profile__phone")
 
-    @admin.display(description="Роль", ordering="profile__role")
+    @admin.display(description=_("Role"), ordering="profile__role")
     def get_role(self, obj: Any) -> str:
         profile = getattr(obj, "profile", None)
         return str(profile.get_role_display()) if profile else "—"
@@ -229,7 +230,7 @@ class SavoureUserAdmin(BaseUserAdmin[Any]):
             _revoke_user_sessions(target.pk, exclude_session_key=exclude_key)
         return response
 
-    @admin.action(permissions=["delete"], description="Видалити обраних користувачів")
+    @admin.action(permissions=["delete"], description=_("Delete selected users"))
     def delete_selected(
         self,
         request: HttpRequest,

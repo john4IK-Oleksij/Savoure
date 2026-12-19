@@ -7,6 +7,7 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import SafeString, mark_safe
+from django.utils.translation import gettext_lazy as _
 
 from menu.models import Category, Dish, Tag
 
@@ -26,7 +27,7 @@ class TagAdmin(admin.ModelAdmin[Tag]):
     list_editable = ("badge_color",)
     search_fields = ("name",)
 
-    @admin.display(description="Попередній перегляд")
+    @admin.display(description=_("Preview"))
     def display_preview(self, obj: Tag) -> SafeString:
         return format_html(
             '<span style="display:inline-block;padding:2px 10px;border-radius:12px;'
@@ -67,15 +68,15 @@ class DishAdmin(admin.ModelAdmin[Dish]):
 
     fieldsets = (
         (None, {"fields": ("title", "slug", "category", "description", "image")}),
-        ("Характеристики та ціна", {"fields": ("price", "weight_grams", "spiciness")}),
-        ("Маркетинг та статус", {"fields": ("is_available", "is_chef_special", "tags")}),
+        (_("Attributes & Price"), {"fields": ("price", "weight_grams", "spiciness")}),
+        (_("Marketing & Status"), {"fields": ("is_available", "is_chef_special", "tags")}),
         (
-            "Службова інформація",
+            _("System Info"),
             {"fields": ("created_at", "updated_at"), "classes": ("collapse",)},
         ),
     )
 
-    @admin.display(description="Гострота")
+    @admin.display(description=_("Spiciness"))
     def display_spiciness(self, obj: Dish) -> str:
         if obj.spiciness == 1:
             return "🌶️"
@@ -83,7 +84,7 @@ class DishAdmin(admin.ModelAdmin[Dish]):
             return "🌶️🌶️"
         return "—"
 
-    @admin.display(description="Теги")
+    @admin.display(description=_("Tags"))
     def display_tags(self, obj: Dish) -> SafeString:
         tags: list[Tag] = list(obj.tags.all())
         if not tags:
@@ -94,7 +95,7 @@ class DishAdmin(admin.ModelAdmin[Dish]):
             ((t.badge_color, t.name) for t in tags),
         )
 
-    @admin.display(description="Мініатюра")
+    @admin.display(description=_("Thumbnail"))
     def display_image(self, obj: Dish) -> SafeString | str:
         if obj.image:
             return format_html(

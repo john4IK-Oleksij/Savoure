@@ -1144,3 +1144,85 @@ msgstr "підписник розсилки"
 
 msgid "newsletter subscribers"
 msgstr "підписники розсилки"
+
+
+msgid "Guest & Contacts"
+msgstr "Гість та контакти"
+
+msgid "Visit Details"
+msgstr "Деталі візиту"
+
+msgid "Status & Requests"
+msgstr "Статус та побажання"
+
+msgid "System Info"
+msgstr "Службова інформація"
+
+msgid "Created"
+msgstr "Створено"
+
+msgid "Request / Occasion"
+msgstr "Побажання / Подія"
+
+msgid "Confirm selected reservations"
+msgstr "Підтвердити обрані бронювання"
+
+msgid "Confirmed reservations:"
+msgstr "Підтверджено бронювань:"
+
+msgid "Cancel selected reservations"
+msgstr "Скасувати обрані бронювання"
+
+msgid "Cancelled reservations:"
+msgstr "Скасовано бронювань:"
+
+msgid "Mark as completed (visit finished)"
+msgstr "Позначити як виконані (візит завершено)"
+
+msgid "Marked as completed:"
+msgstr "Позначено як виконані:"
+
+msgid "Subscriber email"
+msgstr "Email підписника"
+
+msgid "Subscription date & time"
+msgstr "Дата та час підписки"
+
+msgid "Delete selected users"
+msgstr "Видалити обраних користувачів"
+
+msgid "General"
+msgstr "Основне"
+
+msgid "English — Original"
+msgstr "English — Оригінал"
+
+msgid "Ukrainian — Translation (review)"
+msgstr "Ukrainian — Переклад (перевірити)"
+
+msgid "Independent publishing & translation status"
+msgstr "Незалежна публікація та статус перекладу"
+
+msgid "🌐 Translate to Ukrainian (Google Translate)"
+msgstr "🌐 Перекласти українською (Google Translate)"
+
+msgid "✅ Mark UK translation verified and publish"
+msgstr "✅ Позначити UK переклад перевіреним і опублікувати"
+
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+msgid "Attributes & Price"
+msgstr "Характеристики та ціна"
+
+msgid "Marketing & Status"
+msgstr "Маркетинг та статус"
+
+msgid "Spiciness"
+msgstr "Гострота"
+
+msgid "Tags"
+msgstr "Теги"
+
+msgid "Thumbnail"
+msgstr "Мініатюра"
