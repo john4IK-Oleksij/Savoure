@@ -1,3 +1,4 @@
+{% load i18n %}
 {% if messages %}
 <div class="toast-container" aria-live="polite">
   {% for message in messages %}
@@ -15,11 +16,11 @@
       </div>
       <div class="toast__content">
         <h4 class="toast__title">
-          {% if message.tags == 'success' %}Успішно{% elif message.tags == 'error' %}Помилка{% elif message.tags == 'warning' %}Увага{% else %}Повідомлення{% endif %}
+          {% if message.tags == 'success' %}{% trans "Success" %}{% elif message.tags == 'error' %}{% trans "Error" %}{% elif message.tags == 'warning' %}{% trans "Warning" %}{% else %}{% trans "Notice" %}{% endif %}
         </h4>
         <p class="toast__text">{{ message }}</p>
       </div>
-      <button type="button" class="toast__close" aria-label="Закрити">&times;</button>
+      <button type="button" class="toast__close" aria-label="{% trans 'Close' %}">&times;</button>
       <div class="toast__progress" aria-hidden="true"></div>
     </div>
   {% endfor %}

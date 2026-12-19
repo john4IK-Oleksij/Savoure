@@ -1,9 +1,9 @@
-{% load static %}
+{% load static i18n %}
 <footer data-fls-footer="" class="footer">
 	<div class="footer__container">
 		<div class="footer__top">
 			<div class="footer__head">
-				<h2 class="footer__title">Explore Our French-Inspired Dishes</h2>
+				<h2 class="footer__title">{% trans "Explore Our French-Inspired Dishes" %}</h2>
 				
 				<div class="footer__subscribe">
 					<form class="footer__subscribe-form" method="post" action="{% url 'reservations:newsletter_subscribe' %}" data-newsletter-form>
@@ -19,14 +19,14 @@
 								type="email" 
 								name="email" 
 								class="footer__subscribe-input" 
-								placeholder="Enter your email" 
-								required 
+								placeholder="{% trans 'Enter your email' %}"
+								required
 								autocomplete="email"
-								aria-label="Email address for newsletter subscription"
+								aria-label="{% trans 'Email address for newsletter subscription' %}"
 							>
 						</div>
-						<button type="submit" class="btn footer__subscribe-btn" aria-label="Subscribe to newsletter">
-							<span>Subscribe</span>
+						<button type="submit" class="btn footer__subscribe-btn" aria-label="{% trans 'Subscribe to newsletter' %}">
+							<span>{% trans "Subscribe" %}</span>
 							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
 								<line x1="22" y1="2" x2="11" y2="13"></line>
 								<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -42,7 +42,7 @@
 								<line x1="12" y1="16" x2="12" y2="12"></line>
 								<line x1="12" y1="8" x2="12.01" y2="8"></line>
 							</svg>
-							<span>Що дає підписка? (Привілеї гостя)</span>
+							<span>{% trans "What does subscription give? (Guest Privileges)" %}</span>
 						</button>
 
 						<div class="footer__subscribe-popup" id="footerPerksPopup" role="tooltip">
@@ -50,30 +50,30 @@
 							<div class="footer__subscribe-popup-header">
 								<div class="footer__subscribe-popup-title">
 									<span class="footer__subscribe-popup-badge">Savoure Privilège</span>
-									<h4>Привілеї для підписників ресторану</h4>
+									<h4>{% trans "Restaurant Subscriber Privileges" %}</h4>
 								</div>
-								<button type="button" class="footer__subscribe-popup-close" id="footerPerksClose" aria-label="Закрити підказку">&times;</button>
+								<button type="button" class="footer__subscribe-popup-close" id="footerPerksClose" aria-label="{% trans 'Close tooltip' %}">&times;</button>
 							</div>
 							<ul class="footer__subscribe-popup-list">
 								<li>
 									<span class="footer__subscribe-popup-icon">🍷</span>
-									<div><strong>Винні дегустації:</strong> персональні запрошення на закриті дегустації рідкісних вин із приватного льоху та вечори із сомельє.</div>
+									<div><strong>{% trans "Wine Tastings:" %}</strong> {% trans "personal invitations to private tastings of rare wines from our cellar and sommelier evenings." %}</div>
 								</li>
 								<li>
 									<span class="footer__subscribe-popup-icon">👨‍🍳</span>
-									<div><strong>Сезонні сети шефа:</strong> ранній доступ до оновлень авторського меню, трюфельних та морських гастрономічних тижнів.</div>
+									<div><strong>{% trans "Seasonal Chef's Sets:" %}</strong> {% trans "early access to signature menu updates, truffle and seafood gastronomic weeks." %}</div>
 								</li>
 								<li>
 									<span class="footer__subscribe-popup-icon">🎁</span>
-									<div><strong>Компліменти до свят:</strong> особливі персональні сюрпризи та частування до Дня народження, весілля чи річниці.</div>
+									<div><strong>{% trans "Holiday Compliments:" %}</strong> {% trans "special personal surprises and treats for birthdays, weddings, or anniversaries." %}</div>
 								</li>
 								<li>
 									<span class="footer__subscribe-popup-icon">✨</span>
-									<div><strong>Пріоритет бронювання:</strong> гарантоване першочергове бронювання улюблених столиків біля панорамних вікон.</div>
+									<div><strong>{% trans "Priority Reservations:" %}</strong> {% trans "guaranteed priority booking for favorite tables by the panoramic windows." %}</div>
 								</li>
 							</ul>
 							<div class="footer__subscribe-popup-note">
-								<span>🔒 Жодного спаму. Лише найважливіші гастрономічні новини 1–2 рази на місяць. Відписатися можна в будь-який момент.</span>
+								<span>🔒 {% trans "No spam. Only key gastronomic news 1–2 times a month. Unsubscribe anytime." %}</span>
 							</div>
 						</div>
 					</div>
@@ -167,9 +167,9 @@
 			<p class="footer__logo-text">©<span>Savoure</span> 2026. All rights reserved.</p>
 			<a href="{% url 'core:privacy' %}" class="footer__privacy" aria-label="Privacy Policy">Privacy Policy</a>
 			<span class="footer__policy-decor"></span>
-			<a href="{% url 'core:terms' %}" class="footer__terms" aria-label="Terms of Services">Terms of Services</a>
+			<a href="{% url 'core:terms' %}" class="footer__terms" aria-label="{% trans 'Terms of Service' %}">{% trans "Terms of Service" %}</a>
 			<span class="footer__policy-decor"></span>
-			<a href="{% url 'admin:index' %}" class="footer__staff" aria-label="Staff Portal" title="Staff Portal">
+			<a href="{% url 'admin:index' %}" class="footer__staff" aria-label="{% trans 'Staff Portal' %}" title="{% trans 'Staff Portal' %}">
 				<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
 					<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -245,7 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			})
 			.then(function (result) {
 				var isUk = (document.documentElement.lang || "").toLowerCase().indexOf("uk") === 0;
-				var defaultSuccessMsg = isUk ? "Дякуємо за підписку!" : "Thank you for subscribing!";
+				var defaultSuccessMsg = "{% trans 'Thank you for subscribing!' %}";
 				var msg = (result.data && result.data.message) ? result.data.message : defaultSuccessMsg;
 				var type = (result.data && result.data.status) ? result.data.status : (result.ok ? "success" : "error");
 				if (typeof window.showToast === "function") {
@@ -257,9 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			})
 			.catch(function () {
 				var isUk = (document.documentElement.lang || "").toLowerCase().indexOf("uk") === 0;
-				var errMsg = isUk
-					? "Не вдалося надіслати запит. Перевірте з'єднання з мережею."
-					: "Failed to send request. Please check your network connection.";
+				var errMsg = "{% trans 'Failed to send request. Please check your network connection.' %}";
 				if (typeof window.showToast === "function") {
 					window.showToast(errMsg, "error");
 				}

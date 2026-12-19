@@ -68,7 +68,7 @@
                   </div>
                   <div id="floorplan-status" class="floorplan-status">
                      <span class="status-dot"></span>
-                     <span id="floorplan-status-text">Оберіть столик на схемі або зі списку</span>
+                     <span id="floorplan-status-text">{% trans "Select a table on the map or from the list" %}</span>
                   </div>
                </div>
 
@@ -79,34 +79,34 @@
 
                <!-- Dropdown Selector (Two-way synchronized) -->
                <div class="floorplan-select-box">
-                  <label class="floorplan-select-label" for="table_number">Обраний столик:</label>
+                  <label class="floorplan-select-label" for="table_number">{% trans "Selected table:" %}</label>
                   {% with selected_table=form.table_number.value|stringformat:"s" %}
                   <select class="contact__input contact__select" id="table_number" name="table_number">
-                     <option value="">Будь-який вільний столик (на розсуд ресторану)</option>
-                     <option value="1"{% if selected_table == "1" %} selected{% endif %}>Стіл №1 — Біля вікна (до 4 ос.)</option>
-                     <option value="2"{% if selected_table == "2" %} selected{% endif %}>Стіл №2 — Біля вікна (до 4 ос.)</option>
-                     <option value="3"{% if selected_table == "3" %} selected{% endif %}>Стіл №3 — Панорама VIP (до 6 ос.)</option>
-                     <option value="4"{% if selected_table == "4" %} selected{% endif %}>Стіл №4 — Панорама VIP (до 6 ос.)</option>
-                     <option value="5"{% if selected_table == "5" %} selected{% endif %}>Стіл №5 — Біля вікна (до 4 ос.)</option>
-                     <option value="6"{% if selected_table == "6" %} selected{% endif %}>Стіл №6 — Біля вікна (до 4 ос.)</option>
-                     <option value="7"{% if selected_table == "7" %} selected{% endif %}>Стіл №7 — Східне крило (до 6 ос.)</option>
-                     <option value="8"{% if selected_table == "8" %} selected{% endif %}>Стіл №8 — Біля сцени / рояля (до 4 ос.)</option>
-                     <option value="9"{% if selected_table == "9" %} selected{% endif %}>Стіл №9 — Центр зали, круглий (до 6 ос.)</option>
-                     <option value="10"{% if selected_table == "10" %} selected{% endif %}>Стіл №10 — Центр зали, круглий (до 6 ос.)</option>
-                     <option value="11"{% if selected_table == "11" %} selected{% endif %}>Стіл №11 — Камінна зона (до 4 ос.)</option>
-                     <option value="12"{% if selected_table == "12" %} selected{% endif %}>Стіл №12 — Камінна зона (до 4 ос.)</option>
+                     <option value="">{% trans "Any available table (restaurant's choice)" %}</option>
+                     <option value="1"{% if selected_table == "1" %} selected{% endif %}>{% trans "Table #1 — By the window (up to 4 guests)" %}</option>
+                     <option value="2"{% if selected_table == "2" %} selected{% endif %}>{% trans "Table #2 — By the window (up to 4 guests)" %}</option>
+                     <option value="3"{% if selected_table == "3" %} selected{% endif %}>{% trans "Table #3 — Panorama VIP (up to 6 guests)" %}</option>
+                     <option value="4"{% if selected_table == "4" %} selected{% endif %}>{% trans "Table #4 — Panorama VIP (up to 6 guests)" %}</option>
+                     <option value="5"{% if selected_table == "5" %} selected{% endif %}>{% trans "Table #5 — By the window (up to 4 guests)" %}</option>
+                     <option value="6"{% if selected_table == "6" %} selected{% endif %}>{% trans "Table #6 — By the window (up to 4 guests)" %}</option>
+                     <option value="7"{% if selected_table == "7" %} selected{% endif %}>{% trans "Table #7 — East wing (up to 6 guests)" %}</option>
+                     <option value="8"{% if selected_table == "8" %} selected{% endif %}>{% trans "Table #8 — Near stage / piano (up to 4 guests)" %}</option>
+                     <option value="9"{% if selected_table == "9" %} selected{% endif %}>{% trans "Table #9 — Center hall, round (up to 6 guests)" %}</option>
+                     <option value="10"{% if selected_table == "10" %} selected{% endif %}>{% trans "Table #10 — Center hall, round (up to 6 guests)" %}</option>
+                     <option value="11"{% if selected_table == "11" %} selected{% endif %}>{% trans "Table #11 — Fireplace zone (up to 4 guests)" %}</option>
+                     <option value="12"{% if selected_table == "12" %} selected{% endif %}>{% trans "Table #12 — Fireplace zone (up to 4 guests)" %}</option>
                   </select>
                   {% endwith %}
                </div>
             </div>
 
             <div class="contact__field">
-               <textarea class="contact__textarea" id="special_request" name="special_request" placeholder="Special requests, seating preferences, dietary restrictions..." rows="3">{{ form.special_request.value|default_if_none:'' }}</textarea>
-               <label class="contact__label" for="special_request">Special Requests</label>
+               <textarea class="contact__textarea" id="special_request" name="special_request" placeholder="{% trans 'Special requests, seating preferences, dietary restrictions...' %}" rows="3">{{ form.special_request.value|default_if_none:'' }}</textarea>
+               <label class="contact__label" for="special_request">{% trans "Special Requests" %}</label>
             </div>
 
-            <button data-fls-button data-fls-ripple class="btn" type="submit" aria-label="Confirm Reservation">
-               Confirm Reservation
+            <button data-fls-button data-fls-ripple class="btn" type="submit" aria-label="{% trans 'Confirm Reservation' %}">
+               {% trans "Confirm Reservation" %}
             </button>
          </form>
       </div>

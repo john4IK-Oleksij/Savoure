@@ -18,6 +18,9 @@ msgstr "Новини"
 msgid "Blog"
 msgstr "Блог"
 
+msgid "Unprocessed requests / unread messages"
+msgstr "Необроблені заявки / непрочитані повідомлення"
+
 msgid "Reserve a Seat"
 msgstr "Забронювати"
 
@@ -183,3 +186,191 @@ msgstr "Відкрийте нашу авторську кухню"
 
 msgid "From timeless classics to signature creations, our menu is a celebration of fresh ingredients and refined craftsmanship."
 msgstr "Від незмінної класики до авторських шедеврів — наше меню створене зі свіжих інгредієнтів та майстерності шефа."
+
+
+msgid "Unprocessed requests / unread messages"
+msgstr "Необроблені заявки / непрочитані повідомлення"
+
+msgid "Success"
+msgstr "Успішно"
+
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Warning"
+msgstr "Увага"
+
+msgid "Notice"
+msgstr "Повідомлення"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "About Savoure"
+msgstr "Про Savoure"
+
+msgid "Today Menu"
+msgstr "Меню сьогодні"
+
+msgid "Show all menu"
+msgstr "Показати все меню"
+
+msgid "All Menu"
+msgstr "Все меню"
+
+msgid "Menu pagination"
+msgstr "Навігація по стравах"
+
+msgid "Previous page"
+msgstr "Попередня сторінка"
+
+msgid "Next page"
+msgstr "Наступна сторінка"
+
+msgid "Page"
+msgstr "Сторінка"
+
+msgid "Chef's Choice"
+msgstr "Вибір шефа"
+
+msgid "Mild"
+msgstr "Пікантне"
+
+msgid "Hot"
+msgstr "Гостре"
+
+msgid "%(w)s g"
+msgstr "вага %(w)s г"
+
+msgid "What does subscription give? (Guest Privileges)"
+msgstr "Що дає підписка? (Привілеї гостя)"
+
+msgid "Restaurant Subscriber Privileges"
+msgstr "Привілеї для підписників ресторану"
+
+msgid "Close tooltip"
+msgstr "Закрити підказку"
+
+msgid "Wine Tastings:"
+msgstr "Винні дегустації:"
+
+msgid "personal invitations to private tastings of rare wines from our cellar and sommelier evenings."
+msgstr "персональні запрошення на закриті дегустації рідкісних вин із приватного льоху та вечори із сомельє."
+
+msgid "Seasonal Chef's Sets:"
+msgstr "Сезонні сети шефа:"
+
+msgid "early access to signature menu updates, truffle and seafood gastronomic weeks."
+msgstr "ранній доступ до оновлень авторського меню, трюфельних та морських гастрономічних тижнів."
+
+msgid "Holiday Compliments:"
+msgstr "Компліменти до свят:"
+
+msgid "special personal surprises and treats for birthdays, weddings, or anniversaries."
+msgstr "особливі персональні сюрпризи та частування до Дня народження, весілля чи річниці."
+
+msgid "Priority Reservations:"
+msgstr "Пріоритет бронювання:"
+
+msgid "guaranteed priority booking for favorite tables by the panoramic windows."
+msgstr "гарантоване першочергове бронювання улюблених столиків біля панорамних вікон."
+
+msgid "No spam. Only key gastronomic news 1–2 times a month. Unsubscribe anytime."
+msgstr "Жодного спаму. Лише найважливіші гастрономічні новини 1–2 рази на місяць. Відписатися можна в будь-який момент."
+
+msgid "Thank you for subscribing!"
+msgstr "Дякуємо за підписку!"
+
+msgid "Failed to send request. Please check your network connection."
+msgstr "Не вдалося надіслати запит. Перевірте з'єднання з мережею."
+
+
+msgid "Explore Our French-Inspired Dishes"
+msgstr "Відкрийте нашу французьку кухню"
+
+msgid "Enter your email"
+msgstr "Введіть ваш email"
+
+msgid "Email address for newsletter subscription"
+msgstr "Email для підписки на новини"
+
+msgid "Subscribe to newsletter"
+msgstr "Підписатися на новини"
+
+msgid "Subscribe"
+msgstr "Підписатися"
+
+msgid "Staff Portal"
+msgstr "Портал персоналу"
+
+msgid "Welcome to our restaurant"
+msgstr "Ласкаво просимо до нашого ресторану"
+
+msgid "Savor exquisite culinary creations prepared with fresh, local ingredients. Each dish celebrates vibrant flavors, presented in an ambiance of sophistication. Join us for an unforgettable dining experience where every bite tells a story."
+msgstr "Насолоджуйтеся вишуканими стравами зі свіжих локальних інгредієнтів. Кожна страва — це гармонія смаків у витонченій атмосфері."
+
+msgid "Our Company"
+msgstr "Про ресторан"
+
+msgid "Chef’s Favorites"
+msgstr "Улюблені страви шефа"
+
+msgid "The dishes our chef can’t stop thinking about, and neither will you."
+msgstr "Страви, якими пишається наш шеф-кухар — і які підкорять вас."
+
+msgid "Explore Our Menu"
+msgstr "Переглянути меню"
+
+msgid "Select a table on the map or from the list"
+msgstr "Оберіть столик на схемі або зі списку"
+
+msgid "Selected table:"
+msgstr "Обраний столик:"
+
+msgid "Any available table (restaurant's choice)"
+msgstr "Будь-який вільний столик (на розсуд ресторану)"
+
+msgid "Table #1 — By the window (up to 4 guests)"
+msgstr "Стіл №1 — Біля вікна (до 4 ос.)"
+
+msgid "Table #2 — By the window (up to 4 guests)"
+msgstr "Стіл №2 — Біля вікна (до 4 ос.)"
+
+msgid "Table #3 — Panorama VIP (up to 6 guests)"
+msgstr "Стіл №3 — Панорама VIP (до 6 ос.)"
+
+msgid "Table #4 — Panorama VIP (up to 6 guests)"
+msgstr "Стіл №4 — Панорама VIP (до 6 ос.)"
+
+msgid "Table #5 — By the window (up to 4 guests)"
+msgstr "Стіл №5 — Біля вікна (до 4 ос.)"
+
+msgid "Table #6 — By the window (up to 4 guests)"
+msgstr "Стіл №6 — Біля вікна (до 4 ос.)"
+
+msgid "Table #7 — East wing (up to 6 guests)"
+msgstr "Стіл №7 — Східне крило (до 6 ос.)"
+
+msgid "Table #8 — Near stage / piano (up to 4 guests)"
+msgstr "Стіл №8 — Біля сцени / рояля (до 4 ос.)"
+
+msgid "Table #9 — Center hall, round (up to 6 guests)"
+msgstr "Стіл №9 — Центр зали, круглий (до 6 ос.)"
+
+msgid "Table #10 — Center hall, round (up to 6 guests)"
+msgstr "Стіл №10 — Центр зали, круглий (до 6 ос.)"
+
+msgid "Table #11 — Fireplace zone (up to 4 guests)"
+msgstr "Стіл №11 — Камінна зона (до 4 ос.)"
+
+msgid "Table #12 — Fireplace zone (up to 4 guests)"
+msgstr "Стіл №12 — Камінна зона (до 4 ос.)"
+
+msgid "Special requests, seating preferences, dietary restrictions..."
+msgstr "Особливі побажання, вподобання щодо столика, алергії..."
+
+msgid "Special Requests"
+msgstr "Особливі побажання"
+
+msgid "Confirm Reservation"
+msgstr "Підтвердити бронювання"
