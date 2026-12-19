@@ -432,3 +432,603 @@ msgstr "Вільний столик"
 
 msgid "Selected table"
 msgstr "Обраний столик"
+
+
+msgid "Table #"
+msgstr "Стіл №"
+
+msgid "Selected:"
+msgstr "Обрано:"
+
+msgid "Delete confirmation"
+msgstr "Підтвердження видалення"
+
+msgid "Delete group:"
+msgstr "Видалення групи:"
+
+msgid "Are you sure you want to delete the group <strong>\"%(name)s\"</strong>?"
+msgstr "Ви впевнені, що хочете видалити групу <strong>«%(name)s»</strong>?"
+
+msgid "What happens when deleted:"
+msgstr "Що станеться при видаленні:"
+
+msgid "User accounts are NOT deleted."
+msgstr "Акаунти користувачів НЕ видаляються."
+
+msgid "All staff members will remain in the system with their accounts."
+msgstr "Усі співробітники залишаться в системі зі своїми обліковими записами."
+
+msgid "Users will only lose this group's role and permissions."
+msgstr "Користувачі лише втратять роль цієї групи та її дозволи."
+
+msgid "System permissions themselves remain in Savoure."
+msgstr "Самі системні дозволи залишаються в системі Savoure."
+
+msgid "This action cannot be undone automatically."
+msgstr "Цю дію неможливо скасувати автоматично."
+
+msgid "Group:"
+msgstr "Група:"
+
+msgid "assigned permissions"
+msgstr "призначених прав"
+
+msgid "Users who will lose this role:"
+msgstr "Користувачі, які втратять цю роль:"
+
+msgid "no users in this group yet"
+msgstr "у цій групі наразі немає жодного користувача"
+
+msgid "Yes, I'm sure — delete"
+msgstr "Так, я впевнений — видалити"
+
+msgid "No, go back"
+msgstr "Ні, повернутись назад"
+
+msgid "Delete selected access groups"
+msgstr "Видалення обраних груп доступу"
+
+msgid "Are you sure you want to delete the following groups? Please review the impact of this action:"
+msgstr "Ви впевнені, що хочете видалити наступні групи? Будь ласка, ознайомтеся з наслідками цієї дії:"
+
+msgid "All chefs, managers, and staff will remain in the system with their logins and passwords."
+msgstr "Усі кухарі, менеджери та співробітники залишаться в системі зі своїми логінами та паролями."
+
+msgid "This action cannot be undone automatically:"
+msgstr "Цю дію неможливо скасувати автоматично:"
+
+msgid "to restore a group, it must be created again."
+msgstr "для відновлення групу доведеться створити заново."
+
+msgid "Selected groups to delete:"
+msgstr "Обрані групи для видалення:"
+
+msgid "Restaurant Floor Plan (12 tables) — Table Assignment"
+msgstr "Схема зали ресторану (12 столиків) — призначення столика"
+
+msgid "Select a table on the map or in the form below"
+msgstr "Оберіть столик на схемі або у полі форми нижче"
+
+msgid "Click a table on the map to assign it to this guest. The 'Table' field below will update automatically."
+msgstr "Клікніть на столик на схемі, щоб призначити його для цього гостя. Значення у полі форми «Номер столика» оновиться автоматично."
+
+msgid "Table not assigned (restaurant choice)"
+msgstr "Столик не призначено (на розсуд ресторану)"
+
+
+msgid "Superadmin Handover"
+msgstr "Передача прав Superadmin"
+
+msgid "Owner Rights Transfer (Superadmin Handover)"
+msgstr "Передача прав власника (Superadmin Handover)"
+
+msgid "Only one active Superadmin can exist in the system. Rights transfer happens atomically in 3 steps: initiation by the current owner → explicit acceptance by the recipient → final confirmation by the owner with password re-entry."
+msgstr "У системі може існувати лише один активний Superadmin. Передача прав відбувається атомарно у 3 кроки: ініціація чинним власником → явна згода отримувача → фінальне підтвердження власником із повторним введенням пароля."
+
+msgid "Active handover request"
+msgstr "Активний запит на передачу прав"
+
+msgid "Current owner:"
+msgstr "Поточний власник:"
+
+msgid "Recipient:"
+msgstr "Отримувач:"
+
+msgid "Previous owner's new role:"
+msgstr "Нова роль попереднього власника:"
+
+msgid "Status:"
+msgstr "Статус:"
+
+msgid "Valid until:"
+msgstr "Дійсно до:"
+
+msgid "Enter your current password to confirm acceptance:"
+msgstr "Введіть ваш поточний пароль для підтвердження згоди:"
+
+msgid "Accept Superadmin rights"
+msgstr "Прийняти права Superadmin"
+
+msgid "Warning — consequences of final confirmation:"
+msgstr "Увага — наслідки фінального підтвердження:"
+
+msgid "User <strong>%(user)s</strong> will receive full <strong>Superadmin</strong> rights."
+msgstr "Користувач <strong>%(user)s</strong> отримає повні права <strong>Superadmin</strong>."
+
+msgid "Your account will be switched to the <strong>%(role)s</strong> role, and other active sessions will be terminated."
+msgstr "Ваш акаунт буде переведено на роль <strong>%(role)s</strong>, а інші активні сесії буде завершено."
+
+msgid "Re-enter your Superadmin password:"
+msgstr "Повторно введіть ваш пароль Superadmin:"
+
+msgid "Confirm rights transfer"
+msgstr "Підтвердити передачу прав"
+
+msgid "Cancel request"
+msgstr "Скасувати запит"
+
+msgid "Initiate new rights transfer"
+msgstr "Ініціювати нову передачу прав"
+
+msgid "Select the recipient of Superadmin rights:"
+msgstr "Оберіть отримувача прав Superadmin:"
+
+msgid "Select user"
+msgstr "Оберіть користувача"
+
+msgid "Which role to keep for your account after transfer:"
+msgstr "Яку роль залишити вашому акаунту після передачі:"
+
+msgid "Confirm with your current password:"
+msgstr "Підтвердіть вашим поточним паролем:"
+
+msgid "Create handover request"
+msgstr "Створити запит на передачу"
+
+
+msgid "Restaurant Floor Plan (12 tables) — Operations"
+msgstr "Схема зали ресторану (12 столиків) — оперативне керування"
+
+msgid "Hall date:"
+msgstr "Дата зали:"
+
+msgid "All list dates"
+msgstr "Усі дати списку"
+
+msgid "Free:"
+msgstr "Вільні:"
+
+msgid "Booked:"
+msgstr "Зайняті:"
+
+msgid "No table:"
+msgstr "Без столика:"
+
+msgid "Target reservation:"
+msgstr "Цільове бронювання:"
+
+msgid "select a guest row in the table below"
+msgstr "оберіть рядок гостя у таблиці нижче"
+
+msgid "Clear selection"
+msgstr "Скасувати вибір"
+
+msgid "Discard unsaved changes"
+msgstr "Скасувати незбережені зміни"
+
+msgid "Free on selected date"
+msgstr "Вільний на обрану дату"
+
+msgid "Booked on selected date"
+msgstr "Зайнятий на обрану дату"
+
+msgid "After assigning a table, click <strong>Save</strong> at the bottom of the table."
+msgstr "Після призначення столика натисніть кнопку <strong>«Зберегти»</strong> внизу таблиці."
+
+msgid "All unsaved changes discarded"
+msgstr "Усі незбережені зміни скасовано"
+
+msgid "Today"
+msgstr "Сьогодні"
+
+msgid "res."
+msgstr "бр."
+
+msgid "Guest"
+msgstr "Гість"
+
+msgid "guests"
+msgstr "ос."
+
+msgid "on"
+msgstr "на"
+
+msgid "Free"
+msgstr "Вільно"
+
+msgid "Click to assign to the selected guest."
+msgstr "Клікніть, щоб призначити обраному гостю."
+
+msgid "now click a table on the map"
+msgstr "тепер клікніть столик на схемі"
+
+msgid "is free"
+msgstr "вільний"
+
+msgid "Select a guest in the table to assign this table."
+msgstr "Оберіть гостя у таблиці, щоб призначити йому цей столик."
+
+msgid "guest"
+msgstr "гостя"
+
+msgid "assigned to"
+msgstr "призначено для"
+
+msgid "Click Save"
+msgstr "Натисніть «Зберегти»"
+
+
+msgid "Add a dish to the menu (EN / UK + photo)"
+msgstr "Додати страву до меню (EN / UK + фото)"
+
+msgid "Dish name (EN) *"
+msgstr "Назва страви (EN) *"
+
+msgid "Dish name (UK)"
+msgstr "Назва страви (UK)"
+
+msgid "No category"
+msgstr "Без категорії"
+
+msgid "Price ($) *"
+msgstr "Ціна ($) *"
+
+msgid "Weight (g)"
+msgstr "Вага (г)"
+
+msgid "Dish description (EN)"
+msgstr "Опис страви (EN)"
+
+msgid "Dish description (UK)"
+msgstr "Опис страви (UK)"
+
+msgid "Auto-translate EN → UK"
+msgstr "Автопереклад EN → UK"
+
+msgid "Add dish"
+msgstr "Додати страву"
+
+msgid "Translating..."
+msgstr "Перекладаю..."
+
+msgid "EN → UK translation complete!"
+msgstr "Переклад EN → UK виконано!"
+
+msgid "Translation error"
+msgstr "Помилка перекладу"
+
+msgid "Restaurant Menu (Stop-list · Archive · Dish of the Day)"
+msgstr "Меню ресторану (Стоп-лист · Архів · Страва дня)"
+
+msgid "Dish"
+msgstr "Страва"
+
+msgid "Category"
+msgstr "Категорія"
+
+msgid "Price"
+msgstr "Ціна"
+
+msgid "Actions"
+msgstr "Дії"
+
+msgid "Dish of the Day"
+msgstr "Страва дня"
+
+msgid "Discontinued"
+msgstr "Знято з продажу"
+
+msgid "Stop-list"
+msgstr "Стоп-лист"
+
+msgid "Available"
+msgstr "У наявності"
+
+msgid "In Dish of the Day"
+msgstr "У «Страві дня»"
+
+msgid "Restore availability"
+msgstr "Повернути в наявність"
+
+msgid "Restore to menu"
+msgstr "Повернути в меню"
+
+msgid "Discontinue"
+msgstr "Зняти з продажу"
+
+msgid "No dishes in the menu yet."
+msgstr "Страв у меню ще немає."
+
+msgid "Reservations for Kitchen (Read-Only · Total guests:"
+msgstr "Бронювання для кухні (Read-Only · Загалом гостей:"
+
+msgid "Floor plan for today"
+msgstr "Схема залу на сьогодні"
+
+msgid "booked"
+msgstr "зайнято"
+
+msgid "Date / Time"
+msgstr "Дата / Час"
+
+msgid "Guests"
+msgstr "Гостей"
+
+msgid "Table"
+msgstr "Стіл"
+
+msgid "No active reservations yet."
+msgstr "Активних бронювань наразі немає."
+
+msgid "Appoint Assistant (Sous-Chef)"
+msgstr "Призначити помічника (Sous-Chef)"
+
+msgid "The employee will receive an email invitation (or Tech-Admin will set a password) — the Chef has no access to others' passwords."
+msgstr "Працівник отримає запрошення на пошту (або пароль задасть Tech-Admin) — Шеф не має доступу до чужих паролів."
+
+msgid "New Sous-Chef username *"
+msgstr "Логін нового Су-шефа *"
+
+msgid "Sous-Chef email *"
+msgstr "Email Су-шефа *"
+
+msgid "Appoint Sous-Chef"
+msgstr "Призначити Су-шефа"
+
+msgid "Current Sous-Chefs:"
+msgstr "Поточні Су-шефи:"
+
+
+msgid "Create article (News / 'Did you know?..' with H3 + P sections)"
+msgstr "Створити статтю (Новини / «А чи ви знали?..» зі структурою H3 + P)"
+
+msgid "Article title (EN) *"
+msgstr "Заголовок статті (EN) *"
+
+msgid "Article title (UK)"
+msgstr "Заголовок статті (UK)"
+
+msgid "Short teaser (EN)"
+msgstr "Короткий анонс (EN)"
+
+msgid "Short teaser (UK)"
+msgstr "Короткий анонс (UK)"
+
+msgid "Subtitle 1 — H3 (EN) *"
+msgstr "Підзаголовок 1 — H3 (EN) *"
+
+msgid "Subtitle 1 — H3 (UK)"
+msgstr "Підзаголовок 1 — H3 (UK)"
+
+msgid "Section 1 text — P (EN) *"
+msgstr "Текст розділу 1 — P (EN) *"
+
+msgid "Section 1 text — P (UK)"
+msgstr "Текст розділу 1 — P (UK)"
+
+msgid "Add section (H3 + P)"
+msgstr "Додати розділ (H3 + P)"
+
+msgid "Publish article"
+msgstr "Опублікувати статтю"
+
+msgid "Subtitle"
+msgstr "Підзаголовок"
+
+msgid "Section text"
+msgstr "Текст розділу"
+
+msgid "Published articles"
+msgstr "Опубліковані статті"
+
+msgid "Title"
+msgstr "Заголовок"
+
+msgid "Sections (H3+P)"
+msgstr "Розділів (H3+P)"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Edit article"
+msgstr "Редагувати статтю"
+
+msgid "Delete article"
+msgstr "Видалити статтю"
+
+msgid "No articles yet."
+msgstr "Статей поки немає."
+
+msgid "About Us Page (EN / UK)"
+msgstr "Сторінка «Про нас» (EN / UK)"
+
+msgid "Title (EN)"
+msgstr "Заголовок (EN)"
+
+msgid "Title (UK)"
+msgstr "Заголовок (UK)"
+
+msgid "Page text (EN) *"
+msgstr "Текст сторінки (EN) *"
+
+msgid "Page text (UK)"
+msgstr "Текст сторінки (UK)"
+
+msgid "Edit About Us"
+msgstr "Редагувати «Про нас»"
+
+msgid "Save changes"
+msgstr "Зберегти зміни"
+
+msgid "Publish About Us"
+msgstr "Опублікувати «Про нас»"
+
+msgid "Title (EN) *"
+msgstr "Заголовок (EN) *"
+
+msgid "Teaser (EN)"
+msgstr "Анонс (EN)"
+
+msgid "Teaser (UK)"
+msgstr "Анонс (UK)"
+
+msgid "Text (EN)"
+msgstr "Текст (EN)"
+
+msgid "Text (UK)"
+msgstr "Текст (UK)"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Newsletter Subscribers (Subscribe:"
+msgstr "Підписники розсилки (Subscribe:"
+
+msgid "No active subscribers yet."
+msgstr "Активних підписників поки немає."
+
+
+msgid "Search & Manage Reservations"
+msgstr "Пошук та керування бронюваннями"
+
+msgid "Name, email or phone..."
+msgstr "Ім'я, email або телефон..."
+
+msgid "All sources"
+msgstr "Усі джерела"
+
+msgid "All statuses"
+msgstr "Усі статуси"
+
+msgid "Search"
+msgstr "Знайти"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "Source"
+msgstr "Джерело"
+
+msgid "Contacts"
+msgstr "Контакти"
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "Edit reservation"
+msgstr "Редагувати бронювання"
+
+msgid "Confirm"
+msgstr "Підтвердити"
+
+msgid "No reservations found for this query."
+msgstr "Бронювань за цим запитом не знайдено."
+
+msgid "Floor plan for"
+msgstr "Схема залу на"
+
+msgid "booked tables:"
+msgstr "зайняті столи:"
+
+msgid "Manual phone reservation (email / phone optional)"
+msgstr "Ручне бронювання по телефону (email / телефон необов'язкові)"
+
+msgid "Guest name *"
+msgstr "Ім'я гостя *"
+
+msgid "Guests (1–8) *"
+msgstr "Кількість гостей (1–8) *"
+
+msgid "No table assigned"
+msgstr "Без прив'язки столика"
+
+msgid "Email (optional)"
+msgstr "Email (необов'язково)"
+
+msgid "Phone (optional)"
+msgstr "Телефон (необов'язково)"
+
+msgid "Guest request"
+msgstr "Побажання гостя"
+
+msgid "Book table"
+msgstr "Забронювати"
+
+msgid "Staff Management"
+msgstr "Керування персоналом"
+
+msgid "Assign"
+msgstr "Призначити"
+
+msgid "Role"
+msgstr "Посада"
+
+msgid "Action"
+msgstr "Дія"
+
+msgid "Blocked"
+msgstr "Заблоковано"
+
+msgid "Active"
+msgstr "Активний"
+
+msgid "Unblock"
+msgstr "Розблокувати"
+
+msgid "Block"
+msgstr "Заблокувати"
+
+msgid "No staff yet."
+msgstr "Персоналу ще немає."
+
+msgid "Guests (1–8)"
+msgstr "Гості (1–8)"
+
+msgid "No table"
+msgstr "Без столика"
+
+msgid "Reply to guest"
+msgstr "Відповісти гостю"
+
+msgid "Your email reply to the guest..."
+msgstr "Ваша відповідь гостю на email..."
+
+msgid "Send reply"
+msgstr "Надіслати відповідь"
+
+msgid "Reply:"
+msgstr "Відповісти:"
+
+msgid "Edit:"
+msgstr "Редагувати:"
+
+msgid "Guest Contact Inquiries"
+msgstr "Контактні звернення гостей"
+
+msgid "Message"
+msgstr "Повідомлення"
+
+msgid "Processed"
+msgstr "Опрацьовано"
+
+msgid "New"
+msgstr "Нове"
+
+msgid "Reply"
+msgstr "Відповісти"
+
+msgid "No inquiries yet."
+msgstr "Звернень поки немає."

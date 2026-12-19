@@ -128,17 +128,17 @@ document.addEventListener("DOMContentLoaded", () => {
          const tId = g.getAttribute("data-table");
          if (tId === String(tableNum)) {
             g.classList.add("selected");
-            const title = g.getAttribute("data-title") || `Стіл №${tId}`;
-            if (statusText) statusText.textContent = `Обрано: ${title}`;
-            if (statusDot) statusDot.style.background = "#5bd066";
+            const title = g.getAttribute("data-title") || `{% trans 'Table #' %}${tId}`;
+            if (statusText) statusText.textContent = `{% trans 'Selected:' %} ${title}`;
+            if (statusDot) statusDot.classList.add("is-selected");
          } else {
             g.classList.remove("selected");
          }
       });
 
       if (!tableNum) {
-         if (statusText) statusText.textContent = "Оберіть столик на схемі або зі списку";
-         if (statusDot) statusDot.style.background = "#f5d372";
+         if (statusText) statusText.textContent = "{% trans 'Select a table on the map or from the list' %}";
+         if (statusDot) statusDot.classList.remove("is-selected");
       }
    }
 

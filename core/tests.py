@@ -1137,6 +1137,36 @@ class Iteration4I18nAndPopupTests(TestCase):
         self.assertIn("gettext", dockerfile)
         self.assertIn("compilemessages", dockerfile)
 
+    def test_no_inline_styles_in_web_templates(self) -> None:
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        templates_dir = Path(settings.BASE_DIR) / "templates"
+        emails_dir = templates_dir / "emails"
+        style_attr_re = re.compile(r"""\bstyle\s*=\s*(?:"[^"]*"|'[^']*')""", re.IGNORECASE)
+        style_tag_re = re.compile(r"<style\b", re.IGNORECASE)
+        js_style_re = re.compile(r"\.style\.[a-zA-Z]+\s*=")
+
+        for file_path in sorted(templates_dir.rglob("*.html")):
+            if emails_dir in file_path.parents:
+                continue
+            rel = file_path.relative_to(templates_dir).as_posix()
+            content = file_path.read_text(encoding="utf-8")
+            self.assertIsNone(
+                style_attr_re.search(content),
+                f"Inline style attribute found in templates/{rel}",
+            )
+            self.assertIsNone(
+                style_tag_re.search(content),
+                f"<style> block found in templates/{rel}",
+            )
+            self.assertIsNone(
+                js_style_re.search(content),
+                f"Inline JS .style assignment found in templates/{rel}",
+            )
+
 
 class Iteration6ManagerWorkspaceTests(TestCase):
     def setUp(self) -> None:

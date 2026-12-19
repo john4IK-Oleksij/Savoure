@@ -5,67 +5,66 @@
 
 {% block content %}
 <div class="staff-card">
-    <h2>🔍 Пошук та керування бронюваннями</h2>
-    <form method="get" id="manager-filter-form" class="staff-grid" style="margin-bottom:16px;">
-        <input type="text" name="q" value="{{ q }}" placeholder="Ім'я, email або телефон..." class="staff-input">
+    <h2>🔍 {% trans "Search & Manage Reservations" %}</h2>
+    <form method="get" id="manager-filter-form" class="staff-grid staff-mb-16">
+        <input type="text" name="q" value="{{ q }}" placeholder="{% trans 'Name, email or phone...' %}" class="staff-input">
         <input type="date" name="date" value="{{ date_filter }}" onchange="this.form.submit()" class="staff-input">
         <select name="source" onchange="this.form.submit()" class="staff-select">
-            <option value="">Усі джерела</option>
+            <option value="">{% trans "All sources" %}</option>
             {% for val, label in source_choices %}
                 <option value="{{ val }}" {% if source_filter == val %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
         <select name="status" onchange="this.form.submit()" class="staff-select">
-            <option value="">Усі статуси</option>
+            <option value="">{% trans "All statuses" %}</option>
             {% for val, label in status_choices %}
                 <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
-        <div style="display:flex;gap:8px;">
-            <button type="submit" class="staff-btn">Знайти</button>
-            <a href="{% url 'core:manager_dashboard' %}" class="staff-btn staff-btn--ghost" style="text-decoration:none;display:inline-flex;align-items:center;">Скинути</a>
+        <div class="staff-row">
+            <button type="submit" class="staff-btn">{% trans "Search" %}</button>
+            <a href="{% url 'core:manager_dashboard' %}" class="staff-btn staff-btn--ghost staff-btn--link">{% trans "Reset" %}</a>
         </div>
     </form>
 
-    <div style="overflow-x:auto;">
+    <div class="staff-scroll">
         <table class="staff-table">
             <thead>
                 <tr>
-                    <th>Гість</th>
-                    <th>Джерело</th>
-                    <th>Контакти</th>
-                    <th>Дата / Час</th>
-                    <th>Стіл / Гості</th>
-                    <th>Привід</th>
-                    <th>Статус</th>
-                    <th>Дії</th>
+                    <th>{% trans "Guest" %}</th>
+                    <th>{% trans "Source" %}</th>
+                    <th>{% trans "Contacts" %}</th>
+                    <th>{% trans "Date / Time" %}</th>
+                    <th>{% trans "Table / Guests" %}</th>
+                    <th>{% trans "Occasion" %}</th>
+                    <th>{% trans "Status" %}</th>
+                    <th>{% trans "Actions" %}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for r in reservations %}
                 <tr>
                     <td><strong>{{ r.name }}</strong></td>
-                    <td>{% if r.source == 'manager_phone' %}Телефон{% else %}Сайт{% endif %}</td>
+                    <td>{% if r.source == 'manager_phone' %}{% trans "Phone" %}{% else %}{% trans "Website" %}{% endif %}</td>
                     <td>{{ r.email|default:"—" }}<br>{{ r.phone|default:"—" }}</td>
                     <td>{{ r.date|date:"d.m.Y" }} {{ r.time|time:"H:i" }}</td>
-                    <td>{% if r.table_number %}№{{ r.table_number }}{% else %}—{% endif %} ({{ r.guests }} ос.)</td>
+                    <td>{% if r.table_number %}#{{ r.table_number }}{% else %}—{% endif %} ({{ r.guests }} {% trans "guests" %})</td>
                     <td>{{ r.get_occasion_display }}</td>
-                    <td style="text-align:center;" title="{{ r.get_status_display }}">
+                    <td class="staff-cell-center" title="{{ r.get_status_display }}">
                         {% if r.status == 'confirmed' or r.status == 'completed' %}
-                            <span style="color:#4ade80;font-weight:700;font-size:16px;">✓</span>
+                            <span class="staff-status-icon staff-status-icon--ok">✓</span>
                         {% elif r.status == 'cancelled' or r.status == 'expired' %}
-                            <span style="color:#f87171;font-weight:700;font-size:16px;">✕</span>
+                            <span class="staff-status-icon staff-status-icon--err">✕</span>
                         {% else %}
-                            <span style="color:#f4c73f;font-weight:700;font-size:16px;">?</span>
+                            <span class="staff-status-icon staff-status-icon--warn">?</span>
                         {% endif %}
                     </td>
                     <td>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <div class="staff-row staff-row--sm">
                             <button
                                 type="button"
-                                class="staff-btn staff-btn--ghost js-edit-res"
-                                style="padding:4px 8px;"
-                                title="Редагувати бронювання"
+                                class="staff-btn staff-btn--ghost staff-btn--sm js-edit-res"
+                                title="{% trans 'Edit reservation' %}"
                                 data-url="{% url 'core:manager_reservation_edit' r.pk %}"
                                 data-name="{{ r.name }}"
                                 data-date="{{ r.date|date:'Y-m-d' }}"
@@ -75,20 +74,20 @@
                                 data-occasion="{{ r.occasion }}"
                                 data-request="{{ r.special_request }}"
                             >✏️</button>
-                            <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" style="display:flex;gap:6px;flex-wrap:wrap;margin:0;">
+                            <form method="post" action="{% url 'core:manager_reservation_action' r.pk %}" class="staff-row staff-row--sm staff-form-inline">
                                 {% csrf_token %}
                                 {% if r.status != 'confirmed' and r.status != 'completed' %}
-                                    <button type="submit" name="status" value="confirmed" class="staff-btn" style="padding:4px 8px;">Підтвердити</button>
+                                    <button type="submit" name="status" value="confirmed" class="staff-btn staff-btn--sm">{% trans "Confirm" %}</button>
                                 {% endif %}
                                 {% if r.status != 'cancelled' and r.status != 'expired' %}
-                                    <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger" style="padding:4px 8px;">Скасувати</button>
+                                    <button type="submit" name="status" value="cancelled" class="staff-btn staff-btn--danger staff-btn--sm">{% trans "Cancel" %}</button>
                                 {% endif %}
                             </form>
                         </div>
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8" style="color:#94a3b8;">Бронювань за цим запитом не знайдено.</td></tr>
+                <tr><td colspan="8" class="staff-muted">{% trans "No reservations found for this query." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -96,19 +95,19 @@
 </div>
 
 <div class="staff-card">
-    <h2>🗺️ Схема залу на {{ plan_date|date:"d.m.Y" }} (зайняті столи: {{ booked_tables|length }}/12)</h2>
-    <div id="manager-floor-plan" style="max-width:760px;margin:0 auto 18px;">
+    <h2>🗺️ {% trans "Floor plan for" %} {{ plan_date|date:"d.m.Y" }} ({% trans "booked tables:" %} {{ booked_tables|length }}/12)</h2>
+    <div id="manager-floor-plan" class="staff-floorplan-box staff-floorplan-box--wide">
         {% include "reservations/_floor_plan_svg.html" %}
     </div>
-    <h2>📞 Ручне бронювання по телефону (email / телефон необов'язкові)</h2>
+    <h2>📞 {% trans "Manual phone reservation (email / phone optional)" %}</h2>
     <form method="post" action="{% url 'core:manager_create_phone_reservation' %}" class="staff-grid">
         {% csrf_token %}
-        <input type="text" name="name" placeholder="Ім'я гостя *" required class="staff-input">
+        <input type="text" name="name" placeholder="{% trans 'Guest name *' %}" required class="staff-input">
         <input type="date" name="date" id="phone-date-input" value="{{ plan_date|date:'Y-m-d' }}" required class="staff-input">
         <input type="time" name="time" required class="staff-input">
-        <input type="number" name="guests" min="1" max="8" placeholder="Кількість гостей (1–8) *" title="Кількість гостей" required class="staff-input">
+        <input type="number" name="guests" min="1" max="8" placeholder="{% trans 'Guests (1–8) *' %}" title="{% trans 'Number of Guests' %}" required class="staff-input">
         <select name="table_number" id="phone-table-select" class="staff-select">
-            <option value="">Без прив'язки столика</option>
+            <option value="">{% trans "No table assigned" %}</option>
             {% for num, label in table_choices %}
                 <option value="{{ num }}">{{ label }}</option>
             {% endfor %}
@@ -118,40 +117,40 @@
                 <option value="{{ val }}">{{ label }}</option>
             {% endfor %}
         </select>
-        <input type="email" name="email" placeholder="Email (необов'язково)" class="staff-input">
-        <input type="text" name="phone" placeholder="Телефон (необов'язково)" class="staff-input">
-        <input type="text" name="special_request" placeholder="Побажання гостя" class="staff-input">
-        <button type="submit" class="staff-btn">Забронювати</button>
+        <input type="email" name="email" placeholder="{% trans 'Email (optional)' %}" class="staff-input">
+        <input type="text" name="phone" placeholder="{% trans 'Phone (optional)' %}" class="staff-input">
+        <input type="text" name="special_request" placeholder="{% trans 'Guest request' %}" class="staff-input">
+        <button type="submit" class="staff-btn">{% trans "Book table" %}</button>
     </form>
 </div>
 
 <div class="staff-card">
-    <h2>👥 Керування персоналом</h2>
-    <form method="post" action="{% url 'core:manager_staff_create' %}" autocomplete="off" class="staff-grid" style="margin-bottom:18px;">
+    <h2>👥 {% trans "Staff Management" %}</h2>
+    <form method="post" action="{% url 'core:manager_staff_create' %}" autocomplete="off" class="staff-grid staff-mb-18">
         {% csrf_token %}
         <select id="staff-user-picker" name="username" class="staff-select" required>
-            <option value="">Оберіть користувача</option>
+            <option value="">{% trans "Select user" %}</option>
             {% for gp in guest_profiles %}
                 <option value="{{ gp.user.username }}" data-email="{{ gp.user.email|default:'—' }}">{{ gp.user.username }}</option>
             {% endfor %}
         </select>
-        <input type="text" id="staff-email-preview" placeholder="Email" readonly class="staff-input" style="opacity:0.75;">
+        <input type="text" id="staff-email-preview" placeholder="Email" readonly class="staff-input staff-input--readonly">
         <select name="role" class="staff-select" required>
             {% for val, label in subordinate_role_choices %}
                 <option value="{{ val }}">{{ label }}</option>
             {% endfor %}
         </select>
-        <button type="submit" class="staff-btn">Призначити</button>
+        <button type="submit" class="staff-btn">{% trans "Assign" %}</button>
     </form>
 
     <table class="staff-table">
         <thead>
             <tr>
-                <th>Логін</th>
+                <th>{% trans "Username" %}</th>
                 <th>Email</th>
-                <th>Посада</th>
-                <th>Статус</th>
-                <th>Дія</th>
+                <th>{% trans "Role" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Action" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -162,41 +161,41 @@
                 <td>{{ prof.get_role_display }}</td>
                 <td>
                     {% if prof.is_blocked %}
-                        <span class="badge badge--err">Заблоковано</span>
+                        <span class="badge badge--err">{% trans "Blocked" %}</span>
                     {% else %}
-                        <span class="badge badge--ok">Активний</span>
+                        <span class="badge badge--ok">{% trans "Active" %}</span>
                     {% endif %}
                 </td>
                 <td>
                     <form method="post" action="{% url 'core:manager_staff_toggle_block' prof.pk %}">
                         {% csrf_token %}
-                        <button type="submit" class="staff-btn {% if not prof.is_blocked %}staff-btn--danger{% endif %}" style="padding:4px 10px;">
-                            {% if prof.is_blocked %}Розблокувати{% else %}Заблокувати{% endif %}
+                        <button type="submit" class="staff-btn staff-btn--compact {% if not prof.is_blocked %}staff-btn--danger{% endif %}">
+                            {% if prof.is_blocked %}{% trans "Unblock" %}{% else %}{% trans "Block" %}{% endif %}
                         </button>
                     </form>
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="5" style="color:#94a3b8;">Персоналу ще немає.</td></tr>
+            <tr><td colspan="5" class="staff-muted">{% trans "No staff yet." %}</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
 
-<div id="edit-res-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
-    <div class="staff-card" style="max-width:480px;width:100%;margin:0;position:relative;">
-        <button type="button" id="edit-res-close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">&times;</button>
-        <h2 id="edit-res-title" style="margin-bottom:14px;">✏️ Редагувати бронювання</h2>
-        <form method="post" id="edit-res-form" style="display:flex;flex-direction:column;gap:12px;">
+<div id="edit-res-modal" class="staff-modal">
+    <div class="staff-card staff-modal__card staff-modal__card--sm">
+        <button type="button" id="edit-res-close" class="staff-modal__close">&times;</button>
+        <h2 id="edit-res-title" class="staff-mb-14">✏️ {% trans "Edit reservation" %}</h2>
+        <form method="post" id="edit-res-form" class="staff-stack">
             {% csrf_token %}
             <div class="staff-grid">
                 <input type="date" name="date" id="edit-res-date" required class="staff-input">
                 <input type="time" name="time" id="edit-res-time" required class="staff-input">
             </div>
             <div class="staff-grid">
-                <input type="number" name="guests" id="edit-res-guests" min="1" max="8" placeholder="Гості (1–8)" required class="staff-input">
+                <input type="number" name="guests" id="edit-res-guests" min="1" max="8" placeholder="{% trans 'Guests (1–8)' %}" required class="staff-input">
                 <select name="table_number" id="edit-res-table" class="staff-select">
-                    <option value="">Без столика</option>
+                    <option value="">{% trans "No table" %}</option>
                     {% for num, label in table_choices %}
                         <option value="{{ num }}">{{ label }}</option>
                     {% endfor %}
@@ -207,26 +206,26 @@
                     <option value="{{ val }}">{{ label }}</option>
                 {% endfor %}
             </select>
-            <textarea name="special_request" id="edit-res-request" rows="2" placeholder="Побажання гостя" class="staff-input"></textarea>
-            <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="edit-res-cancel" class="staff-btn staff-btn--ghost">Скасувати</button>
-                <button type="submit" class="staff-btn">Зберегти</button>
+            <textarea name="special_request" id="edit-res-request" rows="2" placeholder="{% trans 'Guest request' %}" class="staff-input"></textarea>
+            <div class="staff-row staff-row--end">
+                <button type="button" id="edit-res-cancel" class="staff-btn staff-btn--ghost">{% trans "Cancel" %}</button>
+                <button type="submit" class="staff-btn">{% trans "Save" %}</button>
             </div>
         </form>
     </div>
 </div>
 
-<div id="reply-contact-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
-    <div class="staff-card" style="max-width:520px;width:100%;margin:0;position:relative;">
-        <button type="button" id="reply-contact-close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">&times;</button>
-        <h2 id="reply-contact-title" style="margin-bottom:10px;">✉️ Відповісти гостю</h2>
-        <div id="reply-contact-original" style="background:#0f1419;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px;color:#cbd5e1;white-space:pre-line;"></div>
-        <form method="post" id="reply-contact-form" style="display:flex;flex-direction:column;gap:12px;">
+<div id="reply-contact-modal" class="staff-modal">
+    <div class="staff-card staff-modal__card staff-modal__card--md">
+        <button type="button" id="reply-contact-close" class="staff-modal__close">&times;</button>
+        <h2 id="reply-contact-title" class="staff-mb-10">✉️ {% trans "Reply to guest" %}</h2>
+        <div id="reply-contact-original" class="staff-modal__quote"></div>
+        <form method="post" id="reply-contact-form" class="staff-stack">
             {% csrf_token %}
-            <textarea name="reply_text" rows="4" placeholder="Ваша відповідь гостю на email..." required class="staff-input"></textarea>
-            <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="reply-contact-cancel" class="staff-btn staff-btn--ghost">Скасувати</button>
-                <button type="submit" class="staff-btn">Надіслати відповідь</button>
+            <textarea name="reply_text" rows="4" placeholder="{% trans 'Your email reply to the guest...' %}" required class="staff-input"></textarea>
+            <div class="staff-row staff-row--end">
+                <button type="button" id="reply-contact-cancel" class="staff-btn staff-btn--ghost">{% trans "Cancel" %}</button>
+                <button type="submit" class="staff-btn">{% trans "Send reply" %}</button>
             </div>
         </form>
     </div>
@@ -238,7 +237,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     const replyModal = document.getElementById("reply-contact-modal");
     const replyForm = document.getElementById("reply-contact-form");
-    const closeReply = () => { if (replyModal) replyModal.style.display = "none"; };
+    const closeReply = () => { if (replyModal) replyModal.classList.remove("is-open"); };
     document.getElementById("reply-contact-close")?.addEventListener("click", closeReply);
     document.getElementById("reply-contact-cancel")?.addEventListener("click", closeReply);
     replyModal?.addEventListener("click", (e) => { if (e.target === replyModal) closeReply(); });
@@ -247,15 +246,15 @@ document.addEventListener("DOMContentLoaded", function () {
         btn.addEventListener("click", () => {
             replyForm.action = btn.dataset.url;
             document.getElementById("reply-contact-title").textContent =
-                "✉️ Відповісти: " + btn.dataset.name + " (" + btn.dataset.email + ")";
+                "✉️ {% trans 'Reply:' %} " + btn.dataset.name + " (" + btn.dataset.email + ")";
             document.getElementById("reply-contact-original").textContent = btn.dataset.message;
-            replyModal.style.display = "flex";
+            replyModal.classList.add("is-open");
         });
     });
 
     const modal = document.getElementById("edit-res-modal");
     const editForm = document.getElementById("edit-res-form");
-    const closeModal = () => { if (modal) modal.style.display = "none"; };
+    const closeModal = () => { if (modal) modal.classList.remove("is-open"); };
     document.getElementById("edit-res-close")?.addEventListener("click", closeModal);
     document.getElementById("edit-res-cancel")?.addEventListener("click", closeModal);
     modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
@@ -263,14 +262,14 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".js-edit-res").forEach((btn) => {
         btn.addEventListener("click", () => {
             editForm.action = btn.dataset.url;
-            document.getElementById("edit-res-title").textContent = "✏️ Редагувати: " + btn.dataset.name;
+            document.getElementById("edit-res-title").textContent = "✏️ {% trans 'Edit:' %} " + btn.dataset.name;
             document.getElementById("edit-res-date").value = btn.dataset.date;
             document.getElementById("edit-res-time").value = btn.dataset.time;
             document.getElementById("edit-res-guests").value = btn.dataset.guests;
             document.getElementById("edit-res-table").value = btn.dataset.table;
             document.getElementById("edit-res-occasion").value = btn.dataset.occasion;
             document.getElementById("edit-res-request").value = btn.dataset.request;
-            modal.style.display = "flex";
+            modal.classList.add("is-open");
         });
     });
 
@@ -306,17 +305,15 @@ document.addEventListener("DOMContentLoaded", function () {
         plan.querySelectorAll("[data-table]").forEach((el) => {
             const num = parseInt(el.dataset.table, 10);
             if (confirmed.has(num)) {
-                el.style.filter = "drop-shadow(0 0 8px #4ade80)";
-                el.style.opacity = "0.9";
+                el.classList.add("table-confirmed");
             } else if (pending.has(num)) {
-                el.style.filter = "drop-shadow(0 0 8px #f4c73f)";
-                el.style.opacity = "0.9";
+                el.classList.add("table-pending");
             } else if (tableSelect) {
-                el.style.cursor = "pointer";
+                el.classList.add("table-selectable");
                 el.addEventListener("click", () => {
-                    if (selectedEl) selectedEl.style.filter = "";
+                    if (selectedEl) selectedEl.classList.remove("table-picked");
                     selectedEl = el;
-                    el.style.filter = "drop-shadow(0 0 8px #f4c73f)";
+                    el.classList.add("table-picked");
                     tableSelect.value = String(num);
                 });
             }
@@ -326,14 +323,14 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 <div class="staff-card" id="contacts-section">
-    <h2>✉️ Контактні звернення гостей {% if unprocessed_contacts_count %}<span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#f4c73f;color:#0f1419;font-size:12px;font-weight:700;margin-left:6px;">{{ unprocessed_contacts_count }}</span>{% endif %}</h2>
+    <h2>✉️ {% trans "Guest Contact Inquiries" %} {% if unprocessed_contacts_count %}<span class="staff-count-pill">{{ unprocessed_contacts_count }}</span>{% endif %}</h2>
     <table class="staff-table">
         <thead>
             <tr>
-                <th>Гість</th>
-                <th>Повідомлення</th>
-                <th>Статус</th>
-                <th>Дія</th>
+                <th>{% trans "Guest" %}</th>
+                <th>{% trans "Message" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Action" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -341,39 +338,38 @@ document.addEventListener("DOMContentLoaded", function () {
             <tr>
                 <td>
                     <strong>{{ msg.name }}</strong><br>
-                    <a href="mailto:{{ msg.email }}" style="color:#94a3b8;font-size:12px;">{{ msg.email }}</a>
-                    {% if msg.phone %}<br><small style="color:#94a3b8;">{{ msg.phone }}</small>{% endif %}
+                    <a href="mailto:{{ msg.email }}" class="staff-muted--xs">{{ msg.email }}</a>
+                    {% if msg.phone %}<br><small class="staff-muted">{{ msg.phone }}</small>{% endif %}
                 </td>
                 <td>{{ msg.message|truncatechars:140 }}</td>
                 <td>
                     {% if msg.is_processed %}
-                        <span class="badge badge--ok">Опрацьовано</span>
+                        <span class="badge badge--ok">{% trans "Processed" %}</span>
                     {% else %}
-                        <span class="badge badge--warn">Нове</span>
+                        <span class="badge badge--warn">{% trans "New" %}</span>
                     {% endif %}
                 </td>
                 <td>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <div class="staff-row staff-row--sm">
                         <button
                             type="button"
-                            class="staff-btn js-reply-contact"
-                            style="padding:4px 10px;"
+                            class="staff-btn staff-btn--compact js-reply-contact"
                             data-url="{% url 'core:manager_contact_reply' msg.pk %}"
                             data-name="{{ msg.name }}"
                             data-email="{{ msg.email }}"
                             data-message="{{ msg.message }}"
-                        >Відповісти</button>
+                        >{% trans "Reply" %}</button>
                         {% if not msg.is_processed %}
-                        <form method="post" action="{% url 'core:manager_contact_process' msg.pk %}" style="margin:0;">
+                        <form method="post" action="{% url 'core:manager_contact_process' msg.pk %}" class="staff-form-inline">
                             {% csrf_token %}
-                            <button type="submit" class="staff-btn staff-btn--ghost" style="padding:4px 10px;">Опрацьовано</button>
+                            <button type="submit" class="staff-btn staff-btn--ghost staff-btn--compact">{% trans "Processed" %}</button>
                         </form>
                         {% endif %}
                     </div>
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="4" style="color:#94a3b8;">Звернень поки немає.</td></tr>
+            <tr><td colspan="4" class="staff-muted">{% trans "No inquiries yet." %}</td></tr>
             {% endfor %}
         </tbody>
     </table>

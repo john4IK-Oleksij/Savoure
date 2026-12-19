@@ -50,7 +50,7 @@
          </div>
 
          <!-- Delicate Menu Pagination -->
-         <nav class="menu-pagination" id="menu-pagination" aria-label="{% trans 'Menu pagination' %}" style="display: none;">
+         <nav class="menu-pagination" id="menu-pagination" aria-label="{% trans 'Menu pagination' %}">
             <button type="button" class="menu-pagination__arrow menu-pagination__arrow--prev" id="menu-prev-page" aria-label="{% trans 'Previous page' %}">
                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="15 18 9 12 15 6"></polyline>
@@ -101,12 +101,12 @@ document.addEventListener("DOMContentLoaded", () => {
       totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
 
       if (totalPages <= 1) {
-         if (paginationNav) paginationNav.style.display = "none";
-         cards.forEach(card => card.style.display = "");
+         if (paginationNav) paginationNav.classList.remove("is-visible");
+         cards.forEach(card => card.classList.remove("dishcard--hidden"));
          return;
       }
 
-      if (paginationNav) paginationNav.style.display = "flex";
+      if (paginationNav) paginationNav.classList.add("is-visible");
 
       if (currentPage > totalPages) currentPage = totalPages;
       if (currentPage < 1) currentPage = 1;
@@ -116,10 +116,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       cards.forEach((card, index) => {
          if (index >= startIdx && index < endIdx) {
-            card.style.display = "";
+            card.classList.remove("dishcard--hidden");
             card.classList.add("dishcard--fadein");
          } else {
-            card.style.display = "none";
+            card.classList.add("dishcard--hidden");
             card.classList.remove("dishcard--fadein");
          }
       });

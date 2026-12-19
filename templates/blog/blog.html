@@ -8,35 +8,6 @@
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/blog.min.css' %}">
 <link rel="stylesheet" crossorigin href="{% static 'css/blogcard.min.css' %}">
-<style>
-   .blog__list {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-   }
-   @media (max-width: 992px) {
-      .blog__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-   }
-   @media (max-width: 600px) {
-      .blog__list { grid-template-columns: 1fr; }
-   }
-   .blog__pagination {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 16px;
-      margin-top: 36px;
-   }
-   .pagination__btn {
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(244, 199, 63, 0.5);
-      color: #f4c73f;
-      text-decoration: none;
-      font-size: 14px;
-   }
-   .pagination__btn:hover { border-color: #f4c73f; background: rgba(244, 199, 63, 0.1); }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -85,7 +56,7 @@
                </div>
             </article>
          {% empty %}
-            <p style="grid-column:1/-1;text-align:center;color:#94a3b8;">
+            <p class="blog__empty">
                {% if is_did_you_know %}No blog articles published yet.{% else %}No news published yet.{% endif %}
             </p>
          {% endfor %}

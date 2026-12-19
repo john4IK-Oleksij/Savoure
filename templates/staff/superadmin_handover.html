@@ -1,7 +1,7 @@
 {% extends "staff/base_staff.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Передача прав Superadmin — Savoure{% endblock %}
+{% block title %}{% trans "Superadmin Handover" %} — Savoure{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/superadmin-handover.css' %}">
@@ -9,77 +9,76 @@
 
 {% block content %}
 <div class="staff-card">
-    <h2>👑 Передача прав власника (Superadmin Handover)</h2>
+    <h2>👑 {% trans "Owner Rights Transfer (Superadmin Handover)" %}</h2>
     <p class="handover-lead">
-        У системі може існувати лише один активний <strong>Superadmin</strong>. Передача прав відбувається атомарно у 3 кроки:
-        ініціація чинним власником → явна згода отримувача → фінальне підтвердження власником із повторним введенням пароля.
+        {% trans "Only one active Superadmin can exist in the system. Rights transfer happens atomically in 3 steps: initiation by the current owner → explicit acceptance by the recipient → final confirmation by the owner with password re-entry." %}
     </p>
 
     {% if active_handover %}
         <div class="handover-active">
-            <h3 class="handover-active__title">Активний запит на передачу прав</h3>
-            <p><strong>Поточний власник:</strong> {{ active_handover.initiator.username }}</p>
-            <p><strong>Отримувач:</strong> {{ active_handover.recipient.username }}</p>
-            <p><strong>Нова роль попереднього власника:</strong> {{ active_handover.get_outgoing_role_display }}</p>
-            <p><strong>Статус:</strong> {{ active_handover.get_status_display }}</p>
-            <p><strong>Дійсно до:</strong> {{ active_handover.expires_at|date:"d.m.Y H:i" }} UTC</p>
+            <h3 class="handover-active__title">{% trans "Active handover request" %}</h3>
+            <p><strong>{% trans "Current owner:" %}</strong> {{ active_handover.initiator.username }}</p>
+            <p><strong>{% trans "Recipient:" %}</strong> {{ active_handover.recipient.username }}</p>
+            <p><strong>{% trans "Previous owner's new role:" %}</strong> {{ active_handover.get_outgoing_role_display }}</p>
+            <p><strong>{% trans "Status:" %}</strong> {{ active_handover.get_status_display }}</p>
+            <p><strong>{% trans "Valid until:" %}</strong> {{ active_handover.expires_at|date:"d.m.Y H:i" }} UTC</p>
 
             {% if request.user.pk == active_handover.recipient_id and active_handover.status == "pending_acceptance" %}
                 <form method="post" action="{% url 'core:superadmin_handover_accept' active_handover.pk %}" class="handover-form">
                     {% csrf_token %}
-                    <label>Введіть ваш поточний пароль для підтвердження згоди:</label>
+                    <label>{% trans "Enter your current password to confirm acceptance:" %}</label>
                     <input type="password" name="current_password" required autocomplete="current-password" class="staff-input">
-                    <button type="submit" class="staff-btn">Прийняти права Superadmin</button>
+                    <button type="submit" class="staff-btn">{% trans "Accept Superadmin rights" %}</button>
                 </form>
             {% endif %}
 
             {% if is_superadmin and active_handover.status == "accepted" %}
                 <div class="handover-warning">
-                    <strong>Увага — наслідки фінального підтвердження:</strong>
+                    <strong>{% trans "Warning — consequences of final confirmation:" %}</strong>
                     <ul class="handover-warning__list">
-                        <li>Користувач <strong>{{ active_handover.recipient.username }}</strong> отримає повні права <strong>Superadmin</strong>.</li>
-                        <li>Ваш акаунт буде переведено на роль <strong>{{ active_handover.get_outgoing_role_display }}</strong>, а інші активні сесії буде завершено.</li>
+                        <li>{% blocktrans with user=active_handover.recipient.username %}User <strong>{{ user }}</strong> will receive full <strong>Superadmin</strong> rights.{% endblocktrans %}</li>
+                        <li>{% blocktrans with role=active_handover.get_outgoing_role_display %}Your account will be switched to the <strong>{{ role }}</strong> role, and other active sessions will be terminated.{% endblocktrans %}</li>
                     </ul>
                 </div>
                 <form method="post" action="{% url 'core:superadmin_handover_confirm' active_handover.pk %}" class="handover-form">
                     {% csrf_token %}
                     <input type="hidden" name="confirm_transfer" value="yes">
-                    <label>Повторно введіть ваш пароль Superadmin:</label>
+                    <label>{% trans "Re-enter your Superadmin password:" %}</label>
                     <input type="password" name="current_password" required autocomplete="current-password" class="staff-input">
-                    <button type="submit" class="staff-btn handover-btn--danger">Підтвердити передачу прав</button>
+                    <button type="submit" class="staff-btn handover-btn--danger">{% trans "Confirm rights transfer" %}</button>
                 </form>
             {% endif %}
 
             <form method="post" action="{% url 'core:superadmin_handover_cancel' active_handover.pk %}" class="handover-cancel">
                 {% csrf_token %}
-                <button type="submit" class="staff-btn staff-btn--ghost">Скасувати запит</button>
+                <button type="submit" class="staff-btn staff-btn--ghost">{% trans "Cancel request" %}</button>
             </form>
         </div>
     {% endif %}
 
     {% if is_superadmin %}
-        <h3>Ініціювати нову передачу прав</h3>
+        <h3>{% trans "Initiate new rights transfer" %}</h3>
         <form method="post" action="{% url 'core:superadmin_handover_initiate' %}" class="handover-form">
             {% csrf_token %}
-            <label>Оберіть отримувача прав Superadmin:</label>
+            <label>{% trans "Select the recipient of Superadmin rights:" %}</label>
             <select name="recipient_id" required class="staff-input">
-                <option value="">— Оберіть користувача —</option>
+                <option value="">— {% trans "Select user" %} —</option>
                 {% for prof in eligible_recipients %}
                     <option value="{{ prof.user.pk }}">{{ prof.user.username }} ({{ prof.get_role_display }})</option>
                 {% endfor %}
             </select>
 
-            <label>Яку роль залишити вашому акаунту після передачі:</label>
+            <label>{% trans "Which role to keep for your account after transfer:" %}</label>
             <select name="outgoing_role" required class="staff-input">
                 {% for val, label in outgoing_role_choices %}
                     <option value="{{ val }}">{{ label }}</option>
                 {% endfor %}
             </select>
 
-            <label>Підтвердіть вашим поточним паролем:</label>
+            <label>{% trans "Confirm with your current password:" %}</label>
             <input type="password" name="current_password" required autocomplete="current-password" class="staff-input">
 
-            <button type="submit" class="staff-btn">Створити запит на передачу</button>
+            <button type="submit" class="staff-btn">{% trans "Create handover request" %}</button>
         </form>
     {% endif %}
 </div>
