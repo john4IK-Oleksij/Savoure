@@ -2,13 +2,13 @@
 {% load static %}
 
 {% block content %}
-<details class="admin-floorplan-panel" id="admin-floorplan-details" open style="margin-bottom: 22px; background: radial-gradient(circle at 50% 20%, #151f2d 0%, #0d141e 100%); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 12px; padding: 14px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-    <summary style="cursor: pointer; font-weight: 600; color: #f5d372; font-size: 15px; outline: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; user-select: none;">
-        <div style="display: flex; align-items: center; gap: 10px;">
+<details class="admin-floorplan-panel" id="admin-floorplan-details" open>
+    <summary class="admin-floorplan-summary">
+        <div class="admin-floorplan-title admin-floorplan-title--wide">
             {% include "_eiffel_icon.html" with icon_size="17px" icon_fill="#f5d372" %}
             <span>Схема зали ресторану (12 столиків) — оперативне керування</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="admin-floorplan-controls">
             <!-- Date Filter Dropdown for Floor Plan -->
             <div class="floorplan-date-filter">
                 <span class="floorplan-date-filter__label">Дата зали:</span>
@@ -17,16 +17,16 @@
                 </select>
             </div>
             <!-- Live Date-Specific Counters -->
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
-                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);">
+            <div class="admin-floorplan-counters">
+                <span class="admin-floorplan-pill admin-floorplan-pill--free">
                     <span class="status-indicator-dot dot-free"></span>
                     Вільні: <strong id="admin-map-count-free">12</strong>
                 </span>
-                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">
+                <span class="admin-floorplan-pill admin-floorplan-pill--booked">
                     <span class="status-indicator-dot dot-booked"></span>
                     Зайняті: <strong id="admin-map-count-booked">0</strong>
                 </span>
-                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(212, 175, 55, 0.16); color: #f5d372; border: 1px solid rgba(212, 175, 55, 0.4);">
+                <span class="admin-floorplan-pill admin-floorplan-pill--unassigned">
                     <span class="status-indicator-dot dot-unassigned"></span>
                     Без столика: <strong id="admin-map-count-unassigned">0</strong>
                 </span>
@@ -34,43 +34,43 @@
         </div>
     </summary>
 
-    <div style="margin-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 14px;">
+    <div class="admin-floorplan-body">
         <!-- Interactive Helper Toolbar -->
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px;">
-            <div style="color: #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div class="admin-floorplan-toolbar">
+            <div class="admin-floorplan-target">
                 {% include "_eiffel_icon.html" with icon_size="13px" icon_fill="#f5d372" %}
-                <span style="font-weight: 500;">Цільове бронювання:</span>
-                <span id="admin-active-target-label" style="color: #f5d372; font-weight: 600;">оберіть рядок гостя у таблиці нижче</span>
-                <button type="button" id="btn-cancel-target-row" style="display: none; background: transparent; border: 1px solid rgba(255, 255, 255, 0.2); color: #94a3b8; font-size: 11px; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
+                <span class="admin-floorplan-target__caption">Цільове бронювання:</span>
+                <span id="admin-active-target-label" class="admin-floorplan-target__label">оберіть рядок гостя у таблиці нижче</span>
+                <button type="button" id="btn-cancel-target-row" class="admin-floorplan-cancel-btn">
                     Скасувати вибір
                 </button>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" id="btn-reset-changes-top" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1; padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 500; transition: all 0.2s ease;">
+            <div class="admin-floorplan-toolbar-actions">
+                <button type="button" id="btn-reset-changes-top" class="admin-floorplan-reset-btn">
                     Скасувати незбережені зміни
                 </button>
-                <div id="admin-map-toast" style="display: none; padding: 4px 12px; border-radius: 6px; background: #059669; color: #fff; font-weight: 600; font-size: 12px; box-shadow: 0 2px 10px rgba(5, 150, 105, 0.4);">
+                <div id="admin-map-toast" class="admin-map-toast">
                 </div>
             </div>
         </div>
 
         <!-- Floor Plan SVG Embed -->
-        <div style="max-width: 920px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: #0a0e14; border: 1px solid rgba(255, 255, 255, 0.1); position: relative;">
+        <div class="admin-floorplan-canvas admin-floorplan-canvas--wide">
             {% include "reservations/_floor_plan_svg.html" %}
         </div>
 
         <!-- Legend and Instructions -->
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 12px; padding: 0 4px; font-size: 12px; color: #94a3b8;">
-            <div style="display: flex; align-items: center; gap: 16px;">
-                <span style="display: inline-flex; align-items: center; gap: 6px;">
+        <div class="admin-floorplan-legend">
+            <div class="admin-floorplan-legend__items">
+                <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-free"></span>
                     Вільний на обрану дату
                 </span>
-                <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-booked"></span>
                     Зайнятий на обрану дату
                 </span>
-                <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <span class="admin-floorplan-legend__item">
                     <span class="status-indicator-dot dot-selected"></span>
                     Обраний столик
                 </span>
@@ -81,42 +81,6 @@
         </div>
     </div>
 </details>
-
-<style>
-/* Clean status dots */
-.status-indicator-dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-.dot-free { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.5); }
-.dot-booked { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.5); }
-.dot-unassigned { background: #f5d372; box-shadow: 0 0 6px rgba(245, 211, 114, 0.5); }
-.dot-selected { background: #f5d372; border: 1px solid #ffffff; }
-
-/* Active row highlight in admin table */
-#result_list tbody tr.active-assign-row {
-    background: rgba(212, 175, 55, 0.18) !important;
-    border-left: 3px solid #f5d372 !important;
-}
-#result_list tbody tr {
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-@keyframes flashAssignedRow {
-    0% { background: rgba(34, 197, 94, 0.35); }
-    100% { background: transparent; }
-}
-.row-just-assigned {
-    animation: flashAssignedRow 1.2s ease-out;
-}
-#btn-reset-changes-top:hover, #btn-reset-changes-bottom:hover {
-    background: rgba(239, 68, 68, 0.18) !important;
-    border-color: rgba(239, 68, 68, 0.5) !important;
-    color: #fca5a5 !important;
-}
-</style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -141,8 +105,8 @@ document.addEventListener('DOMContentLoaded', function() {
         btnResetBottom = document.createElement('button');
         btnResetBottom.type = 'button';
         btnResetBottom.id = 'btn-reset-changes-bottom';
+        btnResetBottom.className = 'admin-floorplan-reset-btn admin-floorplan-reset-btn--bottom';
         btnResetBottom.textContent = 'Скасувати незбережені зміни';
-        btnResetBottom.style.cssText = 'background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1; padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; margin-left: 10px; vertical-align: middle; transition: all 0.2s ease;';
         paginatorEl.appendChild(btnResetBottom);
     }
 
@@ -174,11 +138,11 @@ document.addEventListener('DOMContentLoaded', function() {
     function showToast(msg, isSuccess = true) {
         if (!toastEl) return;
         toastEl.textContent = msg;
-        toastEl.style.background = isSuccess ? '#059669' : '#b91c1c';
-        toastEl.style.display = 'inline-block';
+        toastEl.classList.toggle('is-error', !isSuccess);
+        toastEl.classList.add('is-visible');
         clearTimeout(toastEl._timer);
         toastEl._timer = setTimeout(() => {
-            toastEl.style.display = 'none';
+            toastEl.classList.remove('is-visible');
         }, 4500);
     }
 
@@ -354,12 +318,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (targetLabel) {
                 targetLabel.textContent = `${name} (${dStr} ${tStr}) — тепер клікніть столик на схемі`;
             }
-            if (btnCancelTarget) btnCancelTarget.style.display = 'inline-block';
+            if (btnCancelTarget) btnCancelTarget.classList.add('is-visible');
         } else {
             if (targetLabel) {
                 targetLabel.textContent = 'оберіть рядок гостя у таблиці нижче';
             }
-            if (btnCancelTarget) btnCancelTarget.style.display = 'none';
+            if (btnCancelTarget) btnCancelTarget.classList.remove('is-visible');
         }
         syncState();
     }

@@ -223,3 +223,282 @@ body {
 .is-hidden {
     display: none;
 }
+
+/* ==========================================================================
+   Extracted Staff Inline Styles (Forms, Modals, Tables, Chat, Floorplan)
+   ========================================================================== */
+.staff-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.staff-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.staff-row--sm {
+    gap: 6px;
+}
+
+.staff-row--md {
+    gap: 10px;
+}
+
+.staff-row--end {
+    justify-content: flex-end;
+}
+
+.staff-scroll {
+    overflow-x: auto;
+}
+
+.staff-mb-10 {
+    margin-bottom: 10px;
+}
+
+.staff-mb-14 {
+    margin-bottom: 14px;
+}
+
+.staff-mb-16 {
+    margin-bottom: 16px;
+}
+
+.staff-mb-18 {
+    margin-bottom: 18px;
+}
+
+.staff-form-inline {
+    margin: 0;
+}
+
+.staff-btn--sm {
+    padding: 4px 8px;
+}
+
+.staff-btn--compact {
+    padding: 4px 10px;
+}
+
+.staff-btn--link {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.staff-muted {
+    color: #94a3b8;
+}
+
+.staff-muted--sm {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.staff-muted--xs {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.staff-muted--note {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 0;
+}
+
+.staff-text-bright {
+    color: #e2e8f0;
+}
+
+.staff-link-accent {
+    color: #f4c73f;
+}
+
+.staff-cell-center {
+    text-align: center;
+}
+
+.staff-status-icon {
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.staff-status-icon--ok {
+    color: #4ade80;
+}
+
+.staff-status-icon--err {
+    color: #f87171;
+}
+
+.staff-status-icon--warn {
+    color: #f4c73f;
+}
+
+.staff-input--readonly {
+    opacity: 0.75;
+}
+
+.staff-input--locked {
+    opacity: 0.7;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+/* Staff Chat */
+.staff-chat-item {
+    padding: 14px;
+    border-radius: 10px;
+    background: #0f1419;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.staff-chat-item__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.staff-chat-item__sender {
+    color: #f4c73f;
+}
+
+.staff-chat-item__date {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.staff-chat-item__subject {
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #f8fafc;
+}
+
+.staff-chat-item__body {
+    color: #cbd5e1;
+    white-space: pre-line;
+    font-size: 14px;
+}
+
+/* Content Dashboard Sections */
+.section-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+}
+
+/* Staff Floorplan */
+.staff-floorplan-box {
+    max-width: 720px;
+    margin: 0 auto 18px;
+}
+
+.staff-floorplan-box--wide {
+    max-width: 760px;
+}
+
+#kitchen-floor-plan [data-table].table-booked {
+    opacity: 0.45;
+}
+
+#manager-floor-plan [data-table].table-confirmed {
+    filter: drop-shadow(0 0 8px #4ade80);
+    opacity: 0.9;
+}
+
+#manager-floor-plan [data-table].table-pending {
+    filter: drop-shadow(0 0 8px #f4c73f);
+    opacity: 0.9;
+}
+
+#manager-floor-plan [data-table].table-selectable {
+    cursor: pointer;
+}
+
+#manager-floor-plan [data-table].table-picked {
+    filter: drop-shadow(0 0 8px #f4c73f);
+}
+
+/* Staff Modals */
+.staff-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.68);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.staff-modal.is-open {
+    display: flex;
+}
+
+.staff-modal__card {
+    width: 100%;
+    margin: 0;
+    position: relative;
+}
+
+.staff-modal__card--sm {
+    max-width: 480px;
+}
+
+.staff-modal__card--md {
+    max-width: 520px;
+}
+
+.staff-modal__card--lg {
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.staff-modal__close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.staff-modal__quote {
+    background: #0f1419;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #cbd5e1;
+    white-space: pre-line;
+}
+
+.staff-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #f4c73f;
+    color: #0f1419;
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 6px;
+}

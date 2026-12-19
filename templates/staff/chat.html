@@ -6,7 +6,7 @@
 {% block content %}
 <div class="staff-card">
     <h2>💬 {% trans "Send a message to staff" %}</h2>
-    <form method="post" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post" class="staff-stack">
         {% csrf_token %}
         <div class="staff-grid">
             <select name="recipient" class="staff-select">
@@ -26,28 +26,28 @@
 
 <div class="staff-card">
     <h2>📨 {% trans "Message Feed" %}</h2>
-    <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="staff-stack">
         {% for m in chat_messages %}
-        <div style="padding:14px;border-radius:10px;background:#0f1419;border:1px solid rgba(255,255,255,0.08);">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;">
+        <div class="staff-chat-item">
+            <div class="staff-chat-item__head">
                 <div>
-                    <strong style="color:#f4c73f;">{{ m.sender.username }}</strong>
-                    <span style="color:#94a3b8;">→</span>
+                    <strong class="staff-chat-item__sender">{{ m.sender.username }}</strong>
+                    <span class="staff-muted">→</span>
                     {% if m.recipient %}
-                        <span style="color:#e2e8f0;">{{ m.recipient.username }}</span>
+                        <span class="staff-text-bright">{{ m.recipient.username }}</span>
                     {% else %}
                         <span class="badge badge--warn">{% trans "All staff" %}</span>
                     {% endif %}
                 </div>
-                <span style="color:#64748b;font-size:12px;">{{ m.created_at|date:"d.m.Y H:i" }}</span>
+                <span class="staff-chat-item__date">{{ m.created_at|date:"d.m.Y H:i" }}</span>
             </div>
             {% if m.subject %}
-                <div style="font-weight:600;margin-bottom:4px;color:#f8fafc;">{{ m.subject }}</div>
+                <div class="staff-chat-item__subject">{{ m.subject }}</div>
             {% endif %}
-            <div style="color:#cbd5e1;white-space:pre-line;font-size:14px;">{{ m.body }}</div>
+            <div class="staff-chat-item__body">{{ m.body }}</div>
         </div>
         {% empty %}
-        <p style="color:#94a3b8;">{% trans "No messages yet." %}</p>
+        <p class="staff-muted">{% trans "No messages yet." %}</p>
         {% endfor %}
     </div>
 </div>

@@ -226,7 +226,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 			if (submitBtn) {
 				submitBtn.disabled = true;
-				submitBtn.style.opacity = "0.7";
+				submitBtn.classList.add("is-submitting");
 			}
 
 			var formData = new FormData(form);
@@ -265,7 +265,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			.finally(function () {
 				if (submitBtn) {
 					submitBtn.disabled = false;
-					submitBtn.style.opacity = "1";
+					submitBtn.classList.remove("is-submitting");
 				}
 			});
 		});

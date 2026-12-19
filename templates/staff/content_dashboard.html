@@ -6,7 +6,7 @@
 {% block content %}
 <div class="staff-card">
     <h2>✍️ Створити статтю (Новини / «А чи ви знали?..» зі структурою H3 + P)</h2>
-    <form method="post" action="{% url 'core:content_post_create' %}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post" action="{% url 'core:content_post_create' %}" enctype="multipart/form-data" class="staff-stack">
         {% csrf_token %}
         <div class="staff-grid">
             <select name="category" class="staff-select">
@@ -22,8 +22,8 @@
             <input type="text" name="description_en" placeholder="Короткий анонс (EN)" class="staff-input">
             <input type="text" name="description_uk" placeholder="Короткий анонс (UK)" class="staff-input">
         </div>
-        <div id="sections-container" style="display:flex;flex-direction:column;gap:12px;">
-            <div class="section-row" style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;">
+        <div id="sections-container" class="staff-stack">
+            <div class="section-row">
                 <div class="staff-grid">
                     <input type="text" name="section_subtitle_en[]" placeholder="Підзаголовок 1 — H3 (EN) *" required class="staff-input">
                     <input type="text" name="section_subtitle_uk[]" placeholder="Підзаголовок 1 — H3 (UK)" class="staff-input">
@@ -34,7 +34,7 @@
                 </div>
             </div>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <div class="staff-row staff-row--md">
             <button type="button" id="add-section-btn" class="staff-btn staff-btn--ghost">+ Додати розділ (H3 + P)</button>
             <button type="button" id="post-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
             <button type="submit" class="staff-btn">Опублікувати статтю</button>
@@ -48,7 +48,6 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
     const idx = container.querySelectorAll(".section-row").length + 1;
     const row = document.createElement("div");
     row.className = "section-row";
-    row.style.cssText = "display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;";
     row.innerHTML = `
         <div class="staff-grid">
             <input type="text" name="section_subtitle_en[]" placeholder="Підзаголовок ${idx} — H3 (EN)" class="staff-input">
@@ -77,15 +76,14 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
         <tbody>
             {% for p in posts %}
             <tr>
-                <td><a href="{{ p.get_absolute_url }}" style="color:#f4c73f;">{{ p.title }}</a></td>
+                <td><a href="{{ p.get_absolute_url }}" class="staff-link-accent">{{ p.title }}</a></td>
                 <td><span class="badge badge--warn">{{ p.get_category_display }}</span></td>
                 <td>{{ p.sections.count }}</td>
                 <td>{{ p.published_at|date:"d.m.Y" }}</td>
-                <td style="display:flex;gap:6px;">
+                <td class="staff-row staff-row--sm">
                     <button
                         type="button"
-                        class="staff-btn staff-btn--ghost js-edit-post"
-                        style="padding:4px 8px;"
+                        class="staff-btn staff-btn--ghost staff-btn--sm js-edit-post"
                         title="Редагувати статтю"
                         data-url="{% url 'core:content_post_edit' p.pk %}"
                         data-title-en="{{ p.title_en|default:p.title }}"
@@ -96,14 +94,14 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
                         data-content-en="{{ p.content_en|default:'' }}"
                         data-content-uk="{{ p.content_uk|default:'' }}"
                     >✏️</button>
-                    <form method="post" action="{% url 'core:content_post_delete' p.pk %}" style="margin:0;">
+                    <form method="post" action="{% url 'core:content_post_delete' p.pk %}" class="staff-form-inline">
                         {% csrf_token %}
-                        <button type="submit" class="staff-btn staff-btn--danger" style="padding:4px 8px;" title="Видалити статтю">🗑</button>
+                        <button type="submit" class="staff-btn staff-btn--danger staff-btn--sm" title="Видалити статтю">🗑</button>
                     </form>
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="5" style="color:#94a3b8;">Статей поки немає.</td></tr>
+            <tr><td colspan="5" class="staff-muted">Статей поки немає.</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -111,7 +109,7 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
 
 <div class="staff-card">
     <h2>🏛️ Сторінка «Про нас» (EN / UK)</h2>
-    <form method="post" id="about-edit-form" action="{% url 'core:content_about_update' %}" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post" id="about-edit-form" action="{% url 'core:content_about_update' %}" class="staff-stack">
         {% csrf_token %}
         <div class="staff-grid">
             <input type="text" name="title_en" value="{{ about_obj.title_en|default:'About Savoure' }}" placeholder="Заголовок (EN)" {% if about_obj %}readonly{% endif %} class="staff-input js-about-field">
@@ -121,11 +119,11 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
             <textarea name="body_en" rows="4" placeholder="Текст сторінки (EN) *" required {% if about_obj %}readonly{% endif %} class="staff-input js-about-field">{{ about_obj.body_en|default:'' }}</textarea>
             <textarea name="body_uk" rows="4" placeholder="Текст сторінки (UK)" {% if about_obj %}readonly{% endif %} class="staff-input js-about-field">{{ about_obj.body_uk|default:'' }}</textarea>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <div class="staff-row staff-row--md">
             {% if about_obj %}
                 <button type="button" id="about-unlock-btn" class="staff-btn staff-btn--ghost">✏️ Редагувати «Про нас»</button>
-                <button type="button" id="about-translate-btn" class="staff-btn staff-btn--ghost" style="display:none;">🌐 Автопереклад EN → UK</button>
-                <button type="submit" id="about-save-btn" class="staff-btn" style="display:none;">Зберегти зміни</button>
+                <button type="button" id="about-translate-btn" class="staff-btn staff-btn--ghost is-hidden">🌐 Автопереклад EN → UK</button>
+                <button type="submit" id="about-save-btn" class="staff-btn is-hidden">Зберегти зміни</button>
             {% else %}
                 <button type="button" id="about-translate-btn" class="staff-btn staff-btn--ghost">🌐 Автопереклад EN → UK</button>
                 <button type="submit" class="staff-btn">Опублікувати «Про нас»</button>
@@ -134,11 +132,11 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
     </form>
 </div>
 
-<div id="edit-post-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
-    <div class="staff-card" style="max-width:600px;width:100%;margin:0;position:relative;max-height:90vh;overflow-y:auto;">
-        <button type="button" id="edit-post-close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">&times;</button>
-        <h2 style="margin-bottom:14px;">✏️ Редагувати статтю</h2>
-        <form method="post" id="edit-post-form" style="display:flex;flex-direction:column;gap:12px;">
+<div id="edit-post-modal" class="staff-modal">
+    <div class="staff-card staff-modal__card staff-modal__card--lg">
+        <button type="button" id="edit-post-close" class="staff-modal__close">&times;</button>
+        <h2 class="staff-mb-14">✏️ Редагувати статтю</h2>
+        <form method="post" id="edit-post-form" class="staff-stack">
             {% csrf_token %}
             <select name="category" id="ep-category" class="staff-select">
                 {% for val, label in category_choices %}
@@ -157,7 +155,7 @@ document.getElementById("add-section-btn")?.addEventListener("click", function (
                 <textarea name="content_en" id="ep-content-en" rows="4" placeholder="Текст (EN)" class="staff-input"></textarea>
                 <textarea name="content_uk" id="ep-content-uk" rows="4" placeholder="Текст (UK)" class="staff-input"></textarea>
             </div>
-            <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <div class="staff-row staff-row--end">
                 <button type="button" id="edit-post-cancel" class="staff-btn staff-btn--ghost">Скасувати</button>
                 <button type="submit" class="staff-btn">Зберегти</button>
             </div>
@@ -172,12 +170,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const aboutTransBtn = document.getElementById("about-translate-btn");
     const aboutFields = document.querySelectorAll(".js-about-field");
     if (unlockBtn && saveBtn) {
-        aboutFields.forEach((f) => { f.style.opacity = "0.7"; });
+        aboutFields.forEach((f) => { f.classList.add("staff-input--locked"); });
         unlockBtn.addEventListener("click", () => {
-            aboutFields.forEach((f) => { f.removeAttribute("readonly"); f.style.opacity = "1"; });
-            unlockBtn.style.display = "none";
-            saveBtn.style.display = "inline-block";
-            if (aboutTransBtn) aboutTransBtn.style.display = "inline-block";
+            aboutFields.forEach((f) => { f.removeAttribute("readonly"); f.classList.remove("staff-input--locked"); });
+            unlockBtn.classList.add("is-hidden");
+            saveBtn.classList.remove("is-hidden");
+            if (aboutTransBtn) aboutTransBtn.classList.remove("is-hidden");
             aboutFields[0]?.focus();
         });
     }
@@ -238,7 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const postModal = document.getElementById("edit-post-modal");
     const postForm = document.getElementById("edit-post-form");
-    const closePostModal = () => { if (postModal) postModal.style.display = "none"; };
+    const closePostModal = () => { if (postModal) postModal.classList.remove("is-open"); };
     document.getElementById("edit-post-close")?.addEventListener("click", closePostModal);
     document.getElementById("edit-post-cancel")?.addEventListener("click", closePostModal);
     postModal?.addEventListener("click", (e) => { if (e.target === postModal) closePostModal(); });
@@ -253,7 +251,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("ep-desc-uk").value = btn.dataset.descUk;
             document.getElementById("ep-content-en").value = btn.dataset.contentEn;
             document.getElementById("ep-content-uk").value = btn.dataset.contentUk;
-            postModal.style.display = "flex";
+            postModal.classList.add("is-open");
         });
     });
 });
@@ -261,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <div class="staff-card">
     <h2>📬 Підписники розсилки (Subscribe: {{ subscribers|length }})</h2>
-    <p style="font-size:13px;color:#94a3b8;">
+    <p class="staff-muted--sm">
         {% for s in subscribers %}{{ s.email }}{% if not forloop.last %}, {% endif %}{% empty %}Активних підписників поки немає.{% endfor %}
     </p>
 </div>

@@ -24,7 +24,7 @@
                 <td><span class="badge badge--warn">{{ r.get_status_display }}</span></td>
             </tr>
             {% empty %}
-            <tr><td colspan="4" style="color:#94a3b8;">{% trans "You have no reservations yet." %}</td></tr>
+            <tr><td colspan="4" class="staff-muted">{% trans "You have no reservations yet." %}</td></tr>
             {% endfor %}
         </tbody>
     </table>
