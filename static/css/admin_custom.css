@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    SAVOURE Backstage — Custom Luxury Admin Styling
    ========================================================================== */
 
@@ -508,9 +508,9 @@ body #changelist #result_list tbody tr.dish-unavailable th a {
 
 #btn-reset-changes-top:hover,
 #btn-reset-changes-bottom:hover {
-    background: rgba(239, 68, 68, 0.18) !important;
-    border-color: rgba(239, 68, 68, 0.5) !important;
-    color: #fca5a5 !important;
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
 }
 
 .admin-map-toast {
@@ -608,8 +608,8 @@ body #changelist #result_list tbody tr.dish-unavailable th a {
 
 /* Active row highlight in admin table */
 #result_list tbody tr.active-assign-row {
-    background: rgba(212, 175, 55, 0.18) !important;
-    border-left: 3px solid #f5d372 !important;
+    background: rgba(212, 175, 55, 0.18);
+    border-left: 3px solid #f5d372;
 }
 
 #result_list tbody tr {

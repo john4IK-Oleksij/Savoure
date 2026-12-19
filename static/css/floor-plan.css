@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Shared SVG Floor Plan & Eiffel Icon Styles
    ========================================================================== */
 .eiffel-icon {
@@ -126,43 +126,43 @@
 
 /* Table Selected State */
 .savoure-floorplan-svg .table-group.is-selected .table-surface {
-    fill: url(#tableSelected) !important;
-    stroke: #ffffff !important;
-    stroke-width: 2.5 !important;
-    filter: url(#goldGlow) !important;
+    fill: url(#tableSelected);
+    stroke: #ffffff;
+    stroke-width: 2.5;
+    filter: url(#goldGlow);
 }
 
 .savoure-floorplan-svg .table-group.is-selected .table-num {
-    fill: #0a0e14 !important;
-    font-weight: 800 !important;
+    fill: #0a0e14;
+    font-weight: 800;
 }
 
 .savoure-floorplan-svg .table-group.is-selected .table-capacity {
-    fill: #1e293b !important;
-    font-weight: 700 !important;
+    fill: #1e293b;
+    font-weight: 700;
 }
 
 .savoure-floorplan-svg .table-group.is-selected .chair {
-    fill: #f5d372 !important;
-    stroke: #ffffff !important;
+    fill: #f5d372;
+    stroke: #ffffff;
 }
 
 .savoure-floorplan-svg .table-group.is-selected .table-frame {
-    stroke: #f5d372 !important;
-    stroke-width: 2 !important;
-    stroke-dasharray: none !important;
-    fill: rgba(245, 211, 114, 0.12) !important;
+    stroke: #f5d372;
+    stroke-width: 2;
+    stroke-dasharray: none;
+    fill: rgba(245, 211, 114, 0.12);
 }
 
 .savoure-floorplan-svg .table-group.is-selected .table-chk-box {
-    fill: #f5d372 !important;
-    stroke: #ffffff !important;
-    opacity: 1 !important;
+    fill: #f5d372;
+    stroke: #ffffff;
+    opacity: 1;
 }
 
 .savoure-floorplan-svg .table-group.is-selected .table-chk-mark {
-    stroke: #0a0e14 !important;
-    opacity: 1 !important;
+    stroke: #0a0e14;
+    opacity: 1;
 }
 
 /* Table Booked / Occupied State (Red/Wine) */
