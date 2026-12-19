@@ -6,10 +6,14 @@ from core.ratelimit import check_rate_limit
 
 SAVOURE_CSP_HEADER = (
     "default-src 'self'; "
-    "img-src 'self' data: https:; "
+    "img-src 'self' data: https: blob:; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
-    "script-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com; "
+    "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com; "
+    "worker-src 'self' blob:; "
+    "frame-src 'self' https://www.google.com https://maps.google.com; "
+    "object-src 'none'; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
     "form-action 'self'"

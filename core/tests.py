@@ -1921,3 +1921,51 @@ class SecurityHardeningAuditTests(TestCase):
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked["Retry-After"], "60")
         self.assertIn("Content-Security-Policy", blocked)
+
+
+class Iteration16MapCspAndMenuLanguageTests(TestCase):
+    def test_location_page_csp_allows_google_maps_and_blocks_framing(self) -> None:
+        resp = self.client.get("/location/")
+        self.assertEqual(resp.status_code, 200)
+        csp = resp["Content-Security-Policy"]
+        self.assertIn("https://maps.googleapis.com", csp)
+        self.assertIn("https://maps.gstatic.com", csp)
+        self.assertIn("frame-src 'self' https://www.google.com https://maps.google.com", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn("object-src 'none'", csp)
+
+    def test_menu_shows_only_active_language_for_categories_and_weight(self) -> None:
+        from decimal import Decimal
+
+        from menu.models import Category, Dish
+
+        cat = Category.objects.create(
+            name="Закуски (Appetizers)",
+            slug="appetizers-i16",
+            order=1,
+        )
+        Dish.objects.create(
+            title="Spicy Tuna Tartare",
+            slug="spicy-tuna-tartare-i16",
+            description="Fresh tuna.",
+            price=Decimal("14.00"),
+            weight_grams=250,
+            category=cat,
+            is_available=True,
+        )
+
+        en_resp = self.client.get("/menu/")
+        self.assertEqual(en_resp.status_code, 200)
+        en_html = en_resp.content.decode()
+        self.assertIn("Appetizers", en_html)
+        self.assertIn("(250 g)", en_html)
+        self.assertNotIn("Закуски (Appetizers)", en_html)
+        self.assertNotIn("(вага 250 г)", en_html)
+
+        uk_resp = self.client.get("/uk/menu/")
+        self.assertEqual(uk_resp.status_code, 200)
+        uk_html = uk_resp.content.decode()
+        self.assertIn("Закуски", uk_html)
+        self.assertIn("(вага 250 г)", uk_html)
+        self.assertNotIn("Закуски (Appetizers)", uk_html)
+        self.assertNotIn("(250 g)", uk_html)

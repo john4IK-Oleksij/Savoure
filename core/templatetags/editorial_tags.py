@@ -1,8 +1,31 @@
+import re
+
 from django import template
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import SafeString
 
 register = template.Library()
+
+_BILINGUAL_CATEGORY_RE = re.compile(r"^\s*(.+?)\s*\(([^()]+)\)\s*$")
+
+
+@register.filter(name="category_label")
+def category_label(name: str | None, lang: str = "en") -> str:
+    """
+    Return the active-language label for bilingual category names stored as
+    'Українська (English)' (e.g. 'Закуски (Appetizers)').
+    Falls back to the original string if not in bilingual parenthesized format.
+    """
+    if not name:
+        return ""
+    raw = str(name).strip()
+    match = _BILINGUAL_CATEGORY_RE.match(raw)
+    if not match:
+        return raw
+    uk_part, en_part = match.group(1).strip(), match.group(2).strip()
+    if str(lang).lower().startswith("uk"):
+        return uk_part
+    return en_part
 
 
 @register.filter(name="format_editorial")
