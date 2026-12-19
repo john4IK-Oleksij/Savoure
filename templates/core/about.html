@@ -2,7 +2,7 @@
 {% load static i18n editorial_tags %}
 {% get_current_language as CURRENT_LANG %}
 
-{% block title %}Our Story — SAVOURE{% endblock %}
+{% block title %}{% trans "Our Story" %} — SAVOURE{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" crossorigin href="{% static 'css/about.min.css' %}">
@@ -23,7 +23,8 @@
    <div class="about__container">
       <h2 class="about__title">
          {% if CURRENT_LANG == 'uk' %}
-            {{ about_content.title_uk|default:about_content.title_en|default:"Про Savoure" }}
+            {% trans "About Savoure" as default_about_title %}
+            {{ about_content.title_uk|default:about_content.title_en|default:default_about_title }}
          {% else %}
             {{ about_content.title_en|default:"About Savoure" }}
          {% endif %}

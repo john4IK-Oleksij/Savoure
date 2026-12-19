@@ -15,17 +15,17 @@
             </g>
          </svg>
       </div>
-      <div class="hero__label">Welcome to our restaurant</div>
+      <div class="hero__label">{% trans "Welcome to our restaurant" %}</div>
       <div class="hero__descr">
-         <p>Savor exquisite culinary creations prepared with fresh, local ingredients. Each dish celebrates vibrant flavors, presented in an ambiance of sophistication. Join us for an unforgettable dining experience where every bite tells a story.</p>
+         <p>{% trans "Savor exquisite culinary creations prepared with fresh, local ingredients. Each dish celebrates vibrant flavors, presented in an ambiance of sophistication. Join us for an unforgettable dining experience where every bite tells a story." %}</p>
       </div>
-      <h1 class="hero__title">A Symphony of Flavors in Every Bite</h1>
+      <h1 class="hero__title">{% trans "A Symphony of Flavors in Every Bite" %}</h1>
       <div class="hero__action">
-         <a href="{% url 'menu:dish_list' %}" class="btn btn--dark" aria-label="Our Menu">
-            <span>Our Menu</span>
+         <a href="{% url 'menu:dish_list' %}" class="btn btn--dark" aria-label="{% trans 'Our Menu' %}">
+            <span>{% trans "Our Menu" %}</span>
          </a>
-         <a href="{% url 'reservations:reserve' %}" data-fls-button data-fls-ripple class="btn" aria-label="Reserve a Seat">
-            <span>Reserve a Seat</span>
+         <a href="{% url 'reservations:reserve' %}" data-fls-button data-fls-ripple class="btn" aria-label="{% trans 'Reserve a Seat' %}">
+            <span>{% trans "Reserve a Seat" %}</span>
          </a>
       </div>
    </div>
@@ -34,7 +34,7 @@
 <!-- About Section -->
 <section data-fls-about class="about">
    <div class="about__container">
-      <h2 class="about__title">Our Company</h2>
+      <h2 class="about__title">{% trans "Our Company" %}</h2>
       <div class="about__main">
          <div class="about__descr">
             <p>Since its opening, Savoure has become a sanctuary where taste, quality, and dining experience unite in harmony. We are driven by a passion for serving delicious food crafted from the finest seasonal ingredients, enriched with creative mastery from our kitchen.</p>
@@ -74,9 +74,9 @@
 <section data-fls-chefsdishes class="page__chefsdishes chefsdishes">
    <div class="chefsdishes__container">
       <div class="chefsdishes__head">
-         <h2 class="chefsdishes__title">Chef’s Favorites</h2>
+         <h2 class="chefsdishes__title">{% trans "Chef’s Favorites" %}</h2>
          <p class="chefsdishes__descr">
-            The dishes our chef can’t stop thinking about, and neither will you.
+            {% trans "The dishes our chef can’t stop thinking about, and neither will you." %}
          </p>
       </div>
       <div class="chefsdishes__main">
@@ -90,7 +90,7 @@
             {% endfor %}
          </ul>
       </div>
-      <a href="{% url 'menu:dish_list' %}" data-fls-button data-fls-ripple class="chefsdishes__btn btn" aria-label="Explore Our Menu">Explore Our Menu</a>
+      <a href="{% url 'menu:dish_list' %}" data-fls-button data-fls-ripple class="chefsdishes__btn btn" aria-label="{% trans 'Explore Our Menu' %}">{% trans "Explore Our Menu" %}</a>
    </div>
 </section>
 

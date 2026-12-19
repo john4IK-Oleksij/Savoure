@@ -21,9 +21,9 @@
 <section class="page__today today">
    <div class="today__container">
       <div data-fls-tabs class="today-tab">
-         <h2 class="today__title">{% if CURRENT_LANG == 'uk' %}Меню сьогодні{% else %}Today Menu{% endif %}</h2>
+         <h2 class="today__title">{% trans "Today Menu" %}</h2>
          <nav data-fls-tabs-titles class="today-tab__navigation">
-            <button data-tab="all" class="today-tab__title --tab-active" aria-label="{% if CURRENT_LANG == 'uk' %}Показати все меню{% else %}Show all menu{% endif %}">{% if CURRENT_LANG == 'uk' %}Все меню{% else %}All Menu{% endif %}</button>
+            <button data-tab="all" class="today-tab__title --tab-active" aria-label="{% trans 'Show all menu' %}">{% trans "All Menu" %}</button>
             {% for category in categories %}
                {% with cat_label=category.name|category_label:CURRENT_LANG %}
                <button data-tab="{{ category.slug }}" class="today-tab__title" aria-label="{{ cat_label }}">{{ cat_label }}</button>
@@ -50,14 +50,14 @@
          </div>
 
          <!-- Delicate Menu Pagination -->
-         <nav class="menu-pagination" id="menu-pagination" aria-label="Навігація по стравах" style="display: none;">
-            <button type="button" class="menu-pagination__arrow menu-pagination__arrow--prev" id="menu-prev-page" aria-label="Попередня сторінка">
+         <nav class="menu-pagination" id="menu-pagination" aria-label="{% trans 'Menu pagination' %}" style="display: none;">
+            <button type="button" class="menu-pagination__arrow menu-pagination__arrow--prev" id="menu-prev-page" aria-label="{% trans 'Previous page' %}">
                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="15 18 9 12 15 6"></polyline>
                </svg>
             </button>
             <div class="menu-pagination__pages" id="menu-pages"></div>
-            <button type="button" class="menu-pagination__arrow menu-pagination__arrow--next" id="menu-next-page" aria-label="Наступна сторінка">
+            <button type="button" class="menu-pagination__arrow menu-pagination__arrow--next" id="menu-next-page" aria-label="{% trans 'Next page' %}">
                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="9 18 15 12 9 6"></polyline>
                </svg>
@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.type = "button";
             btn.className = `menu-pagination__num ${i === currentPage ? "is-active" : ""}`;
             btn.textContent = String(i);
-            btn.setAttribute("aria-label", `Сторінка ${i}`);
+            btn.setAttribute("aria-label", `{% trans 'Page' %} ${i}`);
             btn.addEventListener("click", () => {
                currentPage = i;
                updatePagination();

@@ -53,7 +53,10 @@
             {% if request.user.is_authenticated %}
                <a href="{% url 'core:staff_login' %}" class="header__user-link" aria-label="Profile">{{ request.user.username }}</a>
                {% if total_staff_alerts %}
-                  <a href="{% if unprocessed_contacts_count %}{% url 'core:manager_dashboard' %}#contacts-section{% else %}{% url 'core:staff_chat' %}{% endif %}" class="header__alert-badge" title="Неопрацьовані звернення / непрочитані повідомлення">{{ total_staff_alerts }}</a>
+                  <a href="{% if unprocessed_contacts_count %}{% url 'core:manager_dashboard' %}#contacts-section{% else %}{% url 'core:staff_chat' %}{% endif %}"
+                     class="header__alert-badge"
+                     title="{% trans 'Unprocessed requests / unread messages' %}"
+                     aria-label="{% trans 'Unprocessed requests / unread messages' %}">{{ total_staff_alerts }}</a>
                {% endif %}
                <form action="{% url 'core:staff_logout' %}" method="post" class="header__logout-form">
                   {% csrf_token %}
@@ -66,7 +69,7 @@
                {% csrf_token %}
                <input type="hidden" name="next" value="/">
                <button type="submit" name="language" value="en" class="lang-pill__btn {% if CURRENT_LANG != 'uk' %}lang-pill__btn--active{% endif %}" aria-label="English">EN</button>
-               <button type="submit" name="language" value="uk" class="lang-pill__btn {% if CURRENT_LANG == 'uk' %}lang-pill__btn--active{% endif %}" aria-label="Українська">UK</button>
+               <button type="submit" name="language" value="uk" class="lang-pill__btn {% if CURRENT_LANG == 'uk' %}lang-pill__btn--active{% endif %}" aria-label="Ukrainian">UK</button>
             </form>
          </div>
       </div>
