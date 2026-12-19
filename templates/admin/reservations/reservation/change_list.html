@@ -167,9 +167,17 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnResetTop) btnResetTop.addEventListener('click', resetAllChanges);
     if (btnResetBottom) btnResetBottom.addEventListener('click', resetAllChanges);
 
-    // Build Date Filter options from unique dates in the table
+    // Inactive reservations (cancelled, expired, completed) do NOT occupy tables
+    const INACTIVE_STATUSES = new Set(['cancelled', 'expired', 'completed']);
+
+    // Build Date Filter options from unique dates of ACTIVE reservations in the table
     const dateCounts = new Map();
     rows.forEach(tr => {
+        const statusSelect = tr.querySelector('select[name$="-status"]');
+        const statusCode = statusSelect ? statusSelect.value : '';
+        if (INACTIVE_STATUSES.has(statusCode)) {
+            return;
+        }
         const dateEl = tr.querySelector('.field-display_date');
         const dStr = dateEl ? dateEl.textContent.trim() : '';
         if (dStr) {
@@ -229,8 +237,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const statusSelect = tr.querySelector('select[name$="-status"]');
             const statusCode = statusSelect ? statusSelect.value : '';
-            // Cancelled reservations do NOT occupy tables
-            if (statusCode === 'cancelled') {
+            // Cancelled, expired, and completed reservations do NOT occupy tables
+            if (INACTIVE_STATUSES.has(statusCode)) {
                 return;
             }
 

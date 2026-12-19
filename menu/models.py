@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 from core.validators import validate_hex_color, validate_image_file
 
@@ -15,8 +16,8 @@ class Category(models.Model):
     order = models.PositiveIntegerField("Порядок сортування", default=0)
 
     class Meta:
-        verbose_name = "категорія"
-        verbose_name_plural = "категорії"
+        verbose_name = _("category")
+        verbose_name_plural = _("categories")
         ordering = ("order", "name")
 
     def __str__(self) -> str:
@@ -33,8 +34,8 @@ class Tag(models.Model):
     )
 
     class Meta:
-        verbose_name = "тег"
-        verbose_name_plural = "теги"
+        verbose_name = _("tag")
+        verbose_name_plural = _("tags")
         ordering = ("name",)
 
     def __str__(self) -> str:
@@ -99,8 +100,8 @@ class Dish(models.Model):
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 
     class Meta:
-        verbose_name = "страва"
-        verbose_name_plural = "страви"
+        verbose_name = _("dish")
+        verbose_name_plural = _("dishes")
         ordering = ("-is_chef_special", "category", "title")
         constraints = (
             models.CheckConstraint(

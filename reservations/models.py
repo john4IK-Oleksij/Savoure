@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 
 class Reservation(models.Model):
@@ -113,8 +114,8 @@ class Reservation(models.Model):
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 
     class Meta:
-        verbose_name = "бронювання"
-        verbose_name_plural = "бронювання"
+        verbose_name = _("reservation")
+        verbose_name_plural = _("reservations")
         ordering = ("-date", "-time")
         constraints = (
             models.CheckConstraint(
@@ -179,8 +180,8 @@ class EmailOutbox(models.Model):
     sent_at = models.DateTimeField("Відправлено о", null=True, blank=True)
 
     class Meta:
-        verbose_name = "лист у черзі"
-        verbose_name_plural = "черга листів (EmailOutbox)"
+        verbose_name = _("queued email")
+        verbose_name_plural = _("email queue (EmailOutbox)")
         ordering = ("-created_at",)
 
     def __str__(self) -> str:
@@ -204,8 +205,8 @@ class ContactMessage(models.Model):
     created_at = models.DateTimeField("Надіслано", auto_now_add=True)
 
     class Meta:
-        verbose_name = "контактне повідомлення"
-        verbose_name_plural = "контактні повідомлення"
+        verbose_name = _("contact message")
+        verbose_name_plural = _("contact messages")
         ordering = ("-created_at",)
 
     def __str__(self) -> str:
@@ -224,8 +225,8 @@ class NewsletterSubscriber(models.Model):
     subscribed_at = models.DateTimeField("Дата підписки", auto_now_add=True)
 
     class Meta:
-        verbose_name = "підписник розсилки"
-        verbose_name_plural = "підписники розсилки"
+        verbose_name = _("newsletter subscriber")
+        verbose_name_plural = _("newsletter subscribers")
         ordering = ("-subscribed_at",)
 
     def __str__(self) -> str:
